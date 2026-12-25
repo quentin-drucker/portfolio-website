@@ -10,4 +10,5 @@ const groups = [
 ---
 <Page title="All work" description="Every project by Quentin Drucker in one plain list: research, games, generative worlds and web toys.">
   {groups.map(g => <h2>{g.title}</h2><ul class="all">{g.list.map(p => <li><a href={p.data.external ?? at(`work/${p.id}/`)}><strong>{p.data.name}</strong><small>{p.data.note}{p.data.external && " (opens the project)"}</small></a></li>)}</ul>)}
+  <p>This site is a project too: <a href={at("making/")}>how it was made</a>.</p>
 </Page>

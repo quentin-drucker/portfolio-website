@@ -1,0 +1,40 @@
+---
+// The gallery's sand, seen from above, with three blocks to move. Without WebGL the picture stays.
+import { Image } from "astro:assets";
+import picture from "../../assets/making/sand.webp";
+---
+<sand-lab class="wide">
+  <div class="stage"><Image src={picture} alt="Sand from above, raked in rings that bend around three dark blocks" widths={[640, 1100, 1600]} sizes="100vw" /></div>
+  <div class="row" role="group" aria-label="What to show" hidden>
+    <button data-view="0" aria-pressed="false">Distance</button><button data-view="1" aria-pressed="false">Grooves</button><button data-view="2" aria-pressed="true">Sand</button>
+  </div>
+  <p class="cap">The same formula as the gallery's floor. <span>Drag a block, or select one and use the arrow keys. <b>Distance</b> shows how far each point is from the nearest block, <b>Grooves</b> turns that into height, and <b>Sand</b> adds light.</span></p>
+</sand-lab>
+
+<script>
+  class SandLab extends HTMLElement {
+    #stop?: () => void; #near?: IntersectionObserver;
+    connectedCallback() {
+      this.#near = new IntersectionObserver(async ([e]) => {
+        if (!e.isIntersecting) return;
+        this.#near!.disconnect();
+        if (document.body.classList.contains("flat")) return;   // 3D is off or unavailable: the picture stays
+        const { start } = await import("./sand");
+        if (this.isConnected) this.#stop = start(this);
+      }, { rootMargin: "300px" });
+      this.#near.observe(this);
+    }
+    disconnectedCallback() { this.#near?.disconnect(); this.#stop?.(); }
+  }
+  if (!customElements.get("sand-lab")) customElements.define("sand-lab", SandLab);
+</script>
+
+<style>
+  sand-lab{display:grid;gap:14px}
+  .stage{position:relative;aspect-ratio:2;overflow:hidden}.stage :global(:is(img,canvas)){display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .stage :global(button){position:absolute;min-height:0;transform:translate(-50%,-50%);cursor:grab;touch-action:none}.stage :global(button:active){cursor:grabbing}.stage :global(button:focus-visible){outline-offset:6px}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ink);max-width:460px}.row button{min-height:46px;font-weight:700}.row button+button{border-left:1px solid var(--ink)}
+  .row button:hover{text-decoration:underline}.row [aria-pressed=true]{background:var(--ac);color:var(--on)}
+  .cap{max-width:64ch;margin:0}.row[hidden]+.cap span{display:none}
+  @media(max-width:760px){.stage{aspect-ratio:6/5;margin:0 calc(var(--pad)*-1)}}
+</style>

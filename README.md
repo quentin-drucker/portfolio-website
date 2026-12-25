@@ -47,6 +47,12 @@ Link to files on GitHub with `blob/HEAD/`, never a branch name, so the link surv
 
 Commit, then run `npm run deploy`. It builds the site, stops if a link is dead, and sends only the built files to the public repo `quentin-drucker/quentin-drucker.github.io`, which GitHub Pages serves at https://quentin-drucker.github.io/.
 
+## Open reviews
+
+- [ ] **"How this site was made"** (`src/pages/making.astro`): a first draft, published December 25, 2026 with an open note at the top. Check the facts, reword it, and decide how "Who did what" should read. Then delete its `<Review>` line and this item.
+
+`npm run deploy` lists every page that still has a `<Review>` note.
+
 ## The data in the figures
 
 `python -X utf8 scripts/export-swerve.py <path to the CARLA project>` rebuilds `src/data/swerve.json` and `public/data/swerve/`. It stops if the outcomes differ from the paper.
