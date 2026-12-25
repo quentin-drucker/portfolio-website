@@ -270,7 +270,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
       }
     }
     if (hot && !calm) { const a = EX[hot].spin.userData.alive; if (a) { a.rotation.y += dt * .7; busy = true; } }
-    const j = EX.jelly.spin.userData.jelly; if (j) { wob *= Math.exp(-dt * 2.2); const q = calm ? 0 : Math.sin(n / 55) * wob * .13; j.scale.set(1 - q * .55, 1 + q, 1 - q * .55); if (wob > .01) { busy = true; r.shadowMap.needsUpdate = true; } }
+    const j = EX.jelly.spin?.userData.jelly; if (j) { wob *= Math.exp(-dt * 2.2); const q = calm ? 0 : Math.sin(n / 55) * wob * .13; j.scale.set(1 - q * .55, 1 + q, 1 - q * .55); if (wob > .01) { busy = true; r.shadowMap.needsUpdate = true; } }
     r.render(scene, cam);
     const settled = !busy && cur.p.distanceToSquared(to.p) < 1e-5 && cur.t.distanceToSquared(to.t) < 1e-5 && Math.abs(to.ox - cur.ox) + Math.abs(to.oy - cur.oy) < .5;   // a slow device must still finish the move
     if ((n < until || !settled) && !document.hidden) requestAnimationFrame(frame); else running = false;
