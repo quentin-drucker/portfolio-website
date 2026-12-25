@@ -1,0 +1,65 @@
+---
+import { Image } from "astro:assets";
+import Page from "../layouts/Page.astro";
+import Sand from "../components/making/Sand.astro";
+import { at, projects } from "../lib";
+import photograph from "../assets/making/photograph.webp";
+import objects from "../assets/making/objects.webp";
+import path from "../assets/making/path.webp";
+import findings from "../assets/making/findings.webp";
+import floor from "../assets/making/floor.webp";
+import crowd from "../assets/making/crowd.webp";
+import ring from "../assets/making/ring.webp";
+const count = (await projects()).length;
+const half = { widths: [480, 800, 1200], sizes: "(max-width: 760px) 92vw, 45vw" };
+---
+<Page title="How this site was made" description="How Quentin Drucker's portfolio was made: sand drawn by one formula, a ring that never fills up, and the drafts that were given up on the way.">
+  <p class="intro">This site is one of my projects too. Everything stands on raked sand, and the sand rakes itself around whatever I put there.</p>
+  <p>It took several drafts to get here. These are the ideas that stayed, the ones I gave up, and what went wrong on the way.</p>
+  <div class="links"><a class="go" href={at("gallery/")}>Open the gallery</a><a href="https://github.com/quentin-drucker/portfolio-website">Code</a></div>
+
+  <div class="study" slot="study">
+    <h2>The sand is a formula</h2>
+    <p>There is no picture of sand. For every point on the floor, a small program on the graphics card works out the distance to the nearest block. A wave runs along that distance, so each groove is a line of points equally far from something.</p>
+    <p>That is why the grooves bend around a block, and why they flow together when two blocks come close. A new project changes the pattern without anyone drawing it.</p>
+    <Sand />
+
+    <h2>Four ways to begin</h2>
+    <p>The first drafts were four different sites: one built from my photographs, one with a toy for every project, one that was a walk through a landscape from day to night, and one that opened on a research result.</p>
+    <div class="pair wide">
+      <figure><Image src={photograph} alt="A dark photograph of an oystercatcher behind the name Quentin Drucker" {...half} /><figcaption>Photographs</figcaption></figure>
+      <figure><Image src={objects} alt="A large glossy red jelly on pink, under the word Jelly" {...half} /><figcaption>Objects</figcaption></figure>
+      <figure><Image src={path} alt="A valley of contour lines at sunrise" {...half} /><figcaption>A walk</figcaption></figure>
+      <figure><Image src={findings} alt="The sentence Swerving saves people that braking alone cannot, above a chart of dots" {...half} /><figcaption>A finding</figcaption></figure>
+    </div>
+
+    <h2>The photograph I gave up</h2>
+    <p>I first combined the photographs and the objects. The opening photograph broke into points, lay down and became the ground the projects stood on.</p>
+    <p>I liked walking into it, but I could not choose one photograph to stand for everything I do. The objects were the better half, so they stayed. The sand replaced the photograph, because it takes its shape from the projects.</p>
+    <figure class="wide"><Image src={floor} alt="Six projects on dark blocks, standing on hills made of white points" widths={[640, 1200]} sizes="100vw" /><figcaption>The draft with the photograph as its floor. It also had the wrong car: my research uses an ordinary sedan, so a sports car made no sense.</figcaption></figure>
+
+    <h2>From a crowd to a ring</h2>
+    <p>Every project gets an object. With six that looked calm, and with twelve it was cluttered. I did not want to stop adding projects, so I put the visitor in the middle of a circle and let the projects turn around them.</p>
+    <p>The circle is an illusion. The projects wait in a queue, and only the ones near the front exist. They load just before they come into view and are removed after they leave. With twelve projects standing together, the gallery came to 3.2 MB. With 21 in the ring, it opens with 3.0 MB.</p>
+    <div class="pair wide">
+      <figure><Image src={crowd} alt="Twelve projects crowded together on the sand" {...half} /><figcaption>Twelve projects in one view</figcaption></figure>
+      <figure><Image src={ring} alt="Three projects in view, with two more cut off by the edges" {...half} /><figcaption>The ring, now with {count} projects</figcaption></figure>
+    </div>
+
+    <h2>What went wrong</h2>
+    <ul>
+      <li><strong>The page froze.</strong> After five new objects went in, a first visit could stop for two to three seconds while the graphics card prepared them. The test had missed it, because it ran without a real graphics card. The preparation now happens in the background. Firefox can still pause, though less often.</li>
+      <li><strong>The rake left a circle.</strong> Dragging the sand used to press a round patch into it, with grooves only through the middle. Now a flat head with seven teeth follows the pointer, and each stroke fades in and out.</li>
+      <li><strong>The color was in the wrong place.</strong> The centered project first tinted the sand around it. The sand looked better left alone, so now the block under the project takes the color.</li>
+    </ul>
+
+    <h2>Without 3D</h2>
+    <p>Every page is ordinary text and pictures first, and the 3D arrives afterwards. If a device cannot show it, the gallery becomes a list of links. Everything works with a keyboard, and the motion settles down for people who ask their device for less of it.</p>
+
+    <h2>Who did what</h2>
+    <p>I worked as the designer and director. I chose between the drafts, said what was wrong with each one, and decided what the next should try. The ring, an object for every project and the color on the blocks came from me. Claude wrote the code, built the smaller objects, and drafted much of the text from my project files.</p>
+    <p>It is made with Astro, TypeScript and three.js. The models I did not make are credited on the <a href={at("about/")}>About page</a>.</p>
+  </div>
+</Page>
+
+<style>.wide>img{display:block;width:100%;height:auto}</style>
