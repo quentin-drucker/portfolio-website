@@ -51,7 +51,8 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     "pandemic": { w: 1.5, d: 0, h: .3, turn: 0, near: 4.1, top: 1.2, toy: 1.22 },
     "catan": { w: 1.75, d: 0, h: .3, turn: 0, near: 4, top: .35, toy: 1.22 },
     "north-pole": { w: 1.7, d: 0, h: .3, turn: 0, near: 4.2, top: 1.2 },
-    "cpu-scheduler": { w: 1.55, d: 1.55, h: .3, turn: .4, near: 4, top: .6, toy: 1.22 }
+    "cpu-scheduler": { w: 1.55, d: 1.55, h: .3, turn: .4, near: 4, top: .6, toy: 1.22 },
+    "word-tectonics": { w: 1.6, d: 1.2, h: .3, turn: -.24, near: 4.1, top: 1.65, toy: 1.22 }
   }, all = order.filter(id => EX[id]).map(id => EX[id]);
   // Each object's place in the queue, measured along the ring. The queue is LOOP long and starts over at its end.
   let LOOP = 0; for (const e of all) { e.wide = Math.cos(e.turn) * e.w + (e.d ? Math.abs(Math.sin(e.turn)) * e.d : 0); e.s = LOOP + e.wide / 2; LOOP += e.wide + GAP; }
