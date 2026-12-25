@@ -1,0 +1,73 @@
+---
+name: Poke the Jelly
+note: Soft-body physics
+headline: A jelly that is solid all the way through
+description: A gel you can press, stretch, slice and squash in the browser. The wobble is simulated, and so is the light passing through it.
+order: 6
+object: jelly
+paint: { sand: "#efb0a6", accent: "#8c0a1e" }
+glow: "#f0788a"
+links:
+  - { label: Open the full jelly, href: "https://quentin-drucker.github.io/poke-the-jelly/" }
+  - { label: Code, href: "https://github.com/quentin-drucker/poke-the-jelly" }
+made: December 2026. JavaScript, Three.js and GLSL. The rooms, tables and sounds are all generated in code, with no image or audio files.
+---
+import Film from "../../components/Film.astro";
+import Embed from "../../components/Embed.astro";
+import Lab from "../../components/jelly/Lab.astro";
+import toy from "../../assets/jelly-toy.webp";
+import { at } from "../../lib";
+
+## Why a jelly
+
+Everyone already knows how a jelly should move. If the wobble is slightly wrong, you feel it before you can say why. That makes it a good test for a simulation, and a good toy when it works.
+
+I wanted one that holds up to anything you try on it: a poke, a throw, a knife, a hydraulic press.
+
+<Film src="media/jelly/film.mp4" poster="media/jelly/film.jpg" label="Jellies being pressed, dropped, thrown, sliced, squashed and spun">Filmed from the toy itself. It has sound, which starts off.</Film>
+
+## What is inside
+
+A common shortcut is to wobble only the surface. Here the inside is real. About 2,400 small tetrahedra fill this jelly, and each one resists being bent out of shape and resists losing volume even more. Six hundred times a second, every one of them pulls its corners back toward where they belong.
+
+Squash it and watch the two numbers. At the settings it starts with, the height falls by 58 percent and the volume by only about 13, because the gel bulges out at the sides. A real jelly would lose almost no volume. Letting go brings it all back.
+
+<Lab />
+
+## One shape, two bodies
+
+The lattice is too coarse to look at, and the smooth surface is too fine to simulate. So each shape starts as a single formula that says how far any point is from the edge of the jelly. The formula builds both: a fine skin to draw and a coarse solid to simulate. Each point on the skin then follows the solid points around it.
+
+This also makes slicing possible. A cut adds the blade's plane to the formula, and both halves are built again from scratch, each with its own skin and solid. The motion carries over, so a jelly cut in midair keeps flying in two pieces.
+
+## Light through gel
+
+Color was the other half of the work. Painted red, a jelly looks like plastic. Its color has to come from light traveling through it.
+
+<div class="wide steps">
+<figure><img src={at("media/jelly/glass.webp")} alt="A gummy bear as clear as glass, bending the view of the table behind it" width="750" height="750" loading="lazy" /><figcaption>Light bends on the way in and again on the way out. This alone makes glass.</figcaption></figure>
+<figure><img src={at("media/jelly/color.webp")} alt="The same bear in clear red, pale at the ears and deeper in the body, with red light on the table" width="750" height="750" loading="lazy" /><figcaption>The farther light travels inside, the more color it picks up. The thin ears stay pale.</figcaption></figure>
+<figure><img src={at("media/jelly/glow.webp")} alt="The same bear, softer and slightly cloudy" width="750" height="750" loading="lazy" /><figcaption>Some light scatters on the way through, which makes the gel cloudy and soft.</figcaption></figure>
+</div>
+
+The red light on the table is the lamp's light, bent through the jelly's current shape. It moves when the jelly does.
+
+## The sound that wouldn't stop
+
+In the first version, the landing sound played whenever any part of the jelly hit the table hard enough. That seemed right until I poked one. A wobbling jelly keeps lifting and slapping its edges down, so a single poke could sound like several landings.
+
+Now only the whole jelly coming down counts: it has to leave the table, fall and arrive. A test drops all six shapes and checks that every bounce lands once, each softer than the last.
+
+## What it still gets wrong
+
+- Squashed hard, it shrinks more than real gel would. Solving it more strictly would take more time per frame.
+- A jelly never tears. You can cut it, and pulling only stretches it.
+- It can pass through itself. Sliced pieces push on each other, but a bear's arm doesn't feel its own belly.
+- Light bends through each jelly once. Look through one piece at another and the second is missing.
+- It needs a fairly recent graphics chip. On a slow one it lowers its own sharpness to stay smooth.
+
+## Try the whole thing
+
+Six shapes, four rooms, any color, and a press. "Copy link" in the toy saves the exact jelly you made.
+
+<Embed src="https://quentin-drucker.github.io/poke-the-jelly/#color=9a55f0&shape=pudding&setting=night" image={toy} label="Open the jelly here" title="Poke the Jelly, the full toy">The full toy loads only when you ask for it. On a phone it opens on its own page.</Embed>

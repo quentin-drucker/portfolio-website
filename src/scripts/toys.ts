@@ -1,0 +1,271 @@
+// The smaller pieces in the gallery, one per web toy. All of them are built here from simple shapes, so they add nothing to download.
+// A group kept in `userData.alive` turns slowly while the visitor points at the object.
+import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+type Add = (g: T.Object3D, geo: T.BufferGeometry, mat: T.Material, x?: number, y?: number, z?: number) => T.Mesh;
+interface Tools { add: Add; wood: () => T.Material; small: boolean }
+
+const paint = (color: string, roughness = .7, more: T.MeshPhysicalMaterialParameters = {}) => new T.MeshPhysicalMaterial({ color, roughness, ...more });
+/** The same "random" numbers on every visit. */
+const dice = (seed: number) => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+const drawn = (size: number, draw: (c: CanvasRenderingContext2D) => void) => { const c = document.createElement("canvas"); c.width = c.height = size; draw(c.getContext("2d")!); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+const UP = new T.Vector3(0, 1, 0);
+
+export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
+  /* A reef tank on its cabinet, with a lamp over it */
+  "feed-the-fish"(g, { add, wood }) {
+    const r = dice(7), W = 1.06, H = .56, D = .56, y0 = .16, black = paint("#15130f", .5);
+    add(g, new RoundedBoxGeometry(W + .04, .13, D + .04, 2, .012), wood(), 0, .065);
+    add(g, new T.BoxGeometry(W + .03, .035, D + .03), black, 0, y0 - .012);
+    for (const [w, d, x, z] of [[W + .03, .03, 0, D / 2], [W + .03, .03, 0, -D / 2], [.03, D, W / 2, 0], [.03, D, -W / 2, 0]]) add(g, new T.BoxGeometry(w, .035, d), black, x, y0 + H, z);
+    add(g, new T.BoxGeometry(W - .02, .05, D - .02), paint("#d9cdb0", 1), 0, y0 + .03);
+    const back = add(g, new T.PlaneGeometry(W - .02, H), new T.MeshBasicMaterial({ color: "#2b7fa3" }), 0, y0 + H / 2, -D / 2 + .012); back.castShadow = false;
+    const stone = paint("#6d7680", .95);
+    for (const [x, z, s] of [[-.3, -.08, .15], [-.17, .04, .1], [-.42, .06, .08], [.26, -.08, .14], [.38, .04, .09], [.12, .08, .06]]) {
+      const geo = new T.IcosahedronGeometry(s, 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + .22 * Math.sin(p.getX(i) * 31 + x * 50) * Math.cos(p.getZ(i) * 27 + p.getY(i) * 19); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * .8, p.getZ(i) * k); } geo.computeVertexNormals();
+      add(g, geo, stone, x, y0 + .05 + s * .45, z);
+    }
+    const twig = new T.ConeGeometry(.011, .12, 5).translate(0, .06, 0);
+    for (const [x, y, z, c] of [[-.32, .2, -.06, "#a05cc4"], [-.2, .13, .05, "#e0567a"], [-.43, .13, .05, "#2fae97"], [.25, .19, -.06, "#d977c0"], [.37, .13, .04, "#7a6ee0"], [.12, .1, .08, "#ef8b3a"]] as [number, number, number, string][]) {
+      const n = 26, coral = new T.InstancedMesh(twig, paint(c, .8), n), m = new T.Matrix4, q = new T.Quaternion;
+      for (let i = 0; i < n; i++) { q.setFromUnitVectors(UP, new T.Vector3(r() * 2 - 1, .7 + r() * .7, r() * 2 - 1).normalize()); const s = .6 + r() * .7; m.compose(new T.Vector3((r() - .5) * .07, 0, (r() - .5) * .07), q, new T.Vector3(s, s, s)); coral.setMatrixAt(i, m); }
+      coral.position.set(x, y0 + y, z); coral.castShadow = true; g.add(coral);
+    }
+    const body = new T.SphereGeometry(.07, 20, 14).scale(1, .62, .3), tail = new T.ConeGeometry(.042, .06, 3).rotateZ(-Math.PI / 2).scale(1, 1, .16), fin = new T.ConeGeometry(.034, .06, 3).scale(1.2, 1, .14), eye = new T.SphereGeometry(.008, 8, 6), dark = paint("#0c0c10", .2);
+    const fish = (to: T.Object3D, x: number, y: number, z: number, turn: number, c: string, c2: string, s = 1) => {
+      const f = new T.Group, a = paint(c, .35, { clearcoat: .6 }), b = paint(c2, .4); f.position.set(x, y0 + y, z); f.rotation.y = turn; f.scale.setScalar(s); to.add(f);
+      add(f, body, a); add(f, tail, b, -.085); add(f, fin, b, -.005, .05); for (const k of [-1, 1]) add(f, eye, dark, .046, .01, .015 * k);
+    };
+    const swim = g.userData.alive = new T.Group; g.add(swim);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .5; fish(swim, Math.cos(a) * .19, .34 + (i % 2) * .1, Math.sin(a) * .17, -a + Math.PI / 2 + Math.PI, ["#1d43d8", "#f2c521", "#1d43d8", "#f0662b"][i], ["#f2c521", "#e9a90f", "#f2c521", "#fff1e0"][i]); }
+    fish(g, -.37, .4, .06, .2, "#f0662b", "#fff1e0", .8); fish(g, .37, .36, .05, Math.PI - .3, "#1d43d8", "#f2c521", .95);
+    const glass = add(g, new T.BoxGeometry(W, H, D), new T.MeshPhysicalMaterial({ color: "#bfe6ee", roughness: .02, transparent: true, opacity: .16, depthWrite: false }), 0, y0 + H / 2); glass.castShadow = glass.receiveShadow = false; glass.renderOrder = 2;
+    add(g, new T.BoxGeometry(.78, .022, .07), black, 0, y0 + H + .16); add(g, new T.BoxGeometry(.74, .008, .05), new T.MeshBasicMaterial({ color: "#eaf6ff" }), 0, y0 + H + .146).castShadow = false;
+    for (const x of [-.36, .36]) add(g, new T.CylinderGeometry(.007, .007, .16, 8), black, x, y0 + H + .08);
+  },
+
+  /* The small round world, with its tent, pines and one fallen star */
+  "walk-the-planet"(g, { add }) {
+    const r = dice(21), R = .42, w = g.userData.alive = new T.Group; w.position.y = R + .02; w.rotation.z = -.2; g.add(w);
+    const land = new T.IcosahedronGeometry(R, 24), p = land.attributes.position, v = new T.Vector3, col = new Float32Array(p.count * 3), c = new T.Color, sea = new T.Vector3(-.75, .1, .6).normalize(), sand = new T.Vector3(.1, .8, .62).normalize();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).normalize(); const n = Math.sin(v.x * 7 + 1) * Math.cos(v.z * 6) * Math.sin(v.y * 5 + 2), wet = v.dot(sea) + n * .05, dry = Math.abs(v.x * .9 - .12 + Math.sin(v.y * 6) * .1);
+      c.set(wet > .84 ? "#3f9fd0" : wet > .8 ? "#e6cd92" : dry < .055 && v.z > -.2 && v.dot(sand) > .3 ? "#e0b981" : n > .1 ? "#5fae3c" : "#79c246"); c.toArray(col, i * 3); v.multiplyScalar(R * (wet > .84 ? .985 : 1 + n * .03)); p.setXYZ(i, v.x, v.y, v.z);
+    }
+    land.setAttribute("color", new T.BufferAttribute(col, 3)); land.computeVertexNormals(); add(w, land, paint("#ffffff", .9, { vertexColors: true }));
+    const stand = (x: number, y: number, z: number, turn = 0) => { const o = new T.Group; o.position.set(x, y, z).normalize(); o.quaternion.setFromUnitVectors(UP, o.position); o.rotateY(turn); o.position.multiplyScalar(R * 1.005); w.add(o); return o; };
+    const pine = paint("#1c6b5a", .9), bark = paint("#6b4128", .9), leaf = paint("#3f9a3a", .9), cloth = paint("#d9a35c", .85, { side: T.DoubleSide }), gold = paint("#ffcf33", .4), red = paint("#c5303a", .7), cream = paint("#f4ead6", .8);
+    const tree = (o: T.Group, s: number) => { add(o, new T.CylinderGeometry(.012 * s, .016 * s, .05 * s, 7), bark, 0, .02 * s); for (let i = 0; i < 3; i++) add(o, new T.ConeGeometry((.07 - i * .017) * s, .085 * s, 9), pine, 0, (.075 + i * .05) * s); };
+    for (const [x, y, z, s] of [[-.55, .75, .3, 1.35], [-.75, .6, -.1, 1], [-.35, .85, -.35, 1.1], [.75, .65, -.1, 1], [.9, .3, .25, 1.15], [.6, .5, -.6, 1.2], [-.9, .1, -.35, 1], [.75, -.3, .55, .9], [-.2, -.35, .95, .9], [-.1, .3, -.95, 1.2], [.35, -.55, .75, .8]]) tree(stand(x, y, z, r() * 6), s);
+    for (const [x, y, z, s] of [[-.1, .95, -.12, .06], [.5, .82, -.3, .05], [.95, 0, -.1, .055], [-.6, -.3, .75, .045]]) { const o = stand(x, y, z); add(o, new T.IcosahedronGeometry(s, 2), leaf, 0, s * .9); }
+    const camp = stand(.22, .93, .2, .35); add(camp, new T.ExtrudeGeometry(new T.Shape([new T.Vector2(-.085, 0), new T.Vector2(0, .13), new T.Vector2(.085, 0)]), { depth: .17, bevelEnabled: false }), cloth, 0, -.005, -.085); add(camp, new T.ConeGeometry(.045, .095, 3).scale(1, 1, .08), bark, 0, .042, .087);
+    add(camp, new T.CylinderGeometry(.004, .004, .2, 6).rotateX(Math.PI / 2), bark, 0, .125);
+    const who = stand(.42, .7, .62); add(who, new T.ConeGeometry(.026, .07, 14), paint("#d8a423", .8), 0, .034); add(who, new T.SphereGeometry(.02, 14, 10), paint("#f0c39c", .8), 0, .08); add(who, new T.SphereGeometry(.0215, 14, 8, 0, 7, 0, 1.5), red, 0, .083); add(who, new T.SphereGeometry(.007, 8, 6), cream, 0, .107);
+    const pts = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2 + Math.PI / 2, k = i % 2 ? .019 : .042; return new T.Vector2(Math.cos(a) * k, Math.sin(a) * k); });
+    add(stand(-.12, .72, .7), new T.ExtrudeGeometry(new T.Shape(pts), { depth: .008, bevelSize: .005, bevelThickness: .005 }), gold, 0, .055);
+  },
+
+  /* A galaxy held in a dark dish */
+  "stir-the-stars"(g, { add, small }) {
+    const r = dice(5), line = [[0, .03], [.3, .035], [.45, .075], [.535, .16], [.55, .16], [.545, .13], [.46, .03], [.3, 0], [0, 0]].map(([x, y]) => new T.Vector2(x, y));
+    add(g, new T.LatheGeometry(line, 72), paint("#0b0a12", .28, { clearcoat: .7, side: T.DoubleSide }));
+    const n = small ? 5000 : 11000, at = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new T.Color, pink = new T.Color("#ff2f7d"), core = new T.Color("#ffb3d2"), cyan = new T.Color("#38c6ec"), ember = new T.Color("#ff8b4a");
+    for (let i = 0; i < n; i++) {
+      const u = r(), d = Math.pow(u, .8) * .47, arm = i % 2, spread = (r() + r() + r() - 1.5) * (.25 + d * .75), a = arm * Math.PI + d * 9.5 + spread, lift = (r() + r() - 1) * .05 * (1.3 - d * 2);
+      at.set([Math.cos(a) * d, .15 + lift, Math.sin(a) * d], i * 3);
+      c.copy(d < .1 ? core : r() < .06 ? ember : arm && d > .17 ? cyan : pink); if (d >= .1 && d < .2) c.lerp(core, (.2 - d) * 6); c.multiplyScalar((.55 + r() * .75) * (d > .4 ? (.48 - d) * 10 + .2 : 1)); c.toArray(col, i * 3);
+    }
+    const geo = new T.BufferGeometry; geo.setAttribute("position", new T.BufferAttribute(at, 3)); geo.setAttribute("color", new T.BufferAttribute(col, 3));
+    const dot = drawn(32, x => { const s = x.createRadialGradient(16, 16, 0, 16, 16, 16); s.addColorStop(0, "#fff"); s.addColorStop(.35, "rgba(255,255,255,.55)"); s.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = s; x.fillRect(0, 0, 32, 32); });
+    const stars = g.userData.alive = new T.Points(geo, new T.PointsMaterial({ map: dot, size: small ? .034 : .027, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); g.add(stars);
+  },
+
+  /* Red quilted cloth in a hoop, dented by a pompom sun, with yarn planets and beads going around it */
+  "stitch-the-sky"(g, { add, wood }) {
+    const r = dice(11), R = .5, dent = (d: number) => -.17 * Math.exp(-d * d / .03) - .02 * d, o = new T.Group; o.position.set(0, .27, -.02); o.rotation.x = .42; g.add(o);
+    const cloth = new T.RingGeometry(.001, R, 72, 28).rotateX(-Math.PI / 2), p = cloth.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, dent(Math.hypot(p.getX(i), p.getZ(i)))); cloth.computeVertexNormals();
+    add(o, cloth, new T.MeshPhysicalMaterial({ color: "#b30f2b", roughness: .95, sheen: .5, sheenColor: new T.Color("#ff3b55"), sheenRoughness: .4, side: T.DoubleSide }));
+    add(o, new T.TorusGeometry(R + .012, .026, 14, 90).rotateX(Math.PI / 2).scale(1, 1.5, 1), wood(), 0, -.005);
+    add(o, new T.CylinderGeometry(.012, .012, .1, 10).rotateZ(Math.PI / 2), paint("#c9a227", .3, { metalness: 1 }), 0, 0, -R - .05);
+    add(g, new T.BoxGeometry(.5, .34, .04), wood(), 0, .17, -.3).rotation.x = -.12;
+    const thread: number[] = [], stitch = (x0: number, z0: number, x1: number, z1: number) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / .02); for (let i = 0; i < n; i++) for (const k of [i / n, (i + .6) / n]) { const x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k; thread.push(x, dent(Math.hypot(x, z)) + .004, z); } };
+    for (let i = -4; i <= 4; i++) { const a = i * .11, b = Math.sqrt(R * R - a * a) * .985; stitch(a, -b, a, b); stitch(-b, a, b, a); }
+    const lines = new T.BufferGeometry; lines.setAttribute("position", new T.Float32BufferAttribute(thread, 3)); o.add(new T.LineSegments(lines, new T.LineBasicMaterial({ color: "#f39aa5" })));
+    const sun = new T.InstancedMesh(new T.ConeGeometry(.006, .085, 4).translate(0, .042, 0), paint("#f59a1c", .9), 420), m = new T.Matrix4, q = new T.Quaternion, one = new T.Vector3(1, 1, 1), v = new T.Vector3;
+    for (let i = 0; i < 420; i++) { const y = 1 - 2 * (i + .5) / 420, a = i * 2.39996, s = Math.sqrt(1 - y * y); sun.setMatrixAt(i, m.compose(v.set(0, 0, 0), q.setFromUnitVectors(UP, new T.Vector3(Math.cos(a) * s, y, Math.sin(a) * s)), one.clone().setScalar(.85 + r() * .3))); }
+    sun.position.y = -.085; sun.castShadow = true; o.add(sun);
+    const round = g.userData.alive = new T.Group; o.add(round);
+    const ball = (d: number, a: number, s: number, c: string, c2: string) => { const b = new T.Group; b.position.set(Math.cos(a) * d, dent(d) + s, Math.sin(a) * d); round.add(b); add(b, new T.SphereGeometry(s * .95, 20, 14), paint(c, .95)); for (let i = 0; i < 12; i++) add(b, new T.TorusGeometry(s * .94, s * .085, 6, 28), paint(i % 3 ? c : c2, .95)).rotation.set(r() * 3, r() * 3, 0); };
+    ball(.27, .9, .062, "#3aa99b", "#8adfd0"); ball(.38, 3.6, .078, "#4c6fdc", "#f2a7d0");
+    const colors = ["#ffb028", "#ff8fa3", "#6f8cff", "#58d6a4", "#fff0dc", "#d59bf0"], beads = new T.InstancedMesh(new T.TorusGeometry(.0105, .0055, 6, 12), paint("#ffffff", .3), 110), k = new T.Color;
+    for (let i = 0; i < 110; i++) { const a = r() * Math.PI * 2, d = .41 + (r() + r() - 1) * .07; q.setFromEuler(new T.Euler(1.2 + r(), r() * 6, 0)); beads.setMatrixAt(i, m.compose(v.set(Math.cos(a) * d, dent(d) + .009, Math.sin(a) * d), q, one)); beads.setColorAt(i, k.set(colors[i % 6])); }
+    round.add(beads);
+  },
+
+  /* A block castle on a scrap of desk, and the bomb that is about to visit it */
+  "rattle-the-desk"(g, { add, wood }) {
+    add(g, new RoundedBoxGeometry(1.06, .05, .84, 2, .012), wood(), 0, .025);
+    const y = .05, green = paint("#8f9a2b", .5, { clearcoat: .3 }), red = paint("#b8301f", .5, { clearcoat: .3 }), orange = paint("#e08a2c", .5, { clearcoat: .3 }), S = .2, pin = new T.CylinderGeometry(.09, .09, .2, 28);
+    const face = (draw: string, ink: string) => new T.MeshStandardMaterial({ roughness: .6, map: drawn(128, x => { x.fillStyle = "#e9c48d"; x.fillRect(0, 0, 128, 128); x.strokeStyle = x.fillStyle = ink; x.lineWidth = 7; x.strokeRect(11, 11, 106, 106); x.font = "700 84px 'Familjen Grotesk',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(draw, 64, 70); }) });
+    const block = (t: string, ink: string, x: number, h: number, z: number, turn: number) => { const b = add(g, new T.BoxGeometry(S, S, S), face(t, ink), x, y + S / 2 + h, z); b.rotation.y = turn; };
+    block("D", "#c23a22", -.17, 0, -.08, .04); block("K", "#23705a", .17, 0, -.08, -.05);
+    const arch = new T.Shape([new T.Vector2(-.27, 0), new T.Vector2(-.27, .2), new T.Vector2(.27, .2), new T.Vector2(.27, 0), new T.Vector2(.11, 0)]); arch.absarc(0, 0, .11, 0, Math.PI, false); arch.lineTo(-.27, 0);
+    add(g, new T.ExtrudeGeometry(arch, { depth: .17, bevelSize: .008, bevelThickness: .008, curveSegments: 20 }), green, 0, y + S + .008, -.165);
+    block("!", "#1f4f9c", 0, .425, -.08, .3);
+    for (const [x, z, m] of [[-.39, -.12, green], [.39, -.12, red]] as [number, number, T.Material][]) { add(g, pin, m, x, y + .1, z); add(g, pin, m === red ? green : red, x, y + .302, z); add(g, new T.ConeGeometry(.1, .15, 28), orange, x, y + .48, z); }
+    for (const [x, z, a] of [[-.36, .22, .3], [-.27, .25, .3], [-.18, .28, .3]]) { const d = add(g, new RoundedBoxGeometry(.022, .14, .07, 2, .006), paint("#f3e7cf", .4), x, y + .07, z); d.rotation.y = a; }
+    const bomb = new T.Group; bomb.position.set(.24, y + .115, .24); bomb.rotation.set(.1, -.35, -.12); g.add(bomb); const brass = paint("#c99a2e", .3, { metalness: 1 });
+    add(bomb, new T.SphereGeometry(.1, 32, 22), paint("#17131a", .18, { clearcoat: 1 })); add(bomb, new T.CylinderGeometry(.034, .038, .03, 20), brass, 0, .1); add(bomb, new T.CylinderGeometry(.007, .007, .06, 8), paint("#eadfc8"), .006, .14).rotation.z = -.3;
+    add(bomb, new T.IcosahedronGeometry(.018, 0), new T.MeshBasicMaterial({ color: "#ffb52e" }), .016, .175).castShadow = false;
+    for (const k of [-1, 1]) { add(bomb, new T.SphereGeometry(.02, 14, 10), paint("#ffffff", .3), .032 * k, .022, .086); add(bomb, new T.SphereGeometry(.0095, 10, 8), paint("#101014", .2), .031 * k, .02, .103); add(bomb, new T.SphereGeometry(.03, 14, 10).scale(1, .6, 1.35), red, .05 * k, -.1, .03); }
+  },
+
+  /* A spiral of xylophone keys around a post. The chrome marble has come down from the top, and the keys it touched have their color */
+  "marble-run-music-box"(g, { add, wood }) {
+    add(g, new T.CylinderGeometry(.47, .49, .06, 64), wood(), 0, .03);
+    const run = g.userData.alive = new T.Group, steel = paint("#8d939c", .25, { metalness: 1 }), ivory = paint("#efe8d8", .22, { clearcoat: 1 }), n = 13, at = 7; g.add(run);
+    add(run, new T.CylinderGeometry(.022, .022, .96, 18), steel, 0, .54); add(run, new T.SphereGeometry(.042, 22, 16), steel, 0, 1.03);
+    const key = new RoundedBoxGeometry(.18, .05, .29, 3, .018), arm = new T.CylinderGeometry(.007, .007, .3, 8).rotateX(Math.PI / 2), screw = new T.SphereGeometry(.011, 10, 8);
+    for (let i = 0; i < n; i++) {
+      const k = new T.Group; k.rotation.y = i * .62 + 2.4; k.position.y = .16 + i * .064; run.add(k);
+      const tile = add(k, key, i < at ? ivory : paint("#" + new T.Color().setHSL((i - at) / (n - at) * .85 + .38, .85, .55).getHexString(), .22, { clearcoat: 1 }), 0, 0, .33); tile.rotation.z = -.12;
+      add(k, arm, steel, 0, -.03, .16); for (const z of [.24, .42]) add(k, screw, steel, 0, .026, z);
+      if (i === at) add(k, new T.SphereGeometry(.088, 36, 26), paint("#f2f4f8", .04, { metalness: 1 }), 0, .118, .33);
+    }
+  },
+
+  /* A shop shelf on a pegboard: made-up games with yellow price labels, and one big tag that has been marked down a little too often */
+  "fake-sale-detector"(g, { add }) {
+    const navy = paint("#27304a", .85), pegs = drawn(256, x => { x.fillStyle = "#2b3552"; x.fillRect(0, 0, 256, 256); x.fillStyle = "#10162a"; for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) { x.beginPath(); x.arc(16 + i * 32, 16 + k * 32, 4.5, 0, 7); x.fill(); } });
+    add(g, new RoundedBoxGeometry(1.1, .05, .62, 2, .012), navy, 0, .025); add(g, new T.BoxGeometry(1.06, .86, .03), [navy, navy, navy, navy, new T.MeshStandardMaterial({ map: pegs, roughness: .9 }), navy] as any, 0, .47, -.24);
+    add(g, new T.BoxGeometry(1.06, .022, .2), paint("#76809c", .35, { metalness: .7 }), 0, .4, -.13);
+    const art = (sky: string, ink: string, kind: number) => new T.MeshStandardMaterial({ roughness: .35, map: drawn(256, x => {
+      x.fillStyle = sky; x.fillRect(0, 0, 256, 256); x.fillStyle = ink; x.beginPath();
+      if (!kind) { x.arc(128, 104, 54, 0, 7); x.fill(); x.fillRect(0, 176, 256, 12); } else if (kind === 1) { x.moveTo(20, 196); x.lineTo(104, 50); x.lineTo(152, 130); x.lineTo(180, 92); x.lineTo(238, 196); x.fill(); } else for (let i = 0; i < 5; i++) x.fillRect(26 + i * 44, 180 - [60, 110, 84, 134, 48][i], 30, [60, 110, 84, 134, 48][i]);
+      x.fillRect(48, 212, 160, 16);
+    }) });
+    const price = (big: string, was: string) => new T.MeshStandardMaterial({ roughness: .6, map: drawn(256, x => { x.fillStyle = "#ffd60a"; x.fillRect(0, 0, 256, 256); x.fillStyle = x.strokeStyle = "#141a2c"; x.textAlign = "center"; x.font = "700 104px 'Familjen Grotesk',sans-serif"; x.fillText(big, 128, 128); x.font = "600 54px 'Familjen Grotesk',sans-serif"; x.fillText(was, 128, 212); x.lineWidth = 7; x.beginPath(); x.moveTo(62, 206); x.lineTo(194, 186); x.stroke(); }) });
+    ([[-.34, "#e2572c", "#ffe2a8", 0, "$4"], [0, "#17705f", "#c9f2d4", 1, "$18"], [.34, "#5b3fa8", "#ffc4e4", 2, "$35"]] as [number, string, string, number, string][]).forEach(([x, a, b, kind, cost]) => {
+      const side = paint(a, .4); add(g, new T.BoxGeometry(.26, .37, .06), [side, side, side, side, art(a, b, kind), side] as any, x, .6, -.12);
+      const tag = add(g, new T.PlaneGeometry(.22, .13), price(cost, "$60"), x, .338, -.03); tag.castShadow = false;
+    });
+    const tag = g.userData.alive = new T.Group; tag.position.set(.36, .06, .2); tag.scale.setScalar(.72); g.add(tag);
+    const shape = new T.Shape([[-.21, 0], [.21, 0], [.21, .27], [.13, .35], [-.13, .35], [-.21, .27]].map(([x, y]) => new T.Vector2(x, y))), hole = new T.Path; hole.absarc(0, .305, .022, 0, 7); shape.holes.push(hole);
+    add(tag, new T.ExtrudeGeometry(shape, { depth: .02, bevelSize: .004, bevelThickness: .004 }).translate(0, 0, -.01), paint("#ffd60a", .55)); for (const k of [0, 1]) { const f = add(tag, new T.PlaneGeometry(.38, .25), price("$18", "$60"), 0, .135, k ? -.016 : .016); f.rotation.y = k * Math.PI; f.castShadow = false; }
+    add(g, new T.CylinderGeometry(.11, .12, .02, 28), paint("#76809c", .35, { metalness: .7 }), .36, .055, .2);
+  },
+
+  /* A silver dollar as a turntable, carrying what it once bought */
+  "what-a-dollar-was"(g, { add }) {
+    const coin = g.userData.alive = new T.Group; g.add(coin); const silver = "#c9d2d4", R = .56;
+    const face = drawn(1024, x => {
+      x.fillStyle = "#dfe6e4"; x.fillRect(0, 0, 1024, 1024); x.translate(512, 512); x.strokeStyle = x.fillStyle = "#26423c"; x.lineWidth = 5; for (const r of [500, 398, 180]) { x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); }
+      x.lineWidth = 1.6; x.globalAlpha = .55; for (let i = 0; i < 48; i++) { x.rotate(Math.PI / 24); x.beginPath(); x.ellipse(0, 90, 60, 96, 0, 0, 7); x.stroke(); } x.globalAlpha = 1;
+      x.font = "700 74px 'Familjen Grotesk',sans-serif"; x.textAlign = "center"; const t = "ONE DOLLAR \u2605 IN GOODS WE TRUST \u2605 "; for (const c of t) { x.fillText(c, 0, -424); x.rotate(Math.PI * 2 / t.length); }
+    });
+    const edge = paint(silver, .3, { metalness: .85 }); add(coin, new T.CylinderGeometry(R, R, .075, 96), [edge, new T.MeshStandardMaterial({ map: face, roughness: .5, metalness: .25 }), edge] as any, 0, .04);
+    const reeds = new T.InstancedMesh(new T.BoxGeometry(.012, .06, .012), edge, 110), m = new T.Matrix4; for (let i = 0; i < 110; i++) reeds.setMatrixAt(i, m.makeRotationY(i / 110 * Math.PI * 2).setPosition(Math.sin(i / 110 * Math.PI * 2) * R, .04, Math.cos(i / 110 * Math.PI * 2) * R)); coin.add(reeds);
+    const rim = add(coin, new T.TorusGeometry(R - .012, .012, 8, 96).rotateX(Math.PI / 2), edge, 0, .078); rim.castShadow = false;
+    add(coin, new T.CylinderGeometry(.12, .15, .1, 40), paint("#e4e9e6", .5), 0, .125);
+    const at = (deg: number, d = .33) => { const o = new T.Group, a = deg * Math.PI / 180; o.position.set(Math.sin(a) * d, .078, Math.cos(a) * d); o.rotation.y = a; coin.add(o); return o; };
+    const crust = paint("#b9722f", .8), milk = paint("#fbf8ef", .25, { clearcoat: .8 }), red = paint("#c5342c", .5), blue = paint("#5b95d6", .6), white = paint("#f6f2e8", .7), shell = paint("#eec9a4", .6), gold = paint("#e8b23a", .28, { metalness: 1 }), tin = paint("#7a2f22", .5);
+    const loaf = (o: T.Object3D, x: number, y: number, z: number) => { add(o, new RoundedBoxGeometry(.19, .08, .095, 4, .03), crust, x, y + .04, z); add(o, new T.CapsuleGeometry(.05, .1, 6, 16).rotateZ(Math.PI / 2), crust, x, y + .075, z); };
+    let o = at(0); loaf(o, -.03, 0, -.03); loaf(o, .03, 0, .075);
+    o = at(62); for (const [x, z] of [[-.08, 0], [0, .03], [.08, 0], [-.04, -.08], [.045, -.08]]) { add(o, new T.CylinderGeometry(.033, .035, .11, 20), milk, x, .055, z); add(o, new T.CylinderGeometry(.016, .032, .045, 20), milk, x, .132, z); add(o, new T.CylinderGeometry(.02, .02, .018, 16), red, x, .162, z); }
+    o = at(122); for (let i = 0; i < 6; i++) { const y = .05 + (i > 3 ? .1 : 0), x = i > 3 ? (i - 4.5) * .085 : (i % 2 - .5) * .09, z = i > 3 ? 0 : (i < 2 ? .05 : -.05); add(o, new T.BoxGeometry(.078, .098, .078), blue, x, y, z); add(o, new T.BoxGeometry(.08, .03, .08), white, x, y + .012, z); }
+    o = at(180); for (const [x, y, z] of [[-.06, 0, 0], [.06, 0, 0], [0, .11, 0]]) { add(o, new T.CylinderGeometry(.05, .05, .1, 28), tin, x, y + .05, z); add(o, new T.CylinderGeometry(.052, .052, .014, 28), gold, x, y + .1, z); }
+    o = at(240); const egg = new T.SphereGeometry(.036, 18, 14).scale(1, 1, 1.25); for (let i = 0; i < 12; i++) add(o, egg, shell, (i % 4 - 1.5) * .068, i < 8 ? .034 : .085, (i < 8 ? (i >> 2) - .5 : 0) * .085);
+    o = at(302); for (const x of [-.05, .05]) { add(o, new RoundedBoxGeometry(.085, .17, .06, 3, .012), red, x, .085); add(o, new T.CylinderGeometry(.012, .012, .03, 12), gold, x - .02, .18); }
+    const bar = new T.CylinderGeometry(.03, .045, .12, 4, 1).rotateY(Math.PI / 4).rotateX(Math.PI / 2).rotateZ(0); for (const [x, y, z, t] of [[-.035, .2, 0, 0], [.035, .2, 0, 0], [0, .255, 0, .5]]) add(coin, bar, gold, x, y, z).rotation.y = t;
+  },
+
+  /* One room of the museum, painted a single teal with its edges drawn in chalk. Only the pictures, and the next room through the door, have other colors */
+  "museum-of-one-color"(g, { add }) {
+    const r = dice(9), teal = "#0f7466", wall = paint(teal, .95, { side: T.DoubleSide }), W = 1.12, H = .8, D = .86, t = .035, pts: number[] = [];
+    const chalk = (...p: number[]) => { for (let k = 0; k < 2; k++) for (let i = 0; i + 5 < p.length; i += 3) for (let j = 0; j < 6; j++) pts.push(p[i + j] + (r() - .5) * .009); };
+    add(g, new T.BoxGeometry(W, .04, D), wall, 0, .02);
+    const back = new T.Shape([[-W / 2, 0], [-.13, 0], [-.13, .5], [.13, .5], [.13, 0], [W / 2, 0], [W / 2, H], [-W / 2, H]].map(([x, y]) => new T.Vector2(x, y)));
+    add(g, new T.ExtrudeGeometry(back, { depth: t, bevelEnabled: false }), wall, 0, .04, -D / 2); add(g, new T.BoxGeometry(t, H, D), wall, -W / 2 + t / 2, .04 + H / 2, 0);
+    add(g, new T.BoxGeometry(.3, .54, .012), new T.MeshBasicMaterial({ color: "#e8604c" }), 0, .29, -D / 2 - .005).castShadow = false;
+    const f = -D / 2 + t + .006, l = -W / 2 + t + .006, y = .046; chalk(l, H + .04, f, W / 2, H + .04, f, W / 2, y, f); chalk(l, y, D / 2, l, y, f, -.13, y, f, -.13, .54, f, .13, .54, f, .13, y, f, W / 2, y, f); chalk(l, y, f, l, H + .04, f, l, H + .04, D / 2, l, y, D / 2);
+    chalk(l + .1, y, D / 2 - .06, -.13, y, f); chalk(W / 2 - .1, y, D / 2 - .06, .13, y, f);
+    const art = (sky: string, dabs: string[], round: boolean) => new T.MeshStandardMaterial({ roughness: .7, map: drawn(256, x => { x.fillStyle = sky; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 520; i++) { x.fillStyle = dabs[Math.floor(r() * dabs.length)]; x.globalAlpha = .55 + r() * .4; const v = r(), u = r(); x.beginPath(); if (round) x.ellipse(u * 256, 40 + v * 216, 5 + v * 15, 2 + v * 5, 0, 0, 7); else x.ellipse(u * 256, v * 256, 4, 15, .5 + Math.sin(u * 6) * .7, 0, 7); x.fill(); } }) });
+    const hang = (x: number, y: number, z: number, w: number, h: number, turn: number, m: T.Material) => { const o = new T.Group; o.position.set(x, y, z); o.rotation.y = turn; g.add(o); add(o, new T.BoxGeometry(w + .035, h + .035, .02), paint("#efe9d6", .6)); add(o, new T.BoxGeometry(w, h, .008), m, 0, 0, .012); };
+    hang(-.33, .5, f + .008, .25, .2, 0, art("#2f7f94", ["#8fc4b5", "#d6e6c8", "#e79bb4", "#1f5a78", "#5fa88e"], true)); hang(.35, .5, f + .008, .22, .3, 0, art("#c9d6a8", ["#1d6b5c", "#3f9a86", "#f2d27a", "#13433f"], false));
+    hang(l + .008, .48, .02, .42, .28, Math.PI / 2, art("#7fb7ae", ["#0e4f55", "#e8f0dc", "#2f8a83", "#f0a36a", "#16706a"], true));
+    const lines = new T.BufferGeometry; lines.setAttribute("position", new T.Float32BufferAttribute(pts, 3)); g.add(new T.LineSegments(lines, new T.LineBasicMaterial({ color: "#f2f4e4" })));
+    add(g, new T.BoxGeometry(.17, .24, .17), wall, .3, .16, .16);
+    const vase = g.userData.alive = new T.Group; vase.position.set(.3, .28, .16); g.add(vase);
+    add(vase, new T.LatheGeometry([[0, 0], [.04, 0], [.072, .06], [.07, .11], [.03, .165], [.027, .19], [.046, .21]].map(([x, y]) => new T.Vector2(x, y)), 40), paint("#f2efe2", .6, { side: T.DoubleSide }));
+    for (let i = 0; i < 9; i++) add(vase, new T.SphereGeometry(.0125, 10, 8), paint("#e8604c", .7), Math.cos(i * .698) * .067, .085 + (i % 2) * .02, Math.sin(i * .698) * .067);
+  },
+
+  /* A chestnut creature on matchstick legs, with its small child behind it, on squared paper with a tape measure */
+  "wobbly-creatures"(g, { add }) {
+    const sheet = new T.MeshStandardMaterial({ roughness: .95, map: drawn(512, x => { x.fillStyle = "#2f62ad"; x.fillRect(0, 0, 512, 512); x.strokeStyle = "#7fa6dc"; x.lineWidth = 1.5; for (let i = 0; i <= 16; i++) { x.beginPath(); x.moveTo(i * 32, 0); x.lineTo(i * 32, 512); x.moveTo(0, i * 32); x.lineTo(512, i * 32); x.stroke(); } }) });
+    const tape = new T.MeshStandardMaterial({ roughness: .6, map: drawn(512, x => { x.fillStyle = "#f6c52c"; x.fillRect(0, 0, 512, 512); x.fillStyle = "#2a1b10"; for (let i = 0; i < 40; i++) x.fillRect(i * 12.8, 0, 3, i % 5 ? 190 : 330); }) });
+    add(g, new T.BoxGeometry(1.14, .024, .92), [sheet, sheet, sheet, sheet, sheet, sheet] as any, 0, .012); add(g, new T.BoxGeometry(1.14, .012, .1), tape, 0, .03, .36);
+    const nut = paint("#7a3413", .22, { clearcoat: .8 }), pale = paint("#d9ad77", .8), match = paint("#ecd09a", .8), tip = paint("#c9251c", .55), white = paint("#ffffff", .25), dark = paint("#120c0a", .2), ball = new T.SphereGeometry(1, 30, 22), stick = new T.CylinderGeometry(.013, .013, 1, 8);
+    const rod = (o: T.Object3D, a: T.Vector3, b: T.Vector3) => { const m = add(o, stick, match); m.position.lerpVectors(a, b, .5); m.scale.y = a.distanceTo(b); m.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); };
+    const creature = (o: T.Object3D, wool: string, phase: number) => {
+      const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
+      for (const [x, y, s] of [[-.2, .4, .125], [.02, .43, .14], [.31, .6, .13]]) { const b = add(o, ball, nut, x, y); b.scale.set(s, s * .88, s); const cap = add(o, ball, pale, x - s * .1, y - s * .42); cap.scale.set(s * .72, s * .52, s * .72); }
+      rod(o, V(.08, .47, 0), V(.28, .56, 0));
+      [[-.24, 1], [-.24, -1], [.06, 1], [.06, -1]].forEach(([x, k], i) => { const s = Math.sin(phase + i * 2.2) * .12, hip = V(x, .36, .07 * k), knee = V(x + s + .05, .2, .15 * k), foot = V(x + s * 1.7 - .02, .035, .17 * k); rod(o, hip, knee); rod(o, knee, foot); add(o, ball, match, knee.x, knee.y, knee.z).scale.setScalar(.018); add(o, ball, tip, foot.x, foot.y, foot.z).scale.setScalar(.03); });
+      for (const k of [-1, 1]) { add(o, ball, white, .385, .655, .055 * k).scale.setScalar(.044); add(o, ball, dark, .42, .66, .06 * k).scale.setScalar(.021); }
+      const scarf = paint(wool, .95); for (let i = 0; i < 3; i++) { const t = add(o, new T.TorusGeometry(.045, .016, 8, 22), scarf, .17 + i * .018, .5 + i * .014, 0); t.rotation.y = Math.PI / 2; } add(o, new T.CapsuleGeometry(.014, .09, 4, 8), scarf, .17, .43, .05).rotation.x = .25;
+    };
+    const big = g.userData.alive = new T.Group; big.position.set(.03, .024, .04); big.rotation.y = -.25; g.add(big); const inner = new T.Group; inner.position.x = -.06; big.add(inner); creature(inner, "#8fd14f", .4);
+    const kid = new T.Group; kid.position.set(-.33, .036, .27); kid.scale.setScalar(.42); kid.rotation.y = -.15; g.add(kid); creature(kid, "#ff8fc0", 2.1);
+    const cap = new T.Group; cap.position.set(.4, .02, -.3); g.add(cap); add(cap, new T.CylinderGeometry(.03, .045, .2, 18), paint("#f3e8d2", .8), 0, .1); add(cap, new T.SphereGeometry(.14, 30, 14, 0, 7, 0, 1.6), paint("#c8261d", .4, { clearcoat: .5 }), 0, .17).scale.y = .8; for (let i = 0; i < 9; i++) { const a = i * 2.4, e = .35 + (i % 3) * .38; add(cap, new T.SphereGeometry(.015, 8, 6), white, Math.sin(e) * Math.cos(a) * .138, .17 + Math.cos(e) * .111, Math.sin(e) * Math.sin(a) * .138); }
+  },
+
+  /* The world, with cities, the routes between them and cubes of four diseases, and the team of four standing around it */
+  "pandemic"(g, { add }) {
+    const R = .36, w = g.userData.alive = new T.Group; w.position.y = .56; w.rotation.set(.22, -.5, -.12); g.add(w);
+    const land = [[-168, 66, -140, 70, -95, 72, -80, 73, -62, 58, -56, 50, -70, 43, -81, 31, -81, 25, -97, 27, -97, 18, -88, 16, -78, 8, -84, 9, -105, 20, -117, 32, -125, 42, -130, 55, -152, 59], [-78, 9, -62, 10, -50, 0, -35, -7, -40, -22, -55, -35, -66, -45, -69, -54, -75, -48, -71, -18, -81, -5], [-17, 15, -6, 35, 11, 37, 32, 31, 43, 12, 51, 11, 40, -3, 40, -16, 32, -28, 19, -35, 12, -17, 9, 4, -8, 5], [-9, 37, -9, 43, 0, 49, 8, 54, 6, 60, 20, 70, 40, 67, 70, 72, 105, 77, 140, 73, 179, 68, 160, 60, 142, 54, 130, 42, 121, 39, 121, 28, 108, 20, 108, 11, 103, 2, 98, 16, 89, 22, 80, 14, 77, 8, 72, 20, 66, 25, 57, 26, 58, 22, 44, 13, 35, 28, 36, 36, 27, 37, 22, 37, 16, 41, 12, 45, 3, 42], [114, -22, 130, -12, 142, -11, 153, -26, 149, -38, 138, -34, 116, -34], [-52, 60, -20, 70, -20, 82, -60, 82, -70, 77], [-5, 50, 1, 52, -3, 58, -6, 57], [131, 31, 140, 36, 144, 44, 139, 38], [44, -24, 50, -15, 47, -25], [96, 5, 106, -6, 104, -2], [109, 1, 118, 6, 116, -4], [131, -2, 150, -9, 140, -8]];
+    const map = drawn(1024, x => { x.fillStyle = "#17344f"; x.fillRect(0, 0, 1024, 1024); x.fillStyle = x.strokeStyle = "#e6dcc0"; x.lineJoin = "round"; x.lineWidth = 7; for (const p of land) { x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo((p[i] + 180) / 360 * 1024, (90 - p[i + 1]) / 180 * 1024); x.closePath(); x.fill(); x.stroke(); } });
+    add(w, new T.SphereGeometry(R, 64, 44), new T.MeshPhysicalMaterial({ map, roughness: .5, clearcoat: .35 }));
+    const at = (lon: number, lat: number, k = 1) => { const a = (lon + 180) * Math.PI / 180, b = (90 - lat) * Math.PI / 180; return new T.Vector3(-Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)).multiplyScalar(R * k); };
+    const hue = ["#2f7fe0", "#f2bd1d", "#d9342b", "#2b2b33"].map(c => paint(c, .3, { clearcoat: .6 }));
+    const city: [number, number, number, number][] = [[-122, 38, 0, 1], [-88, 42, 0, 2], [-74, 41, 0, 1], [0, 51, 0, 3], [2, 45, 0, 1], [-99, 19, 1, 2], [-74, 4, 1, 1], [-47, -23, 1, 3], [3, 7, 1, 2], [28, -26, 1, 1], [31, 30, 3, 2], [51, 35, 3, 3], [77, 28, 3, 1], [37, 56, 3, 1], [100, 14, 2, 1], [114, 23, 2, 3], [116, 40, 2, 2], [139, 36, 2, 1], [151, -33, 2, 2]];
+    const routes: number[] = [], cube = new T.BoxGeometry(.036, .036, .036), dot = new T.SphereGeometry(.013, 12, 8); for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4], [1, 5], [5, 6], [6, 7], [7, 8], [8, 9], [8, 10], [4, 10], [10, 11], [11, 12], [3, 13], [13, 11], [12, 14], [14, 15], [15, 16], [16, 17], [14, 18]]) { const p = at(city[a][0], city[a][1]), q = at(city[b][0], city[b][1]), n = 14, one = (i: number) => p.clone().lerp(q, i / n).normalize().multiplyScalar(R * (1.008 + .05 * Math.sin(i / n * Math.PI))); for (let i = 0; i < n; i++) routes.push(...one(i).toArray(), ...one(i + 1).toArray()); }
+    const net = new T.BufferGeometry; net.setAttribute("position", new T.Float32BufferAttribute(routes, 3)); w.add(new T.LineSegments(net, new T.LineBasicMaterial({ color: "#ff9c7a" })));
+    city.forEach(([lon, lat, c, n]) => { const o = new T.Group; o.position.copy(at(lon, lat)); o.quaternion.setFromUnitVectors(UP, o.position.clone().normalize()); w.add(o); add(o, dot, hue[c]); for (let i = 0; i < n; i++) add(o, cube, hue[c], (i - (n - 1) / 2) * .042, .026 + (n === 3 && i === 1 ? .036 : 0), n === 3 && i === 1 ? 0 : .022); });
+    const base = paint("#2a2220", .45, { clearcoat: .5 }); add(g, new T.CylinderGeometry(.24, .28, .05, 56), base, 0, .025); add(g, new T.CylinderGeometry(.022, .03, .2, 20), base, 0, .13);
+    const pawn = new T.LatheGeometry([[0, 0], [.062, 0], [.062, .02], [.036, .05], [.022, .12], [.034, .135], [.02, .145], [0, .145]].map(([x, y]) => new T.Vector2(x, y)), 32);
+    ["#f08a24", "#f4f1e8", "#35a86b", "#d85f9e"].forEach((c, i) => { const m = paint(c, .35, { clearcoat: .5 }), a = .35 + i * .82 - .95, x = Math.sin(a) * .47, z = Math.cos(a) * .47; add(g, pawn, m, x, 0, z); add(g, new T.SphereGeometry(.036, 22, 16), m, x, .17, z); });
+  },
+
+  /* The nineteen tiles of the opening, with number tokens and two settlements for each of four players */
+  "catan"(g, { add, wood }) {
+    const s = .128, dx = s * Math.sqrt(3), hexa = (r: number, h: number) => new T.CylinderGeometry(r, r, h, 6), r = dice(17);
+    add(g, hexa(.66, .05).rotateY(Math.PI / 6), wood(), 0, .025); add(g, hexa(.615, .03).rotateY(Math.PI / 6), paint("#2f7ea8", .25, { clearcoat: .8 }), 0, .055);
+    const b = g.userData.alive = new T.Group; b.position.y = .07; g.add(b);
+    const kinds = ["#2f6b34", "#8cc152", "#e8b53a", "#b5562c", "#7f8791"].map(c => paint(c, .85)), sand = paint("#dcc48c", .95), tree = paint("#1f4f28", .9), rock = paint("#a4abb3", .9), wheat = paint("#f3cf62", .9), clay = paint("#8e3d1d", .9), wool = paint("#f7f4ea", .95);
+    const token = (n: number) => new T.MeshStandardMaterial({ roughness: .6, map: drawn(128, x => { x.fillStyle = "#f6ecd2"; x.fillRect(0, 0, 128, 128); x.fillStyle = n === 6 || n === 8 ? "#c0271d" : "#2a1b10"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 76px 'Familjen Grotesk',sans-serif"; x.fillText(String(n), 64, 60); const d = 6 - Math.abs(7 - n); for (let i = 0; i < d; i++) { x.beginPath(); x.arc(64 + (i - (d - 1) / 2) * 13, 102, 4.5, 0, 7); x.fill(); } }) });
+    const nums = [5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11], kind = [0, 1, 2, 3, 1, 4, 2, 0, 4, 1, 0, 2, 3, 4, 1, 2, 0, 3], edge = paint("#f6ecd2", .6); let k = 0;
+    for (let q = -2; q <= 2; q++) for (let p = Math.max(-2, -q - 2); p <= Math.min(2, 2 - q); p++) {
+      const x = (p + q / 2) * dx, z = q * s * 1.5, desert = !q && !p, c = kind[k]; add(b, hexa(s * .965, .05), desert ? sand : kinds[c], x, .025, z); if (desert) continue;
+      add(b, new T.CylinderGeometry(.05, .05, .012, 28).rotateY(Math.PI / 2), [edge, token(nums[k]), edge] as any, x, .056, z); k++;
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + r() * .5, d = s * (.6 + r() * .1), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (c === 0) add(b, new T.ConeGeometry(.02, .062, 7), tree, X, .08, Z); else if (c === 4 && i % 2) add(b, new T.ConeGeometry(.034, .07, 5), rock, X, .08, Z); else if (c === 2) add(b, new T.CylinderGeometry(.009, .012, .035, 6), wheat, X, .066, Z); else if (c === 3 && i % 2) add(b, new T.BoxGeometry(.034, .022, .02), clay, X, .06, Z).rotation.y = a; else if (c === 1 && i % 3 === 0) add(b, new T.SphereGeometry(.015, 10, 8), wool, X, .064, Z).scale.x = 1.35; }
+    }
+    const house = new T.ExtrudeGeometry(new T.Shape([[-.03, 0], [.03, 0], [.03, .035], [0, .064], [-.03, .035]].map(([x, y]) => new T.Vector2(x, y))), { depth: .062, bevelSize: .002, bevelThickness: .002 }).translate(0, 0, -.031);
+    ([[0, -1, "#d2322a"], [2, 2, "#d2322a"], [1, -2, "#2f62c9"], [-2, -1, "#2f62c9"], [-1, 2, "#f4f1e8"], [3, 1, "#f4f1e8"], [-3, 1, "#ef8b26"], [1, 1, "#ef8b26"]] as [number, number, string][]).forEach(([i, j, c], n) => {
+      const z = j > 0 ? (j - .5) * 1.5 * s + s * .25 * (Math.abs(i + j) % 2 ? 1 : -1) : (j + .5) * 1.5 * s + s * .25 * (Math.abs(i + j) % 2 ? 1 : -1); const o = add(b, house, paint(c, .4, { clearcoat: .4 }), i * dx / 2, .05, z); o.rotation.y = n * .9; o.scale.setScalar(1.25);
+    });
+  },
+
+  /* Round-robin: one process is on the chip, and the others go around it waiting for their turn */
+  "cpu-scheduler"(g, { add }) {
+    const board = new T.MeshStandardMaterial({ roughness: .55, map: drawn(512, x => { x.fillStyle = "#124a3a"; x.fillRect(0, 0, 512, 512); x.strokeStyle = "#3f9a72"; x.lineWidth = 4; x.fillStyle = "#e3bd57"; for (let k = 0; k < 4; k++) { x.setTransform(1, 0, 0, 1, 256, 256); x.rotate(k * Math.PI / 2); for (let i = -4; i <= 4; i++) { const o = i * 17, e = i * 48; x.beginPath(); x.moveTo(o, 60); x.lineTo(o, 118 + Math.abs(i) * 7); x.lineTo(e, 118 + Math.abs(i) * 7 + Math.abs(e - o) * .7); x.lineTo(e, 236); x.stroke(); x.beginPath(); x.arc(e, 236, 7, 0, 7); x.fill(); } } }) }), rim = paint("#0d3529", .6);
+    add(g, new RoundedBoxGeometry(1.12, .04, 1.12, 2, .012), rim, 0, .02); const top = add(g, new T.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), board, 0, .0412); top.castShadow = false;
+    const gold = paint("#d9ae4a", .25, { metalness: 1 }), pins = new T.InstancedMesh(new T.BoxGeometry(.018, .02, .05), gold, 44), m = new T.Matrix4; for (let i = 0; i < 44; i++) { const a = Math.floor(i / 11) * Math.PI / 2, o = (i % 11 - 5) * .032; m.makeRotationY(a).setPosition(Math.cos(a) * o + Math.sin(a) * .21, .052, -Math.sin(a) * o + Math.cos(a) * .21); pins.setMatrixAt(i, m); } g.add(pins);
+    add(g, new T.BoxGeometry(.4, .06, .4), paint("#17191c", .5), 0, .075); add(g, new RoundedBoxGeometry(.31, .03, .31, 2, .01), paint("#b9bec6", .3, { metalness: .9 }), 0, .118);
+    const block = (o: T.Object3D, n: number, c: string, x: number, y: number, z: number, turn: number, tall: number) => { const label = new T.MeshStandardMaterial({ roughness: .4, map: drawn(128, k => { k.fillStyle = c; k.fillRect(0, 0, 128, 128); k.fillStyle = "#15100c"; k.textAlign = "center"; k.textBaseline = "middle"; k.font = "700 74px 'Familjen Grotesk',sans-serif"; k.fillText("P" + n, 64, 70); }) }), side = paint(c, .4, { clearcoat: .4 }); const b = add(o, new T.BoxGeometry(.155, tall, .155), [side, side, label, side, label, label] as any, x, y + tall / 2, z); b.rotation.y = turn; return b; };
+    block(g, 3, "#ffd23f", 0, .133, 0, .2, .2);
+    const ring = g.userData.alive = new T.Group; g.add(ring); const hues = ["#ff7a59", "#6cc6ff", "", "#b79bff", "#7ddc8a", "#ff9ecb", "#ffb347"], tall = [.12, .28, 0, .18, .34, .1, .22]; let i = 0;
+    hues.forEach((c, n) => { if (!c) return; const a = i++ / 6 * Math.PI * 2 + .5; block(ring, n + 1, c, Math.sin(a) * .42, .042, Math.cos(a) * .42, a, tall[n]); const t = a + .52; const arrow = add(ring, new T.ConeGeometry(.026, .06, 3).rotateX(Math.PI / 2), gold, Math.sin(t) * .42, .056, Math.cos(t) * .42); arrow.rotation.y = t + Math.PI / 2; });
+  }
+};

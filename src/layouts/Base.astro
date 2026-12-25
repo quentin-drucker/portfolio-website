@@ -1,0 +1,38 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "@fontsource/familjen-grotesk/400.css";
+import "@fontsource/familjen-grotesk/600.css";
+import "@fontsource/familjen-grotesk/700.css";
+import "../styles/site.css";
+import { at, projects, HOME } from "../lib";
+
+interface Props { title?: string; description: string; view: "opening" | "gallery" | "page" | "project"; object?: string; paint?: { sand: string; accent: string } }
+const { title, description, view, object, paint = HOME } = Astro.props;
+const full = title ? `${title}, Quentin Drucker` : "Quentin Drucker";
+const pages = Object.fromEntries((await projects()).filter(p => p.data.object).map(p => [p.data.object, p.data.external ?? at(`work/${p.id}/`)]));
+const canonical = new URL(Astro.url.pathname, Astro.site), preview = new URL(at("preview.jpg"), Astro.site);
+---
+<!doctype html>
+<html lang="en" transition:animate="none" style={`--bg:${paint.sand};--ac:${paint.accent}`}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{full}</title>
+  <meta name="description" content={description}>
+  <link rel="canonical" href={canonical}>
+  <link rel="icon" type="image/svg+xml" href={at("favicon.svg")}>
+  <meta property="og:title" content={full}><meta property="og:description" content={description}><meta property="og:type" content="website"><meta property="og:url" content={canonical}><meta property="og:image" content={preview}>
+  <meta name="twitter:card" content="summary_large_image">
+  <ClientRouter />
+</head>
+<body class={view} data-object={object} data-sand={paint.sand} data-accent={paint.accent}>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="stage" aria-hidden="true" transition:persist="stage" data-root={at()} data-pages={JSON.stringify(pages)}></div>
+  <header>
+    <a id="home" href={at()}>Quentin Drucker</a>
+    <nav aria-label="Main"><a href={at("gallery/")}>Gallery</a><a href={at("work/")}>All work</a><a href={at("about/")}>About</a></nav>
+  </header>
+  <main id="main"><slot /></main>
+  <script>import "../scripts/site";</script>
+</body>
+</html>

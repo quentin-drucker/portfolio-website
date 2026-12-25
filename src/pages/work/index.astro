@@ -1,0 +1,13 @@
+---
+import Page from "../../layouts/Page.astro";
+import { at, projects } from "../../lib";
+const all = await projects();
+const groups = [
+  { title: "Senior research projects", list: all.filter(p => p.data.senior) },
+  { title: "Made for fun and out of curiosity", list: all.filter(p => !p.data.senior && !p.data.course) },
+  { title: "Made for a class", list: all.filter(p => p.data.course) },
+];
+---
+<Page title="All work" description="Every project by Quentin Drucker in one plain list: research, games, generative worlds and web toys.">
+  {groups.map(g => <h2>{g.title}</h2><ul class="all">{g.list.map(p => <li><a href={p.data.external ?? at(`work/${p.id}/`)}><strong>{p.data.name}</strong><small>{p.data.note}{p.data.external && " (opens the project)"}</small></a></li>)}</ul>)}
+</Page>

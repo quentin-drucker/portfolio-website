@@ -1,0 +1,49 @@
+---
+// The full player against versions of itself with one idea removed. Every dot is one game.
+import data from "../../data/carcassonne.json";
+import { LO, HI, summary, dots, type Game } from "./duels";
+const rows = [
+  ["instinct", "A copy that never looks ahead", "Judges positions the same way, but only for the current turn"],
+  ["loner", "A copy that ignores its opponent", "Looks ahead, but counts only its own points"],
+  ["spender", "A copy that never saves pieces", "Gives a piece still in hand no value"],
+  ["realist", "A copy that never guesses", "Counts only points already on the board"],
+  ["balanced", "The best simple player", "Hand-set rules, one turn at a time"],
+  ["master", "A stronger player", "Considers twice as many moves and futures"],
+] as const;
+const duels = data.duels as unknown as Record<string, Game[]>, start = "loner", first = summary(duels[start]), ticks = [50, 100, 150];
+---
+<carc-duels class="wide">
+  <div class="list" role="group" aria-label="Choose an opponent">
+    <p class="head"><span>Opponent</span><span>Full player wins</span></p>
+    {rows.map(([id, name, note]) => <button data-duel={id} aria-pressed={id === start ? "true" : "false"}><span><strong>{name}</strong><small>{note}</small></span><b>{summary(duels[id]).share}%</b></button>)}
+  </div>
+  <figure>
+    <svg viewBox={`${LO - 13} ${-HI - 2} ${HI - LO + 15} ${HI - LO + 15}`} role="img" aria-label="Final scores of every game between the two">
+      <path class="grid" d={ticks.map(t => `M${LO} ${-t}H${HI}M${t} ${-LO}V${-HI}`).join("")} /><path class="even" d={`M${LO} ${-LO}L${HI} ${-HI}`} />
+      {ticks.map(t => <><text x={LO - 2} y={-t + 1.7} text-anchor="end">{t}</text><text x={t} y={-LO + 6} text-anchor="middle">{t}</text></>)}
+      <text class="side" x={LO + 4} y={-HI + 7}>Full player wins</text><text class="side" x={HI - 3} y={-LO - 4} text-anchor="end">Opponent wins</text>
+      <path class="lost" d={dots(duels[start], false)} /><path class="won" d={dots(duels[start], true)} /><circle class="ring" r="2.6" visibility="hidden" />
+    </svg>
+    <figcaption><span data-text aria-live="polite">{first.text}</span> <span data-game>Up: points for the full player. Right: points for its opponent.</span></figcaption>
+  </figure>
+</carc-duels>
+
+<script>
+  import { Duels } from "./duels";
+  if (!customElements.get("carc-duels")) customElements.define("carc-duels", Duels);
+</script>
+
+<style>
+  carc-duels{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px clamp(24px,5vw,80px);align-items:start}
+  .head{display:flex;justify-content:space-between;margin:0 0 8px;font-weight:700}
+  .list button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:20px;text-align:left;padding:11px 12px;margin:0 -12px;width:calc(100% + 24px);border-top:1px solid color-mix(in srgb,var(--ink) 35%,transparent)}
+  .list small{display:block;line-height:1.35;margin-top:2px}.list strong{display:block;font-size:19px;line-height:1.25}.list b{font-size:28px;font-weight:400;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .list button:hover strong{text-decoration:underline}.list [aria-pressed=true]{background:var(--ac);color:var(--on)}
+  figure{margin:0}svg{display:block;width:100%;height:auto;max-height:78vh;touch-action:pan-y}
+  text{font-size:5px;fill:var(--ink)}.side{font-weight:700;font-size:5.6px}
+  .grid{stroke:var(--ink);stroke-width:.25;opacity:.3}.even{stroke:var(--ink);stroke-width:.7}
+  .won,.lost{fill:none;stroke-linecap:round;stroke-width:2.5;opacity:.72}.won{stroke:var(--ac)}.lost{stroke:#fff}
+  .ring{fill:none;stroke:var(--ink);stroke-width:.9}
+  figcaption span{display:block}
+  @media(max-width:760px){carc-duels{grid-template-columns:minmax(0,1fr)}text{font-size:7px}.side{font-size:7.4px}.won,.lost{stroke-width:3}}
+</style>

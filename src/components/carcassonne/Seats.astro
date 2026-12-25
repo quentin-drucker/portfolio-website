@@ -1,0 +1,17 @@
+---
+// Win share by seat, against an equal share. A filled bar marks a seat with an extra turn.
+import data from "../../data/carcassonne.json";
+const H = 200;
+---
+<div class="seats" role="img" aria-label={data.seats.map(t => `${t.players} players: ${t.seats.map((s, i) => `seat ${i + 1} wins ${(s.share * 100).toFixed(1)}% with ${s.turns} turns`).join(", ")}`).join("; ")}>
+  {data.seats.map(t => { const most = Math.max(...t.seats.map(s => s.turns)); return <div>
+    <div class="bars" style={`--even:${H / 2}px`}>{t.seats.map(s => <div class:list={["bar", { extra: s.turns === most }]}><i style={`height:${(s.share * t.players * H / 2).toFixed(1)}px`}>{Math.round(s.share * 100)}</i></div>)}</div>
+    <p>{t.players} players</p></div>; })}
+</div>
+<style>
+  .seats{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) minmax(0,4fr) minmax(0,5fr);gap:clamp(8px,2vw,18px);font-size:14.5px;padding-top:12px}
+  .bars{position:relative;display:flex;gap:3px;align-items:end;height:146px}.bars::after{content:"";position:absolute;inset:auto -4px var(--even);border-top:2px dashed var(--ink)}
+  .bar{flex:1 1 0;min-width:0;text-align:center}.bar i{display:flex;align-items:end;justify-content:center;padding-bottom:6px;font-style:normal;line-height:1.2;border:2px solid var(--ac)}.extra i{background:var(--ac);color:var(--on)}
+  .seats p{margin:8px 0 0;text-align:center}
+  @media(max-width:760px){.seats{font-size:13px}.seats p{line-height:1.25}.bars{gap:2px}.bar i{border-width:1.5px;font-size:12px;letter-spacing:-.03em}}
+</style>

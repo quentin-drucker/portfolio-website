@@ -1,0 +1,22 @@
+---
+name: Fake Sale Detector
+note: Is that Steam sale real?
+description: Records Steam prices every day and tells a real low from a fake sale.
+order: 18
+object: fake-sale-detector
+paint: { sand: "#f0d46a", accent: "#20293d" }
+glow: "#ffd21f"
+links:
+  - { label: See the prices, href: "https://quentin-drucker.github.io/fake-sale-detector/" }
+  - { label: Code, href: "https://github.com/quentin-drucker/fake-sale-detector" }
+made: "December 2026. JavaScript and GitHub Actions. Prices from the CheapShark API. Not affiliated with CheapShark, Valve or Steam."
+---
+![The page's heading, a punch card showing the first day recorded, and a box for checking any game](../../assets/toys/fake-sale.webp)
+
+"50 percent off" means little until you know what the thing usually costs. This records the price of 24 Steam games every day and compares each sale with the game's own history.
+
+The usual price is the middle price of the last 90 days. That one choice does most of the work: if a sale never ends, the sale price *becomes* the usual price, and the verdict turns into "Fake sale."
+
+It needs a month of prices before it can judge anything. Recording started on December 25, 2026, so the first verdicts are due around January 24, 2027. Until then, you can compare any game's price today with the lowest ever seen.
+
+There is no server to look after. A small job on GitHub runs each day, saves the prices and publishes the page.

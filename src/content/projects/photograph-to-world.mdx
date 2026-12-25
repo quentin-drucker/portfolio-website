@@ -1,0 +1,67 @@
+---
+name: Photograph to World
+note: Ammerman Center senior project
+headline: A photograph becomes a place you have never seen
+description: A system that measures a photograph and grows a landscape from it, by rules you can read.
+order: 1
+senior: true
+object: photograph-to-world
+paint: { sand: "#a9b07a", accent: "#4a2412" }
+glow: "#93a44e"
+made: Senior Integrative Project, Ammerman Center for Arts and Technology, in progress. C++, Unreal Engine 5, Python and OpenCV. Trees, plants and rocks come from ready-made asset packs.
+---
+import Film from "../../components/Film.astro";
+import Reader from "../../components/worlds/Reader.astro";
+import { at } from "../../lib";
+
+## The idea
+
+A photograph remembers one place. I wanted to see what else is in it: if you kept the light, the haze, the season and how crowded it feels, and threw away the place itself, what would grow back?
+
+So this system does not copy the scene. It measures a few plain things in the picture and lets them decide how a new landscape turns out. The hills are new, the trees stand somewhere else, and it should still feel related to the photograph it came from.
+
+<Film src="media/worlds/flights.mp4" poster="media/worlds/flights.jpg" label="Flights through five generated worlds">Flights through five of the worlds: fall, mist, mountains, jungle and creek, then fall again. No tree or rock was placed by hand.</Film>
+
+## What it sees
+
+These are the seven photographs I test with. Each measurement drives the setting beside it, and every world is shown from the same spot.
+
+<Reader />
+
+<p class="cap">The sample photographs are not mine. I don't know who took them, so I can't credit them by name. If one is yours, please <a href={at("about/")}>get in touch</a>.</p>
+
+## How it works
+
+A Python program reads the photograph and writes its measurements to a small file. In Unreal Engine, my C++ code turns those numbers into settings, shapes the ground, and has the engine's plant-scattering tools fill it again. All of that is one click.
+
+The pixels themselves also become a number, which decides where the hills fall and where each tree stands. The same photograph always builds the same world.
+
+I chose rules over a trained model on purpose. Each one is a short sentence, such as "open sky makes clearings," so when a world looks wrong I can find out which rule did it.
+
+The look I am after comes from wabi-sabi, the Japanese appreciation of things that are irregular, weathered and passing. Trees lean and age in groves, some have fallen, and nothing repeats in a neat row.
+
+## Where the rules were wrong
+
+Testing all seven photographs together exposed three bad readings, and each one led to a better rule.
+
+**A grassy valley grew a forest.** The system counted green and assumed trees. Now it also looks for upright lines, the kind trunks make. That valley went from 358 trees to 90.
+
+<div class="wide pair">
+<figure><img src={at("media/worlds/plains-before.webp")} alt="The valley's world crowded with trees" width="1100" height="654" loading="lazy" /><figcaption>Before: 358 trees, because green meant forest.</figcaption></figure>
+<figure><img src={at("media/worlds/plains-after.webp")} alt="The same ground, now open grass with scattered trees" width="1100" height="654" loading="lazy" /><figcaption>After: 90 trees on the same ground.</figcaption></figure>
+</div>
+
+**Mist raised the sun.** Fog makes a picture bright, and bright meant midday. Haze now takes back part of that height, and the sun in the misty world dropped from 52 degrees to 26.
+
+**A few sunlit planks turned a jungle golden.** The boardwalk was almost the only surface that showed the color of the light. When so little of a picture can be trusted, the system now stays closer to neutral.
+
+## What it still gets wrong
+
+- The mountain meadow is ringed with pines, but its world has only 29 trees. Its wide sky opens the clearings all the way.
+- It measures color and edges and has no idea what anything is. Brown leaves on the ground can still pass for warm light.
+- Seven photographs is a small set, and I tuned the rules while looking at them. A new picture could easily surprise it.
+- Whether a world feels like its photograph is my judgment so far. I have not tested it with other people.
+
+## What comes next
+
+Sound is the biggest missing piece: wind, water and birds that follow the photograph too. After that come more seasons, a wider choice of plants to match each picture, and a version you can walk through yourself.

@@ -1,0 +1,71 @@
+---
+name: Claus for Alarm
+note: Hackathon winner, Best Game
+headline: One weekend, one camel, 25 rounds of snowballs
+description: A winter tower defense where elves and one determined camel guard a college ski course. I made it alone, with AI tools, in a weekend.
+order: 4
+object: claus-for-alarm
+paint: { sand: "#a9cbd6", accent: "#8a1016" }
+links:
+  - { label: Play it, href: "https://quentin-drucker.itch.io/claus-for-alarm" }
+  - { label: Making of, href: "https://quentin-drucker.github.io/claus-for-alarm/" }
+  - { label: Code, href: "https://github.com/quentin-drucker/claus-for-alarm" }
+made: Camel Code Jam, Connecticut College, November 13 to 15, 2026. Godot 4.7, Blender, Tripo AI, GPT and Claude. Music and sound by Willosuna. The title screen adapts "Christmas Low-poly Scene" by lumoize, CC BY 4.0.
+---
+import Film from "../../components/Film.astro";
+import Defenses from "../../components/claus/Defenses.astro";
+import { at } from "../../lib";
+
+## The weekend
+
+The jam's theme was the holidays at Connecticut College. On Friday evening came a secret second one, winter sports, and the game was due on Sunday at ten in the morning.
+
+Our mascot is a camel, so the hero was never in doubt. Camel Claus and a crew of elves line a ski course and break up snowballs before they roll across the finish. Each snowball is built in layers. Knock one off and a slower one rolls on underneath.
+
+It won first place, Best Game.
+
+<Film src="media/claus/match.mp4" poster="media/claus/match.jpg" label="The title screen, then five moments from matches played by the computer">The title screen, then matches from round 1 to round 25, partly sped up. A program is playing, using the same rules as anyone else. No sound.</Film>
+
+## Eight ways to defend a hill
+
+A full match takes more than ten minutes, too long to replay after every change. So a program plays it for me. It follows a shopping list, plays all 25 rounds in seconds, and reports what got through.
+
+Each list below is a different idea of how to win.
+
+<Defenses />
+
+## What the matches taught me
+
+**Special snowballs do their job.** Cannons alone and sorcerers alone both look unbeatable until the one snowball that ignores them arrives. That is the moment a player has to rethink.
+
+**Plain rookies are too good.** Buying only the cheapest defender costs three lives in the whole match. The game rewards variety less than I wanted, and it's the first thing I would change.
+
+**The ticket booth needed new numbers.** It earns money in place of throwing snow. With the prices I started from, it took about 16 rounds to pay for itself in a match of 25. Now it takes about four, and buying it early costs a few lives before it pays off.
+
+## What I borrowed
+
+A weekend is too short to balance a tower defense from nothing, so I started from one that already works. The rounds, most prices and the snowballs' speeds follow Bloons TD 6. The setting, characters, course and ticket booth's economy are my own.
+
+I marked where every number came from: copied, changed or guessed. When something felt wrong, I knew which kind of number I was looking at.
+
+## How one person made it
+
+I worked as the designer and director, and AI tools did much of the making. I wrote a plan that split the game into small tasks, and Claude wrote most of the code from it. No task counted as finished without proof: a passing test, a screenshot or a run in the browser.
+
+The characters began as drawings I directed in GPT. Tripo AI turned them into 3D models, and those were cleaned up in Blender for the game.
+
+<div class="wide pair">
+<figure><img src={at("media/claus/camel-drawing.webp")} alt="Camel Claus drawn from the front and side, in a red hat, goggles, scarf and blue vest" width="1080" height="720" loading="lazy" /><figcaption>The drawing: front and side, so the model would have nothing to guess.</figcaption></figure>
+<figure><img src={at("media/claus/camel-game.webp")} alt="The 3D Camel Claus leaning into the title screen beside a decorated tree" width="1080" height="720" loading="lazy" /><figcaption>The same camel, leaning into the title screen.</figcaption></figure>
+</div>
+
+## What it still gets wrong
+
+- The first load is slow, and the opening round can stutter while the browser prepares the graphics.
+- The defenders barely move. I skipped detailed animation to finish on time.
+- It was made for a mouse and keyboard, so it isn't meant for phones.
+- My program plays perfectly patiently. It can tell me a match is winnable, and it can't tell me whether it's fun.
+
+## What comes next
+
+Past round 25, I'd like an endless mode with the bigger upgrades that are marked "coming soon" today. Before that, I'd give players a better reason to hire someone other than a rookie.

@@ -1,0 +1,23 @@
+---
+// Something live from another page. Only a picture loads until the visitor asks for it; on a phone it opens in full instead.
+import { Image } from "astro:assets";
+interface Props { src: string; image: ImageMetadata; label: string; title: string }
+const { src, image, label, title } = Astro.props;
+---
+<figure class="wide"><live-embed><a href={src} data-title={title}><Image src={image} alt="" widths={[640, 1100, 1600]} sizes="100vw" /><span class="go">{label}</span></a></live-embed><figcaption><slot /></figcaption></figure>
+<script>
+  class Embed extends HTMLElement {
+    connectedCallback() {
+      this.querySelector("a")?.addEventListener("click", e => {
+        if (innerWidth <= 760 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault(); const a = e.currentTarget as HTMLAnchorElement, f = document.createElement("iframe");
+        f.src = a.href; f.title = a.dataset.title!; f.allow = "fullscreen"; this.replaceChildren(f); f.focus();
+      });
+    }
+  }
+  if (!customElements.get("live-embed")) customElements.define("live-embed", Embed);
+</script>
+<style>
+  a{position:relative;display:block}img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}.go{position:absolute;left:0;bottom:0}
+  live-embed{display:block}live-embed :global(iframe){display:block;width:100%;height:min(86vh,820px);border:0}
+</style>

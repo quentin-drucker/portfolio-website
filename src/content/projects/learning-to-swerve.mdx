@@ -1,0 +1,74 @@
+---
+name: Learning to Swerve
+note: Reinforcement learning research
+headline: When braking is too late, steering can still save someone
+description: I trained a simulated car to brake and steer around pedestrians who appear inside its stopping distance, then tested it on 87 encounters it had never seen.
+order: 2
+senior: true
+object: swerve
+paint: { sand: "#bfc4c4", accent: "#0d2c66" }
+glow: "#a3b8dc"
+links:
+  - { label: Read the paper, href: "https://github.com/quentin-drucker/carla-rl-independent-research/blob/HEAD/docs/paper.pdf" }
+  - { label: Code and data, href: "https://github.com/quentin-drucker/carla-rl-independent-research" }
+made: Independent research, 2026. Advised by Ozgur Izmirli, Connecticut College. Python, CARLA 0.9.16, Soft Actor-Critic.
+---
+import Encounters from "../../components/swerve/Encounters.astro";
+import Film from "../../components/Film.astro";
+import Lines from "../../components/Lines.astro";
+
+## The problem
+
+At 35 miles an hour, the car in this study needs about 35 meters to stop. The pedestrians in its main test appear 9 to 24 meters ahead. Braking alone usually ends in a collision.
+
+A swerve has less to do. A stop must remove all of the car's speed; a swerve only has to move the car sideways far enough. I wanted to know whether a car could learn when and how to do that.
+
+<Film src="media/swerve/four-encounters.mp4" poster="media/swerve/four-encounters.jpg" label="Four simulated encounters in which the learned driver avoids a pedestrian">Four encounters the learned driver handled safely, in real time. These are chosen successes, all from the strongest of the seven training runs. The next figure has every result, failures included.</Film>
+
+## Every encounter in the test
+
+Each column below is one pedestrian. Each row is one driver meeting that same pedestrian. A tall bar means the car got past, or stopped, without hitting anyone or leaving the road. If a pedestrian walks into a car that has already stopped, that does not count against the driver.
+
+"Brakes only" stops as hard as it can. The "simple rule" brakes fully and swerves to whichever side has more room. "Learned" is the trained driver, and I trained it seven separate times, because one lucky run proves little.
+
+<Encounters />
+
+## What it shows
+
+Every one of the seven training runs beat braking alone by a wide margin: 31 percent of encounters handled safely on average, against 7.
+
+None clearly beat the simple rule, which handled 38 percent. Six of the seven runs scored below it. The best one got two more encounters right, a difference too small to mean anything in a test this size.
+
+The scores are low because the test sits at the physical limit on purpose. Switch the figure to the longer warning and the same drivers handle more than nine in ten of the same encounters, with no pedestrian touched. There the rule comes last, because it swerves even when stopping would do.
+
+## The win that did not last
+
+During development, on 92 practice encounters, my first three training runs beat the rule, 47 percent to 40. I had used those encounters all semester to choose how to train.
+
+So I set aside 87 new ones, wrote down the analysis before looking at any result, and ran the same three models again. They scored 36 percent. The rule scored 38.
+
+The rule, which was never tuned, barely moved. The likeliest reason for the drop is that I had fitted my choices to the practice set, though the new encounters may also have been harder for the learned driver. Without the second test I would have reported a win that did not hold up.
+
+<div class="wide pair">
+<figure><Lines steps={["Practice set", "Held-out set"]} max={60} series={[{ name: "Learned", values: [47, 35.6], strong: true }, { name: "Rule", values: [40, 37.9] }]} /><figcaption>Share handled safely by the first three training runs and the rule, before and after the test they had never seen.</figcaption></figure>
+<figure><Lines steps={["Default car", "Realistic car"]} max={85} series={[{ name: "Learned", values: [55.3, 31.2], strong: true }, { name: "Rule", values: [77, 37.9] }, { name: "Brakes only", values: [40.2, 6.9] }]} /><figcaption>The same drivers and encounters on the simulator's default car, which corners at about twice what real tires allow, and on the realistic car used everywhere else on this page. The learned driver trained only on the default car.</figcaption></figure>
+</div>
+
+## How it works
+
+Ordinary driving is hand-written code: follow the route, hold the speed. When a pedestrian appears, the trained policy takes over. Fifty times a second it reads 14 numbers, such as speed, distance, and the free road on each side, and answers with two: how hard to brake, and where across the road to aim. Once the pedestrian is clear, the hand-written code brings the car back to its lane.
+
+It learned by trial in simulation, 150,000 steps per run, with a large penalty for touching the pedestrian, a smaller one for leaving the road, and a mild one for rough driving. What helped most was better practice, not a cleverer reward. Starting half the approaches from the left lane, so that the roomier side varied, raised its practice score on the default car from 57 to 70 percent.
+
+It also drives more gently than the rule. Where both succeeded in the main test, the learned driver's peak jerk was about 30 percent lower.
+
+## What it cannot claim
+
+- The car is told the moment a hazard begins. It does not have to notice the person, and real sensing would use up some of the warning.
+- Everything is simulated, with one pedestrian at a time and no other traffic. Even the more realistic car brakes more weakly than a real one, so the comparisons mean more than the percentages.
+- With 87 encounters, a gap of a few points could be chance.
+- The longer-warning test was added after the main results and used three of the seven runs.
+
+## What I would build next
+
+The learned driver scored highest when the warning was shortest, and the rule did better in between. A driver that picks its response by how much time is left might do better than either. Before that, it needs to see the pedestrian for itself.

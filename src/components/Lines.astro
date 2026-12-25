@@ -1,0 +1,20 @@
+---
+// One line per series across two or more steps. `strong` marks the series the figure is about, `dashed` a reference.
+interface Props { steps: string[]; max?: number; series: { name: string; values: number[]; strong?: boolean; dashed?: boolean }[] }
+const { steps, max = 100, series } = Astro.props;
+const last = steps.length - 1, x = (i: number) => 70 + i * 270 / last, y = (v: number) => 250 - v / max * 220;
+/** Label heights at one step, pushed apart so they never overlap. */
+const apart = (i: number) => { let floor = -Infinity; return new Map(series.filter(s => i || !s.dashed).sort((p, q) => q.values[i] - p.values[i]).map(s => { floor = Math.max(y(s.values[i]), floor + 21); return [s.name, floor] as const; })); };
+const left = apart(0), right = apart(last);
+---
+<svg class="lines" viewBox="0 0 520 290" role="img" aria-label={series.map(s => `${s.name}: ${s.values.map((v, i) => `${v}% ${steps[i]}`).join(", ")}`).join("; ")}>
+  {steps.map((s, i) => <><path class="post" d={`M${x(i)} 14V250`} /><text x={x(i)} y="278" text-anchor="middle">{s}</text></>)}
+  {series.map(s => <g class:list={{ strong: s.strong, dashed: s.dashed }}>
+    <path d={s.values.map((v, i) => `${i ? "L" : "M"}${x(i)} ${y(v)}`).join("")} />{!s.dashed && s.values.map((v, i) => <circle cx={x(i)} cy={y(v)} r="5" />)}
+    {!s.dashed && <text x="56" y={left.get(s.name)! + 6} text-anchor="end">{Math.round(s.values[0])}%</text>}<text x="354" y={right.get(s.name)! + 6}>{Math.round(s.values[last])}% {s.name}</text></g>)}
+</svg>
+<style>
+  .lines{display:block;width:100%;height:auto;overflow:visible}text{font-size:18px;fill:var(--ink)}
+  .post{stroke:var(--ink);opacity:.4;fill:none}g path{stroke:var(--ink);stroke-width:2;fill:none}g circle{fill:var(--ink)}
+  .strong path{stroke:var(--ac);stroke-width:4.5}.strong circle{fill:var(--ac)}.strong text{font-weight:700}.dashed path{stroke-dasharray:3 6}
+</style>

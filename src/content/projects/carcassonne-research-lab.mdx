@@ -1,0 +1,83 @@
+---
+name: Carcassonne Research Lab
+note: Game strategy, simulated
+headline: Thinking ahead beats any single clever idea
+description: What makes a strategy win at the board game Carcassonne? I had computer players meet in about 569,000 games to find out.
+order: 3
+object: carcassonne
+paint: { sand: "#d99a7c", accent: "#4c1210" }
+glow: "#d4623f"
+links:
+  - { label: Play against it, href: "https://quentin-drucker.github.io/carcassonne-research-lab/replay/?play" }
+  - { label: All results, href: "https://quentin-drucker.github.io/carcassonne-research-lab/results/" }
+  - { label: Code, href: "https://github.com/quentin-drucker/carcassonne-research-lab" }
+made: Independent project, 2026. TypeScript, Python, three.js. Unofficial, and not affiliated with the game's designer or publishers.
+---
+import Embed from "../../components/Embed.astro";
+import Lines from "../../components/Lines.astro";
+import Duels from "../../components/carcassonne/Duels.astro";
+import Seats from "../../components/carcassonne/Seats.astro";
+import board from "../../assets/carcassonne-board.webp";
+import data from "../../data/carcassonne.json";
+
+export const percent = (name) => data.simple[name].map((v) => +(v * 100).toFixed(1));
+
+## The question
+
+In Carcassonne, players take turns laying tiles that grow into one shared map of cities, roads and fields. You claim parts of it with a handful of wooden pieces and score when those parts are finished.
+
+Every turn pulls in several directions. Finish something small now, or invest in a big city? Spend a piece, or keep it? Build your own, or spoil someone else's? I wanted to know which of those ideas really wins games, and by how much.
+
+<Embed src="https://quentin-drucker.github.io/carcassonne-research-lab/replay/?game=master-expert" image={board} title="A recorded game of Carcassonne on a 3D board" label="Watch a recorded game">A game between my two strongest players, turn by turn. The board calls them Master and Expert, and Expert is the "full player" below. It loads the project's own 3D board, which you can turn and zoom.</Embed>
+
+## Take one idea away
+
+The full player judges a position, then plays out the next six turns in its head, many times over, before it chooses. To see what each part is worth, I built copies of it with one idea removed and had them play the original.
+
+Each dot below is one real game. Above the line, the full player won. Both sides played every shuffle of the tiles from both seats, so neither got luckier draws.
+
+<Duels />
+
+## What it shows
+
+Looking ahead matters most. Without it, the same judgment wins only 11 percent of its games against the full player. Ignoring the opponent costs nearly as much, so the order of those two is close.
+
+Points mislead. The player that ignores its opponent averaged more points than any other in this tournament, 116 a game. It still won only 15 percent against the full player, because it lets the other side score even more.
+
+One idea turned out to be nearly free. Counting only the points already on the board, with no guess about unfinished cities, still wins 44 percent. A player that looks six turns ahead sees many of those cities get finished, so it hardly needs to guess.
+
+More thinking still helps. A player that considers twice as many moves and futures beats the full player in 66 percent of their games.
+
+## Where I was wrong
+
+I wrote down my predictions before the large runs. Two of the clearest ones failed.
+
+I expected the all-round simple player to win at every table size. It is the best of the simple players with two or three at the table, and collapses with five. The likely reason is that it hoards pieces: with five players everyone gets only about 14 turns, so saving a piece costs points that never come back. I have not tested that by itself.
+
+I also expected the first player's advantage to shrink as the table grows. It is largest with five. The 71 tiles rarely divide evenly, and there only the first seat gets an extra turn.
+
+<div class="wide pair">
+<figure><Lines steps={["3 players", "4 players", "5 players"]} max={52} series={[{ name: "All-round", values: percent("balanced"), strong: true }, { name: "Builder", values: percent("builder") }, { name: "Blocker", values: percent("blocker") }, { name: "Greedy", values: percent("greedy") }, { name: "Saver", values: percent("saver") }, { name: "Equal share", values: [33.3, 25, 20], dashed: true }]} /><figcaption>How often each simple player wins at tables of three to five, from 220,000 games.</figcaption></figure>
+<figure><Seats /><figcaption>How often each seat wins, in percent, when everyone plays the same all-round strategy, first seat on the left. Filled bars are seats with an extra turn; the dashed line is an equal share. I noticed this pattern after seeing the results, so it still needs its own test.</figcaption></figure>
+</div>
+
+## How it works
+
+The rules live in a game engine written in TypeScript. A second program in Python, which shares none of its code, replayed 276 of the stored games move by move and checked every score. It found no differences.
+
+On its turn, the full player picks its eight best-looking moves. It shuffles the unseen tiles into a made-up order, plays six turns for everyone, and values where it ends up. Every move faces the same imagined futures. The worse half is dropped, the rest get twice as many futures, and so on until one is left. It never sees the real order of the tiles.
+
+The main questions, tests and predictions were written down before the games were played, on shuffles kept apart from the ones used for tuning. The results are corrected for the number of comparisons, and one shuffle counts as one sample however many games were played on it.
+
+The same engine runs in the browser. You can [play against it](https://quentin-drucker.github.io/carcassonne-research-lab/replay/?play), or [photograph a real board](https://quentin-drucker.github.io/carcassonne-research-lab/follow/) and see who is likely to win.
+
+## What it cannot claim
+
+- These are results about computer players. The strongest one beats me easily, but nobody else has played it, so its strength against people is unknown.
+- The copies with an idea removed were not tuned again afterward. A retuned one might win back part of its loss.
+- The simple players use weights I set by hand. "Saving pieces is worth little" is true of those weights, not of Carcassonne.
+- Results at bigger tables depend on who else is sitting there.
+
+## What I would look at next
+
+How much of a game is luck, and how much is skill? When do fields pay off? And is there a turn where most games are decided? The engine can already replay any position thousands of times, which is what those questions need.

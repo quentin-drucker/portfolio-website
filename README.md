@@ -1,0 +1,65 @@
+# Quentin Drucker's portfolio
+
+**[Visit the site](https://quentin-drucker.github.io/)**
+
+Every project is an object standing on raked sand, in an endless ring that turns around you. Drag the sand to rake it, turn the ring to look around, and open an object to read about it.
+
+![The gallery: five projects standing on raked sand](public/preview.jpg)
+
+- **The ring never gets heavier.** Only the objects near the front are loaded, so it can hold any number of projects. Most objects are built from code and have no model file to download.
+- **The sand is a shader.** Its grooves bend around whatever stands in it, and your strokes are drawn into the same pattern.
+- **It works without 3D.** Every page is plain HTML first. Without WebGL, the gallery is a list of links. It can be used with a keyboard, and it respects reduced motion.
+- **The figures run on real results.** The charts and replays come from each project's recorded data, and the export scripts stop if the numbers do not match.
+
+Built with Astro, TypeScript and three.js.
+
+## Run it
+
+Needs Node.js 22.23.4 or later.
+
+```
+npm install
+npm run dev            # work on it
+npm run build          # type check, build to dist/, check the site's own links
+npm run check:links    # after a build: also test every link to other sites
+npm test               # check the CARLA replays against the recorded results
+```
+
+## Add a project
+
+Add one `.mdx` file to `src/content/projects/`. The top of the file holds the name, note, description, order, links and color; `src/content.config.ts` lists every field, and the build stops if one is missing or a link is not a full address.
+
+- **A short page:** write a few paragraphs, with a picture from `src/assets/toys` or a `<Film>` at the top. `feed-the-fish.mdx` is the model. Set `course: true` if it was made for a class.
+- **A case study:** use `##` headings. The page then gets the full-width layout. `learning-to-swerve.mdx` and `carcassonne-research-lab.mdx` are the models.
+- **Only a link:** set `external`, and it appears in All work.
+- **An object in the gallery:** every project gets one. Add its name to the `object` list in `src/content.config.ts` and its size to `EX` in `src/scripts/scene.ts`. Build a small one from simple shapes in `src/scripts/toys.ts`, which costs no download; load a model in `make` only for a major project, and compress it first (`npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt`). Set `glow` in its text file to the color its block takes when it is centered. The gallery is an endless ring: only the objects near the front are loaded, so it can hold any number.
+
+Link to files on GitHub with `blob/HEAD/`, never a branch name, so the link survives a renamed branch. Run `npm run check:links` before publishing.
+
+## Settings
+
+`SITE_URL` and `BASE_PATH` set the address it is built for. `CONTACT_EMAIL` in `.env` adds an email button to the About page.
+
+## Put it online
+
+Commit, then run `npm run deploy`. It builds the site, stops if a link is dead, and sends only the built files to the public repo `quentin-drucker/quentin-drucker.github.io`, which GitHub Pages serves at https://quentin-drucker.github.io/.
+
+## The data in the figures
+
+`python -X utf8 scripts/export-swerve.py <path to the CARLA project>` rebuilds `src/data/swerve.json` and `public/data/swerve/`. It stops if the outcomes differ from the paper.
+
+`python -X utf8 scripts/export-carcassonne.py <path to the Carcassonne project>` rebuilds `src/data/carcassonne.json`. It stops if the raw games or win shares differ from the published ones.
+
+`<senior project>/.venv/Scripts/python.exe -X utf8 scripts/export-worlds.py <senior project>` rebuilds `src/data/worlds.json` and the pictures in `public/media/worlds`. It stops if the analyzer's measurements differ from the ones each world was built with. The seven sample photographs there are by unknown photographers.
+
+`python -X utf8 scripts/export-claus.py <path to the game>` rebuilds `src/data/claus.json` from the recorded bot matches. It stops if they differ from the game's own balance record. The film and pictures in `public/media/claus` were captured from the game while the same bots played.
+
+`src/components/jelly/physics.js` and `shapes.js` are unchanged copies from the poke-the-jelly repository, so the figure runs the toy's real simulation. Copy them again if the toy changes. The film is cut from the toy's trailer.
+
+`python -X utf8 scripts/import-photographs.py <folder with the edited photographs>` makes the site's copies in `src/assets/photographs`. To add one, name it in that script, run it, then place it in a row in `src/content/projects/photographs.mdx`.
+
+## Credits and rights
+
+Credits for the 3D models and textures are on the site's [About page](https://quentin-drucker.github.io/about/), and each project page credits its own sources. The seven sample landscape photographs in `public/media/worlds` are by unknown photographers.
+
+My writing, photographs and artwork are not licensed for reuse. Please ask first.

@@ -1,0 +1,34 @@
+---
+// Quentin in a round window in the raked sand. The photo drifts a few pixels with the pointer or the scroll.
+import { Image } from "astro:assets";
+import photo from "../assets/portrait.jpg";
+const size = { widths: [400, 640, 960], sizes: "300px", loading: "eager" as const };
+---
+<div class="portrait">
+  <div class="window">
+    <Image src={photo} alt="Quentin Drucker, smiling, on a brick street below tall buildings" {...size} />
+  </div>
+</div>
+<style>
+  /* --d is the window's width. --x and --y run from -1 to 1. */
+  .portrait{--d:min(250px,64vw);--x:0;--y:0;position:relative;float:right;width:var(--d);height:var(--d);margin:46px 14px 44px 54px}
+  .portrait::before{content:"";position:absolute;inset:-46px;border-radius:50%;
+    background:repeating-radial-gradient(circle closest-side,#0000 0 2px,#5b2f0670 5px,#ffd98a80 8px,#0000 10px);
+    mask:radial-gradient(circle closest-side,#0000 calc(100% - 47px),#000 calc(100% - 46px),#0000 100%)}
+  .window{position:absolute;inset:0;border-radius:50%;overflow:hidden}
+  .window::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 7px 16px #000a,inset 0 -2px 5px #0006,inset 0 0 0 1px #0004}
+  .window img{position:absolute;height:auto;max-width:none;margin:0;width:112%;left:-8.8%;bottom:-14%;transform:translate(calc(var(--x) * var(--d) * .01),calc(var(--y) * var(--d) * .007));transition:transform .9s cubic-bezier(.2,.7,.3,1)}
+  @media(max-width:1240px){.portrait{float:none;margin:52px auto 62px}}
+  @media(min-width:761px) and (max-width:1240px){.portrait{--d:min(250px,28vw)}}
+  @media print{.portrait{display:none}}
+</style>
+<script>
+  const still = matchMedia("(prefers-reduced-motion:reduce)");
+  function move(at: (box: DOMRect) => { x?: number; y: number }) {
+    const p = document.querySelector<HTMLElement>(".portrait"); if (!p || still.matches) return;
+    for (const [k, v] of Object.entries(at(p.getBoundingClientRect()))) p.style.setProperty(`--${k}`, Math.max(-1, Math.min(1, v)).toFixed(3));
+  }
+  document.addEventListener("pointermove", e => { if (e.pointerType !== "touch") move(b => ({ x: (e.clientX - b.x - b.width / 2) / 420, y: (e.clientY - b.y - b.height / 2) / 420 })); });
+  // Touch screens have no pointer to follow, so he drifts up and across as the page scrolls.
+  if (matchMedia("(hover:none)").matches) document.addEventListener("scroll", () => move(b => { const v = (b.y + b.height / 2) / innerHeight * 2 - 1; return { x: v, y: v }; }), { capture: true, passive: true });
+</script>

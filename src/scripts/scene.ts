@@ -1,0 +1,330 @@
+// The 3D scene: objects stand for projects on sand that is raked around them. It stays alive while pages change.
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { toys } from "./toys";
+
+type Vec2 = [number, number];
+interface Exhibit { w: number; d: number; h: number; turn: number; near: number; top: number; [k: string]: any }
+export interface Where { view: string; object: string | null; colors: string[] }
+interface Options { root: string; order: string[]; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void }
+
+// The visitor stands in the middle of a ring this wide. Its circumference is not the limit: objects wait in an endless queue, and only those near the front exist.
+const R = 9, GAP = 1.25, SLOTS = 9, TAN = .6115;   // SLOTS: the most objects the sand can be raked around at once; TAN: the height the camera sees at distance 1
+const narrow = () => innerWidth <= 760;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+export async function createScene(stage: HTMLElement, { root, order, calm, first, open, enter, paint, lost }: Options) {
+  await document.fonts.load("700 200px 'Familjen Grotesk'").catch(() => 0);
+  let view = first.object ?? first.view, pal = first.colors.map(hex), palTo = pal.map(c => [...c]);
+  const css = (c: number[]) => `rgb(${c.map(Math.round)})`;
+  const small = narrow() || navigator.maxTouchPoints > 1;
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.debug.checkShaderErrors = import.meta.env.DEV;
+  const scene = new T.Scene, cam = new T.PerspectiveCamera(34, 1, .5, 80), el = r.domElement;
+  scene.environmentIntensity = .8;
+  const key = new T.DirectionalLight("#fff1dc", 3.6); key.castShadow = true; key.shadow.mapSize.setScalar(small ? 1024 : 2048); key.shadow.radius = 6; key.shadow.normalBias = .02; key.shadow.bias = -.0004;
+  scene.add(key, key.target);
+
+  // Each object: block size (d = 0 makes it round), height, turn, camera distance, room above.
+  const EX: Record<string, Exhibit> = {
+    "photograph-to-world": { w: 1.8, d: 1.4, h: .5, turn: .3, near: 4.6, top: 1.05 },
+    "swerve": { w: 3.65, d: 1.79, h: .1, turn: -.32, near: 5.3, top: .81, toy: .85 },
+    "carcassonne": { w: 1.75, d: 1.75, h: .28, turn: -.35, near: 4.8, top: .8 },
+    "claus-for-alarm": { w: 1.25, d: 0, h: .55, turn: -.2, near: 4.4, top: 1.35 },
+    "photographs": { w: 1.3, d: 1.1, h: .42, turn: .3, near: 3.8, top: .5 },
+    "jelly": { w: 1.3, d: 0, h: .38, turn: 0, near: 3.7, top: .75 },
+    // The web toys.
+    "feed-the-fish": { w: 1.5, d: .95, h: .3, turn: .2, near: 4, top: 1.2, toy: 1.22 },
+    "walk-the-planet": { w: 1.25, d: 0, h: .3, turn: 0, near: 4, top: 1.25, toy: 1.22 },
+    "stir-the-stars": { w: 1.6, d: 0, h: .3, turn: 0, near: 4, top: .4, toy: 1.22 },
+    "stitch-the-sky": { w: 1.45, d: 0, h: .3, turn: -.12, near: 4, top: .75, toy: 1.22 },
+    "rattle-the-desk": { w: 1.5, d: 1.25, h: .3, turn: .35, near: 4, top: .9, toy: 1.22 },
+    "marble-run-music-box": { w: 1.4, d: 0, h: .3, turn: 0, near: 4.2, top: 1.4, toy: 1.22 },
+    "fake-sale-detector": { w: 1.55, d: 1.05, h: .3, turn: -.2, near: 4, top: 1.2, toy: 1.22 },
+    "what-a-dollar-was": { w: 1.6, d: 0, h: .3, turn: 0, near: 4, top: .6, toy: 1.22 },
+    "museum-of-one-color": { w: 1.6, d: 1.3, h: .3, turn: -.38, near: 4.1, top: 1.1, toy: 1.22 },
+    "wobbly-creatures": { w: 1.6, d: 1.3, h: .3, turn: -.2, near: 4, top: 1, toy: 1.22 },
+    "pandemic": { w: 1.5, d: 0, h: .3, turn: 0, near: 4.1, top: 1.2, toy: 1.22 },
+    "catan": { w: 1.75, d: 0, h: .3, turn: 0, near: 4, top: .35, toy: 1.22 },
+    "north-pole": { w: 1.7, d: 0, h: .3, turn: 0, near: 4.2, top: 1.2 },
+    "cpu-scheduler": { w: 1.55, d: 1.55, h: .3, turn: .4, near: 4, top: .6, toy: 1.22 }
+  }, all = order.filter(id => EX[id]).map(id => EX[id]);
+  // Each object's place in the queue, measured along the ring. The queue is LOOP long and starts over at its end.
+  let LOOP = 0; for (const e of all) { e.wide = Math.cos(e.turn) * e.w + (e.d ? Math.abs(Math.sin(e.turn)) * e.d : 0); e.s = LOOP + e.wide / 2; LOOP += e.wide + GAP; }
+  const off = (s: number, from: number) => { const x = (s - from) % LOOP; return x > LOOP / 2 ? x - LOOP : x < -LOOP / 2 ? x + LOOP : x; };
+
+  
+
+  /* Sand. Grooves follow the distance to the nearest object, then circle the visitor. */
+  const U = { bg: { value: new T.Vector3 }, ex: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, tr: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, name: { value: null as T.Texture | null }, nr: { value: new T.Vector4 }, rake: { value: null as T.Texture | null }, rk: { value: 0 }, nm: { value: 1 }, rr: { value: new T.Vector4 }, flat0: { value: 9 }, ctr: { value: new T.Vector2 }, far: { value: 16 } };
+  const sand = new T.Mesh(new T.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: U, vertexShader: `varying vec2 w;void main(){w=(modelMatrix*vec4(position,1.)).xz;gl_Position=projectionMatrix*viewMatrix*vec4(w.x,0.,w.y,1.);}`, fragmentShader: `
+    varying vec2 w;uniform vec3 bg;uniform vec4 ex[${SLOTS}];uniform vec4 tr[${SLOTS}];uniform sampler2D name,rake;uniform vec4 nr,rr;uniform float rk,flat0,far,nm;uniform vec2 ctr;
+    float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*p.y);}
+    float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+    vec2 field(vec2 p){float d=9.,e=9.;for(int i=0;i<${SLOTS};i++){vec2 q=p-ex[i].xy;float s=tr[i].x,c=tr[i].y;q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);
+      float rd=min(ex[i].z,ex[i].w),m=tr[i].w>.5?length(q)-ex[i].z:length(max(abs(q)-ex[i].zw+.02,0.))-.02;
+      e=min(e,m-tr[i].z);float h=clamp(.5+.5*(d-m)/.7,0.,1.);d=mix(d,m,h)-.7*h*(1.-h);}return vec2(d,e);}
+    const float K=6.28318/.17;
+    float line(float x){float s=sin(x*K);return s*.75+s*s*.45;}
+    float txt(vec2 p){vec2 u=(p-nr.xy)/nr.zw+.5;return any(greaterThan(abs(u-.5),vec2(.5)))?0.:texture2D(name,vec2(u.x,1.-u.y)).r*nm;}
+    float soft(vec2 u){vec2 e=vec2(5./1280.,0.),f=vec2(0.,5./800.);u.y=1.-u.y;return (texture2D(rake,u+e).a+texture2D(rake,u-e).a+texture2D(rake,u+f).a+texture2D(rake,u-f).a)*.25;}
+    vec2 F;float X,M;   // what height() last found; M is how much of it the visitor raked
+    float height(vec2 p,float fade){vec2 f=field(p);float t=txt(p);F=f;X=t;M=0.;float ring=1.-smoothstep(-.02,.02,f.y);
+      float h=mix(line(length(p)+.1*smoothstep(2.,5.,length(p))*sin(5.*atan(p.x,-p.y))),line(f.x),ring)*fade*smoothstep(.0,.09,f.x)+.9*exp(-pow(f.y/.05,2.))*fade;
+      h*=1.-smoothstep(flat0-.12,flat0+.12,p.y)*nm;h=mix(h,-3.2,t);
+      vec2 u=(p-rr.xy)/rr.zw+.5;if(rk>0.&&all(lessThan(abs(u-.5),vec2(.5)))){vec4 k=texture2D(rake,vec2(u.x,1.-u.y));M=smoothstep(0.,1.,min(2.*soft(u)-k.a,k.a))*rk*(1.-t);h=mix(h,(k.r/max(k.a,.01)-.5)*2.7*fade,M);}
+      return h;}
+    void main(){float px=max(length(dFdx(w)),length(dFdy(w))),fade=1.-smoothstep(.045,.11,px),e=max(.008,px*.6);
+      vec2 g=vec2(height(w+vec2(e,0.),fade),height(w+vec2(0.,e),fade));float h=height(w,fade);g=(g-h)/e;
+      float s=dot(g,normalize(vec2(.62,-.78)))*.0052;s=clamp(s,-.36,.24)+M*fade*(h-.3)*.08;   // raked grooves stay visible even where they run toward the light
+      
+      float gr=(grain(w*95.)-.5)*.1*(1.-smoothstep(.006,.02,px))+(grain(w*31.)-.5)*.035*(1.-smoothstep(.02,.05,px))+(grain(w*.9)-.5)*.05;
+      float d=F.x,t=X,ao=smoothstep(-.05,.42,d);vec3 deep=bg/max(bg.r,max(bg.g,bg.b));deep*=deep;
+      
+      vec3 c=bg*(1.+s+gr);c=mix(c,c*c*.62,clamp(-s*1.1,0.,1.));c*=mix(vec3(1.),deep*.36+.04,t*.9);c*=mix(deep*.52,vec3(1.),ao);
+      float f=1.-smoothstep(far*.5,far,length((w-ctr)*vec2(.8,1.)));gl_FragColor=vec4(mix(bg,c,f),1.);}` }));
+  sand.frustumCulled = false; scene.add(sand);
+  const shade = new T.Mesh(new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new T.ShadowMaterial({ color: "#2a1408", opacity: .5 })); shade.position.y = .004; shade.receiveShadow = true; scene.add(shade);
+
+  // The name, pressed into the sand.
+  const nameC = document.createElement("canvas"), nameT = new T.CanvasTexture(nameC); nameT.colorSpace = T.NoColorSpace; nameT.generateMipmaps = true; nameT.minFilter = T.LinearMipmapLinearFilter; nameT.anisotropy = 8; U.name.value = nameT;
+  function writeName(lines, x, z, w) {
+    const f = 300, c = nameC.getContext("2d")!; nameC.width = 2048; const font = s => `700 ${s}px "Familjen Grotesk",sans-serif`;
+    c.font = font(f); c.letterSpacing = "-9px"; const s = f * 2000 / Math.max(...lines.map(l => c.measureText(l).width)), lh = s * .86; nameC.height = Math.ceil(lh * lines.length + s * .2);
+    c.fillStyle = "#000"; c.fillRect(0, 0, 2048, nameC.height); c.fillStyle = "#fff"; c.font = font(s); c.letterSpacing = -.03 * s + "px"; c.filter = "blur(2.5px)"; lines.forEach((l, i) => c.fillText(l, 20, s * .8 + i * lh));
+    const h = w * nameC.height / 2048; U.nr.value.set(x, z + h / 2, w, h); nameT.dispose(); nameT.needsUpdate = true; return z + h;
+  }
+  // The visitor's own raking. It settles again a few seconds after the last stroke.
+  const RW = 1280, RH = 800, rakeC = Object.assign(document.createElement("canvas"), { width: RW, height: RH }), rx = rakeC.getContext("2d")!, rakeT = new T.CanvasTexture(rakeC); rakeT.colorSpace = T.NoColorSpace; rakeT.generateMipmaps = false; rakeT.minFilter = T.LinearFilter; rakeT.premultiplyAlpha = true; U.rake.value = rakeT; U.rr.value.set(0, -4.5, 16, 10);
+  // A flat head of seven teeth is pulled along behind the pointer, as on a string, so it turns smoothly. Its grooves have the same shape as the rest of the sand.
+  const TOOTH = .17 * RW / 16, HALF = 3.5 * TOOTH, REACH = 30;
+  const one = Object.assign(document.createElement("canvas"), { width: 32, height: 1 }), line = one.getContext("2d")!;   // one groove, repeated across the head
+  for (let k = 0; k < 32; k++) { const s = Math.sin((k / 32 - .25) * Math.PI * 2), g = Math.round(((s * .75 + s * s * .45) / 2.7 + .5) * 255); line.fillStyle = `rgb(${g},${g},${g})`; line.fillRect(k, 0, 1, 1); }
+  const grooves = rx.createPattern(one, "repeat")!;
+  // Strokes ease in and out of the sand over FADE. The part still fading out is redrawn each frame; the rest is kept in `done`.
+  interface Pull { q: number[]; m: number[]; far: number }
+  const FADE = 80, done = Object.assign(document.createElement("canvas"), { width: RW, height: RH }).getContext("2d")!;
+  let raked = 0, tip: Vec2 | null = null, head: { x: number; y: number; dx: number; dy: number } | null = null, pulls: Pull[] = [], length = 0, fresh = false;
+  function rake(p) {
+    const x = (p.x / 16 + .5) * RW, y = ((p.z + 4.5) / 10 + .5) * RH, from = tip ?? [x, y], n = Math.ceil(Math.hypot(x - from[0], y - from[1]) / 7); tip = [x, y]; head ??= { x, y, dx: 0, dy: 0 };
+    for (let i = 1; i <= n; i++) {
+      const vx = from[0] + (x - from[0]) * i / n - head.x, vy = from[1] + (y - from[1]) * i / n - head.y, l = Math.hypot(vx, vy); if (l <= REACH) continue;
+      const dx = vx / l, dy = vy / l, hx = head.x + dx * (l - REACH), hy = head.y + dy * (l - REACH), turned = head.dx * dx + head.dy * dy < .8, ox = turned ? dx : head.dx, oy = turned ? dy : head.dy;
+      pulls.push({ q: [head.x, head.y, ox, oy, hx, hy, dx, dy], m: [-dy * TOOTH / 32, dx * TOOTH / 32, dx, dy, hx + dy * HALF, hy - dx * HALF], far: length += l - REACH });
+      head = { x: hx, y: hy, dx, dy }; raked = performance.now(); fresh = true;
+    }
+    if (fresh) { U.rk.value = 1; wake(8500); }
+  }
+  function pull(c: CanvasRenderingContext2D, { q: [ax, ay, ox, oy, hx, hy, dx, dy], m, far }: Pull, end = 1) {
+    const a = Math.min(1, far / FADE, end), b = a < 1 ? 0 : 1.5, bx = ax - ox * b, by = ay - oy * b;   // solid parts overlap a little, so no seam shows
+    grooves.setTransform(new DOMMatrix(m)); c.globalAlpha = a; c.fillStyle = grooves; c.beginPath(); c.moveTo(bx + oy * HALF, by - ox * HALF); c.lineTo(bx - oy * HALF, by + ox * HALF); c.lineTo(hx - dy * HALF, hy + dx * HALF); c.lineTo(hx + dy * HALF, hy - dx * HALF); c.fill(); c.globalAlpha = 1;
+  }
+  function drawRake() {
+    fresh = false; while (pulls.length && pulls[0].far <= length - FADE) pull(done, pulls.shift()!);
+    rx.clearRect(0, 0, RW, RH); rx.drawImage(done.canvas, 0, 0); for (const p of pulls) pull(rx, p, (length - p.far) / FADE); rakeT.needsUpdate = true;
+  }
+  function lift() { if (fresh) drawRake(); done.clearRect(0, 0, RW, RH); done.drawImage(rakeC, 0, 0); pulls = []; length = 0; tip = head = null; }   // keep what is there and start a new stroke
+
+  /* Materials and models */
+  const tl = new T.TextureLoader, tex = (n, srgb, rep = 1) => { const t = tl.load(`${root}textures/${n}.webp`, () => wake()); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const pbr = (n, rep, o = {}) => new T.MeshPhysicalMaterial({ map: tex(n + "-Diffuse", true, rep), normalMap: tex(n + "-nor_gl", false, rep), roughnessMap: tex(n + "-arm", false, rep), roughness: 1, ...o });
+  const plaster = new T.MeshStandardMaterial({ roughness: .92, envMapIntensity: .8 });
+  const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {}, glb = async n => (await (files[n] ??= gl.loadAsync(`${root}models/${n}.glb`).catch(() => gl.loadAsync(`${root}models/${n}.glb`)))).scene.clone();
+  const place = async (g, n, s, x = 0, y = 0, z = 0, ry = 0, tint = "") => { const o = await glb(n); o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry; o.traverse((m: any) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } } }); g.add(o); return o; };
+  const image = async n => { const t = await tl.loadAsync(`${root}textures/${n}.webp`); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+  const make: Record<string, (g: any, e: any) => Promise<void>> = {
+    async "photograph-to-world"(g) {
+      const art = await image("sip-world"), W = 180, H = 120, c = Object.assign(document.createElement("canvas"), { width: W + 1, height: H + 1 }), x = c.getContext("2d")!; x.filter = "blur(1.6px)"; x.drawImage(art.image, 0, 0, W + 1, H + 1);
+      const d = x.getImageData(0, 0, W + 1, H + 1).data, geo = new T.PlaneGeometry(1.5, .85, W, H), q = geo.attributes.position; geo.rotateX(-Math.PI / 2);
+      for (let i = 0; i < q.count; i++) { const X = i % (W + 1), Y = i / (W + 1) | 0, e = clamp(Math.min(X, W - X, Y, H - Y) / 14, 0, 1); q.setY(i, .01 + e * e * (3 - 2 * e) * (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255 * .42); }
+      geo.computeVertexNormals(); add(g, geo, new T.MeshStandardMaterial({ map: art, roughness: .95 }), 0, 0, .2);
+      const wood = pbr("wood", 1, { color: "#7d5c46" }), b = .05, h = .72, w = h * art.image.width / art.image.height, f = new T.Group; f.position.set(0, .02, -.46); f.rotation.x = -.13; g.add(f);
+      add(f, new T.BoxGeometry(w + b * 2, b, .06), wood, 0, b / 2); add(f, new T.BoxGeometry(w + b * 2, b, .06), wood, 0, h + b * 1.5); for (const s of [-1, 1]) add(f, new T.BoxGeometry(b, h, .06), wood, s * (w + b) / 2, b + h / 2);
+      add(f, new T.BoxGeometry(w, h, .02), new T.MeshStandardMaterial({ map: art, roughness: .5 }), 0, b + h / 2);
+    },
+    async "swerve"(g) {
+      add(g, new T.BoxGeometry(4.24, .03, 2.04), pbr("asph", 2, { color: "#9a9ca0" }), 0, .015).castShadow = false;
+      const white = new T.MeshStandardMaterial({ color: "#e4e1d8", roughness: .7 }); for (let i = 0; i < 6; i++) add(g, new T.BoxGeometry(.5, .004, .17), white, 1.78, .032, -.82 + i * .328).castShadow = false;
+      const o = new T.Group, car = await place(o, "tesla", 1), box = new T.Box3().setFromObject(o, true);
+      const s = 3.15 / (box.max.z - box.min.z), m = box.getCenter(new T.Vector3);
+      car.position.set(-m.x, -box.min.y, -m.z); o.scale.setScalar(s); o.rotation.y = Math.PI / 2; o.position.set(-.35, .03, 0);
+      o.traverse((x: any) => { if (x.isMesh && /^(carpaint|White)$/.test(x.material.name)) x.material.color.set("#0b2350"); if (x.isMesh && x.material.transparent) { x.castShadow = false; Object.assign(x.material, { color: new T.Color("#0c1014"), opacity: .72, roughness: .04, metalness: 0, depthWrite: false }); } }); g.add(o);
+    },
+    async "carcassonne"(g) {
+      add(g, new RoundedBoxGeometry(1.62, .1, 1.62, 4, .02), pbr("wood", 1), 0, .05);
+      add(g, new T.BoxGeometry(1.4, .04, 1.4), new T.MeshStandardMaterial({ map: await image("board"), roughness: .9 }), 0, .12);
+      const y = .14; await Promise.all([place(g, "carc-meeple", .27, -.42, y, .42, .3, "#a51616"), place(g, "carc-meeple", .27, .5, y, .28, -.5, "#1c4f9c"), place(g, "carc-keep", .15, .06, y, -.42), ...[[-.16, -.24, .4], [.2, -.18, 2.2], [-.17, -.5, 1.4], [.33, -.44, .2], [.06, -.12, 3.1]].map(p => place(g, "carc-house", .1, p[0], y, p[1], p[2])), place(g, "carc-cottage", .11, .56, y, -.12, 1), ...[[-.6, -.1], [-.55, .1], [-.14, .5], [.12, .56], [-.62, -.52]].map(p => place(g, "carc-tree", .13, p[0], y, p[1])), ...[[.03, .3], [-.24, .1], [.62, .6]].map(p => place(g, "carc-tree-tall", .13, p[0], y, p[1]))]);
+    },
+    async "claus-for-alarm"(g) { await place(g, "claus", .78, 0, 0, 0, Math.PI); },
+    async "north-pole"(g) {   // the game's own models, on a round of snow
+      const snow = new T.CylinderGeometry(.76, .8, .07, 72, 1), p = [["claus", .82, .06, .2, Math.PI + .1], ["yeti", .46, -.36, -.24, Math.PI + .35], ["prop_pine", .5, .42, -.38, 0], ["prop_pine", .36, -.05, -.55, 1], ["gift", .5, .5, .22, .4], ["candy_cane", .5, -.42, .32, -.3]] as [string, number, number, number, number][];
+      add(g, snow, new T.MeshStandardMaterial({ color: "#eef5ff", roughness: .9 }), 0, .035); await Promise.all(p.map(([n, s, x, z, a]) => place(g, "np-" + n, s, x, .07, z, a)));
+    },
+    async "photographs"(g) { await place(g, "camera", 4.6, .13, 0, -.3); },
+    async "jelly"(g) {
+      const pts = [new T.Vector2(0, 0), new T.Vector2(.36, 0)]; for (let i = 32; i >= 0; i--) { const a = i / 32 * Math.PI / 2; pts.push(new T.Vector2(Math.sin(a) ** .6 * .39, .01 + Math.cos(a) ** .72 * .56)); }
+      const flute = new T.LatheGeometry(pts, 96), q = flute.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = 1 + .035 * Math.cos(Math.atan2(z, x) * 12) * clamp((.5 - y) * 4, 0, 1); q.setX(i, x * k); q.setZ(i, z * k); } flute.computeVertexNormals();
+      const m = add(g, flute, small ? new T.MeshPhysicalMaterial({ color: "#c3122a", roughness: .06, clearcoat: 1 }) : new T.MeshPhysicalMaterial({ color: "#ff5a63", roughness: .05, transmission: 1, thickness: .55, ior: 1.36, attenuationColor: new T.Color("#d00a22"), attenuationDistance: .28, clearcoat: 1 }), 0, .03);
+      add(g, new T.CylinderGeometry(.47, .42, .03, 64), new T.MeshPhysicalMaterial({ color: "#f3eee6", roughness: .25, clearcoat: 1 }), 0, .015); g.userData.jelly = m;
+    }
+  };
+  for (const id in toys) make[id] = async (g: T.Group) => toys[id](g, { add, small, wood: () => pbr("wood", 1) });
+
+  const hits: T.Mesh[] = []; let wired = false;
+  order.filter(id => EX[id]).forEach((id, i) => {
+    const e = EX[id], base = new T.Group, spin = new T.Group; base.rotation.y = e.turn; scene.add(base);
+    add(base, e.d ? new RoundedBoxGeometry(e.w, e.h + .3, e.d, 3, .02) : new T.CylinderGeometry(e.w / 2, e.w / 2, e.h + .3, 72), e.block = plaster.clone(), 0, e.h / 2 - .15); spin.position.y = e.h; spin.scale.setScalar(e.toy ?? 1); base.add(spin);
+    const hit = new T.Mesh(new T.BoxGeometry(e.w, e.h + e.top, e.d || e.w), new T.MeshBasicMaterial); hit.position.y = (e.h + e.top) / 2; hit.visible = false; hit.userData.id = id; base.add(hit); hits.push(hit);
+    Object.assign(e, { i, id, root: base, spin, label: null, yaw: 0, yawTo: 0, off: 99, x: 0, z: -R, run: 0, asked: false, up: 0, ready: false, ring: .62 });
+  });
+  const light = new HDRLoader().loadAsync(`${root}textures/studio.hdr`).then(h => { h.mapping = T.EquirectangularReflectionMapping; const pm = new T.PMREMGenerator(r); scene.environment = pm.fromEquirectangular(h).texture; pm.dispose(); h.dispose(); wake(); }).catch(e => console.warn("Studio light did not load", e));
+  // Compile in the background, twice: for the screen, and for the hidden picture that see-through materials look into. Without the extension (Firefox) it would only hold the page up.
+  const spare = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType });
+  const ahead = r.extensions.has("KHR_parallel_shader_compile"), prepare = async (o: T.Object3D) => { if (!ahead) return; const shown = r.compileAsync(o, cam, scene); r.setRenderTarget(spare); const seen = r.compileAsync(o, cam, scene); r.setRenderTarget(null); await Promise.all([shown, seen]); };
+  const scrap = (g: T.Object3D) => g.traverse((o: any) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if ((t as any)?.isTexture) (t as T.Texture).dispose(); m.dispose(); } });
+  const fill = async (id: string) => {
+    const e = EX[id], g = new T.Group, run = e.run; e.asked = true;
+    await make[id](g, e).then(() => light).then(() => prepare(g)).catch((err: unknown) => console.warn(`Object ${id} did not load`, err));
+    for (const f in files) delete files[f];   // the parsed files are only shared within one object
+    if (run !== e.run) return scrap(g);   // it left the ring while it was loading
+    e.spin.add(g); Object.assign(e.spin.userData, g.userData); e.ready = true; wire(wired); wake(2500);
+  };
+  const drop = e => { e.run++; e.asked = e.ready = false; e.up = 0; scrap(e.spin); e.spin.clear(); e.spin.userData = {}; };
+  let ownFirst = true;
+  /** How far along the ring objects are kept: what the picture shows and about one more on each side. */
+  const reach = () => EX[view] ? 4.8 : view === "opening" ? (narrow() ? 5 : 8.6) : Math.min(11, Math.atan(TAN / 2 * W / H) * 1.12 * R + 3.4);
+  function stock() {
+    if (ownFirst) return; const far = reach();
+    for (const e of all) if (e.asked && Math.abs(off(e.s, goal)) > far && Math.abs(off(e.s, pos)) > far) drop(e);
+    for (const e of [...all].sort((a, b) => Math.abs(off(a.s, goal)) - Math.abs(off(b.s, goal)))) if (!e.asked && Math.abs(off(e.s, goal)) <= far) fill(e.id);
+  }
+
+  /* Camera and layout */
+  const cur = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 }, to = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 };
+  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false;
+  function layout() {
+    const nr = narrow(); if (nr === was) return; was = nr;
+    U.flat0.value = nr ? writeName(["Quentin", "Drucker"], 0, -5.6, 5.6) + .1 : writeName(["Quentin Drucker"], 0, -4.9, 9.6) + .1;
+    key.position.set(-6, 9.5, -4.4).add(key.target.position.set(0, 0, -6)); Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 28 }); key.shadow.camera.updateProjectionMatrix();
+    U.ctr.value.set(0, 0); U.far.value = nr ? 24 : 21;
+    hint = nr ? "Swipe to turn" : "Scroll to turn, drag the sand to rake it"; r.shadowMap.needsUpdate = true; tellHint();
+  }
+  let hint = ""; const tellHint = () => { const p = document.getElementById("hint"); if (p) p.textContent = hint; };
+  /** Bring an object to the front, the short way around. */
+  function turnTo(e) { goal += off(e.s, goal); front = e; aim(); }
+  const nearest = () => all.reduce((a, b) => Math.abs(off(b.s, goal)) < Math.abs(off(a.s, goal)) ? b : a);
+  const turn = (step: number): HTMLElement | null => { const e = all[(front.i + step + all.length) % all.length]; turnTo(e); return e.label; };
+  // How far the gallery steps back. Wide screens show the front object and both neighbors whole, and cut through the next one on each side.
+  const away = () => {
+    const wide = TAN / 2 * W / H; if (narrow()) return Math.max(9, (front.wide + .9) / wide / 2);
+    const show = (s: number) => (R * Math.sin(s / R) / wide - .953 * (1.3 - R + R * Math.cos(s / R))) / .987;   // the distance at which the picture ends s along the ring
+    const [a, b] = [1, -1].map(d => { const n = (k: number) => all[(front.i + d * k + all.length) % all.length].wide, one = front.wide / 2 + GAP + n(1); return [one + .15, one + GAP + n(2) * .4]; });
+    return clamp(Math.max(show(a[0]), show(b[0]), (show(a[1]) + show(b[1])) / 2), 8.3, 15);
+  };
+  function aim() {
+    const e = EX[view], nr = narrow();
+    to.ox = e && !nr ? Math.min(W * .47, 680) / 2 : 0; to.oy = e && nr ? H * .28 : 0;
+    const as = (W - to.ox * 2) / (H - to.oy * 2);
+    if (view === "opening") { const k = nr ? 7.4 / (TAN * W / H) : Math.max(18 / (TAN * W / H), 12.6 / TAN), z = nr ? -3.6 : -5.3; to.t.set(0, 0, z); to.p.set(0, k, z + .02); }
+    else if (e) { const k = nr ? Math.max((e.w * 1.1 + .5) / (TAN * W / H), (e.h + e.top + .7) / .245) : e.near * Math.max(1, 1.25 / as); to.t.set(0, e.h + e.top * .42, -R); to.p.set(.2 * k, to.t.y + k * .42, -R + k * .92); }
+    else { const k = away(); to.t.set(0, .3, 1.3 - R); to.p.set(mx * .9, .3 + k * .3 - my * .4, 1.3 - R + k * .94); }
+    stock(); wake();
+  }
+  function size() { W = innerWidth; H = innerHeight; r.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75)); r.setSize(W, H); cam.aspect = W / H; layout(); aim(); }
+  function wake(ms = 1600) { until = Math.max(until, performance.now() + ms); if (warm && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+  const v = new T.Vector3, spareTr = new T.Vector4;
+  function frame(n) {
+    if (gone) return;
+    const dt = Math.min(.05, (n - last) / 1e3); last = n; const k = calm ? 1 : 1 - Math.exp(-dt * 3), q9 = calm ? 1 : 1 - Math.exp(-dt * 9); let busy = false;
+    cur.p.lerp(to.p, k); cur.t.lerp(to.t, k); for (const q of ["ox", "oy"]) cur[q] += (to[q] - cur[q]) * k;
+    cam.position.copy(cur.p); cam.lookAt(cur.t); cam.setViewOffset(W, H, cur.ox, cur.oy, W, H); cam.updateMatrixWorld();
+    const n0 = U.nm.value; U.nm.value += ((view === "opening" ? 1 : 0) - n0) * k; if (Math.abs(U.nm.value - n0) > 1e-3) busy = true;
+    let d = 0; pal = pal.map((c, i) => c.map((x, j) => { d += Math.abs(palTo[i][j] - x); return x + (palTo[i][j] - x) * k; })); if (d > .3) { paint(css(pal[0]), css(pal[1])); busy = true; }
+    const [cr, cg, cb] = pal[0].map(x => x / 255); U.bg.value.set(cr, cg, cb); plaster.color.setRGB(cr, cg, cb, T.SRGBColorSpace);
+    const p0 = pos, q0 = lean; pos += (goal - pos) * (calm ? 1 : grab ? 1 : 1 - Math.exp(-dt * 5)); if (Math.abs(goal - pos) < 1e-3) pos = goal; lean += ((view === "gallery" ? 1.3 : 0) - lean) * k;
+    if (pos !== p0 || Math.abs(lean - q0) > 1e-3) { r.shadowMap.needsUpdate = true; busy = true; stock(); }
+    const far = reach() + 1.5; let slot = 0;
+    for (const e of all) { e.off = off(e.s, pos); const a = e.off / R, q = R - lean * Math.exp(-e.off * e.off / 3); e.x = Math.sin(a) * q; e.z = -Math.cos(a) * q; e.root.position.x = e.x; e.root.position.z = e.z; e.root.visible = e.up > 0 || e.ready; }
+    for (const e of [...all].sort((a, b) => a.off - b.off)) if (e.up > .01 && slot < SLOTS) { e.slot = slot; U.ex.value[slot++].set(e.x, e.z, e.w / 2 * e.up, (e.d || e.w) / 2 * e.up); }   // the sand gives way as an object rises
+      else e.slot = -1;
+    for (; slot < SLOTS; slot++) { U.ex.value[slot].set(999, 999, 1, 1); U.tr.value[slot].set(0, 1, 0, 1); }
+    if (fresh) drawRake();
+    if (raked) { const a = (n - raked) / 1e3; U.rk.value = clamp((8 - a) / 2, 0, 1); if (a > 8 || calm && a > 6) { raked = 0; U.rk.value = 0; rx.clearRect(0, 0, RW, RH); lift(); rakeT.needsUpdate = true; } else busy = true; }
+    for (const e of all) {
+      const c = clamp(1.25 - Math.abs(e.off), 0, 1) * lean / 1.3; e.block.color.copy(plaster.color); if (e.glow) e.block.color.lerp(e.glow, c * c * (3 - 2 * c) * .72);   // the block in front takes its project's color
+      const y0 = e.up; e.up += ((e.ready ? 1 : 0) - e.up) * (calm ? 1 : 1 - Math.exp(-dt * 4)); if (e.up > .999) e.up = 1;
+      e.root.position.y = -(1 - e.up) * (e.h + e.top + .4);
+      const yw = e.yaw; e.yaw += (e.yawTo - e.yaw) * q9; const tr = U.tr.value[e.slot] ?? spareTr, a = e.root.rotation.y = e.turn + e.yaw - e.off / R; tr.x = Math.sin(a); tr.y = Math.cos(a); tr.w = e.d ? 0 : 1;
+      const rr = e.ring; e.ring += ((hot === e.id || view === e.id ? 1.3 : .62) - e.ring) * (calm ? 1 : 1 - Math.exp(-dt * 5)); tr.z = e.ring * e.up;
+      if (y0 !== e.up || Math.abs(yw - e.yaw) > 1e-4) { r.shadowMap.needsUpdate = true; busy = true; } if (Math.abs(rr - e.ring) > 1e-3) busy = true;
+      if (view === "gallery" && e.label) {
+        const q = 1 - ((e.d ? Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w : e.w) / 2 + .15) / Math.hypot(e.x, e.z); v.set(e.x * q, 0, e.z * q).project(cam); const lx = (v.x + 1) / 2 * W, hw = e.label.offsetWidth / 2, own = e === front;
+        e.label.classList.toggle("front", own); e.label.classList.toggle("away", !own && (Math.abs(e.off) > far || lx < hw || lx > W - hw));
+        e.label.style.transform = `translate(${own ? clamp(lx, hw + 6, W - hw - 6) : lx}px,${(1 - v.y) / 2 * H}px) translate(-50%,0)`;
+      }
+    }
+    if (hot && !calm) { const a = EX[hot].spin.userData.alive; if (a) { a.rotation.y += dt * .7; busy = true; } }
+    const j = EX.jelly.spin.userData.jelly; if (j) { wob *= Math.exp(-dt * 2.2); const q = calm ? 0 : Math.sin(n / 55) * wob * .13; j.scale.set(1 - q * .55, 1 + q, 1 - q * .55); if (wob > .01) { busy = true; r.shadowMap.needsUpdate = true; } }
+    r.render(scene, cam);
+    const settled = !busy && cur.p.distanceToSquared(to.p) < 1e-5 && cur.t.distanceToSquared(to.t) < 1e-5 && Math.abs(to.ox - cur.ox) + Math.abs(to.oy - cur.oy) < .5;   // a slow device must still finish the move
+    if ((n < until || !settled) && !document.hidden) requestAnimationFrame(frame); else running = false;
+  }
+  addEventListener("resize", size); document.addEventListener("visibilitychange", () => document.hidden || wake());
+
+  /* Pointer: click an object to open it, drag one to turn the ring (or the object itself, once open), drag the sand to rake it. Touch always turns. */
+  const ray = new T.Raycaster, cast = e => ray.setFromCamera(new T.Vector2(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2), cam);
+  const find = e => { cast(e); for (const h of hits) h.visible = true; const f = ray.intersectObjects(hits.filter(h => EX[h.userData.id].ready), false)[0]; for (const h of hits) h.visible = false; return f?.object.userData.id ?? null; };
+  const ground = new T.Plane(new T.Vector3(0, 1, 0), 0), heat = id => { if (id === hot) return; hot = id; for (const x of all) x.label?.classList.toggle("hot", x.id === id); wake(); };
+  let down: Vec2 | null = null, moved = 0, flick = 0;
+  /** Let go of the ring: it carries on a little, then stops with an object in front. */
+  const settle = () => { if (grab) { grab = false; if (moved >= 8) { const was = front; goal += clamp(flick * 7, -4, 4); let e = nearest(); if (e === was && Math.abs(off(goal, was.s)) > .45) e = all[(was.i + Math.sign(off(goal, was.s)) + all.length) % all.length]; turnTo(e); } } down = null; };
+  el.addEventListener("pointerdown", e => { if (e.button) return; down = [e.clientX, e.clientY]; moved = flick = 0; lift(); grab = view === "gallery" && (e.pointerType !== "mouse" || narrow() || !!find(e)); el.setPointerCapture(e.pointerId); });
+  const move = e => {
+    if (down && !e.buttons) settle();   // released somewhere else
+    if (down) {
+      const dx = e.clientX - down[0], dy = e.clientY - down[1]; moved += Math.abs(dx) + Math.abs(dy); down = [e.clientX, e.clientY];
+      if (EX[view]) { EX[view].yawTo += dx * .01; wake(); }
+      else if (grab) { const by = -dx * TAN * away() / H; goal += by; flick = flick * .6 + by * .4; stock(); wake(); }
+      else if (e.pointerType === "mouse") { cast(e); const p = ray.ray.intersectPlane(ground, v); if (p) rake(p); }
+      return;
+    }
+    if (e.pointerType !== "mouse") return;
+    if (EX[view]) { el.style.cursor = "grab"; return; }
+    const id = find(e); heat(id); el.style.cursor = id ? "pointer" : ""; if (view === "gallery" && !calm) { mx = e.clientX / W - .5; my = e.clientY / H - .5; aim(); }
+  };
+  el.addEventListener("pointermove", move);
+  const swipes = (L: HTMLElement) => {   // a swipe may start on a label, and must not open it
+    L.addEventListener("pointerdown", e => { moved = flick = 0; if (e.pointerType !== "mouse") { down = [e.clientX, e.clientY]; grab = true; } }); L.addEventListener("pointermove", e => down && move(e));
+    for (const t of ["pointerup", "pointercancel"]) L.addEventListener(t, settle); L.addEventListener("click", e => moved >= 8 && e.preventDefault(), true);
+  };
+  el.addEventListener("pointerup", e => { if (down && moved < 8) { const id = find(e); if (id && id !== view) open(id); else if (id === "jelly") { wob = 1; wake(2500); } else if (view === "opening") enter(); } settle(); });
+  el.addEventListener("pointercancel", settle);
+
+  let gone = false; el.addEventListener("webglcontextlost", () => { gone = true; lost(); });
+  front = EX[view] ?? front; pos = goal = front.s; lean = view === "gallery" ? 1.3 : 0; size(); stage.append(el);
+  const mine = fill(front.id);   // the object someone came for loads first
+  (EX[view] ? mine : Promise.resolve()).then(() => { ownFirst = false; stock(); });
+  cur.p.copy(to.p); cur.t.copy(to.t); cur.ox = to.ox; cur.oy = to.oy; U.nm.value = view === "opening" ? 1 : 0;
+  function wire(on: boolean) { wired = on; for (const e of all) e.spin.traverse((m: any) => { if (m.isMesh) m.material.wireframe = on && e.id === view; }); wake(); }
+  function go(where: Where) {
+    view = where.object ?? where.view; palTo = where.colors.map(hex); if (calm) { pal = palTo.map(c => [...c]); paint(css(pal[0]), css(pal[1])); }
+    const list = document.getElementById("labels");
+    for (const e of all) {
+      const l = e.label = list?.querySelector<HTMLElement>(`[data-object="${e.id}"]`) ?? null;
+      if (l?.dataset.glow) e.glow = new T.Color(l.dataset.glow);
+      if (l) { l.onpointerenter = () => heat(e.id); l.onfocus = () => { if (!l.matches(":focus-visible")) return; heat(e.id); if (e !== front) turnTo(e); }; l.onpointerleave = l.onblur = () => heat(null); }
+      if (e.id !== view) e.yawTo = Math.round(e.yawTo / (Math.PI * 2)) * Math.PI * 2;
+    }
+    if (list) swipes(list); tellHint(); wire(false); heat(null); el.style.cursor = "";
+    el.style.touchAction = view === "opening" || view === "gallery" ? "none" : "pan-y"; down = null;   // on a page a vertical swipe scrolls it
+    if (EX[view]) turnTo(EX[view]); else aim(); if (view === "jelly") wob = .8; wake(3200);
+  }
+  if (ahead) { await light; await prepare(scene).catch(() => 0); } warm = true; wake(3200);   // the sand, ready before it is first drawn
+  return { go, wire, turn, repaint: () => paint(css(pal[0]), css(pal[1])) };
+}

@@ -1,0 +1,28 @@
+---
+name: Strategic Cooperation in Pandemic
+note: How much does a shared plan help a team?
+description: "An experiment with 1,800 simulated games of Pandemic: how much does planning together help a team of computer players?"
+order: 9
+object: pandemic
+paint: { sand: "#b9c7cf", accent: "#8a1f1a" }
+glow: "#6fa8e8"
+links:
+  - { label: See the results, href: "https://quentin-drucker.github.io/strategic-cooperation-in-pandemic/results.html" }
+  - { label: Watch a game, href: "https://quentin-drucker.github.io/strategic-cooperation-in-pandemic/watch.html" }
+  - { label: Code, href: "https://github.com/quentin-drucker/strategic-cooperation-in-pandemic" }
+course: true
+made: "December 2026, with Emmett Manning. Final project for COM 313, Algorithmic Game Theory. Python, built on the PAIndemic engine by Pablo Sauma-Chacón. Unofficial: not affiliated with the publisher of Pandemic."
+---
+![A recorded game on a world map, with each player's cards and a timeline of outbreaks and cures](../../assets/toys/pandemic.webp)
+
+In Pandemic, everyone wins or loses together. Emmett Manning and I asked how much that team gains from planning together, and tested it with three kinds of computer team:
+
+- **Independent:** each player plans only their own moves.
+- **Imagined plan:** each player plans for the whole team, but never shares the plan. This is PAIndemic's original player.
+- **Centralized:** one planner moves everyone.
+
+Each team played the same 200 shuffled games with two, three and four players: 1,800 games in all.
+
+**Planning alone gets worse as the team grows.** With four players, the independent team won 6 percent of its games, the imagined plan 14 percent and the central planner 17.5 percent. We could not tell those last two apart. Imagining the team's plan did about as well as having one.
+
+These results cover one difficulty level, and 200 games per team still leaves each win rate uncertain by about five points.

@@ -1,0 +1,47 @@
+---
+// The toy's own physics, running live, with its insides showing. The code loads when the figure comes near.
+import { at } from "../../lib";
+---
+<jelly-lab class="wide">
+  <div class="stage"><img src={at("media/jelly/lab.webp")} alt="A red jelly with the lattice of small tetrahedra inside it showing through" width="1200" height="800" loading="lazy" /></div>
+  <div class="panel" hidden>
+    <div class="row" role="group" aria-label="What to show">
+      <button data-view="skin" aria-pressed="false">Surface</button><button data-view="both" aria-pressed="true">Both</button><button data-view="inside" aria-pressed="false">Inside</button>
+    </div>
+    <label><b>Firmness</b><input type="range" data-firm min="0" max="1" step="0.01" value="0.42" /><span><small>Runny</small><small>Rubbery</small></span></label>
+    <label><b>Viscosity</b><input type="range" data-thick min="0" max="1" step="0.01" value="0.3" /><span><small>Bouncy</small><small>Syrupy</small></span></label>
+    <div class="row does" role="group" aria-label="What to do to it"><button data-do="poke">Poke</button><button data-do="drop">Drop</button><button data-do="squash">Squash</button></div>
+    <dl><div><dt>Height</dt><dd data-height>100%</dd></div><div><dt>Volume</dt><dd data-volume>100%</dd></div></dl>
+  </div>
+  <p class="cap">The simulation from the full toy, drawn plainly. Press the jelly or pull it. Lines turn white where the gel is stretched or squeezed. Drag beside it to look around.</p>
+</jelly-lab>
+
+<script>
+  class Lab extends HTMLElement {
+    #stop?: () => void; #near?: IntersectionObserver;
+    connectedCallback() {
+      this.#near = new IntersectionObserver(async ([e]) => {
+        if (!e.isIntersecting) return;
+        this.#near!.disconnect();
+        if (document.body.classList.contains("flat")) return;   // 3D is off or unavailable: the picture stays
+        const { start } = await import("./lab");
+        if (this.isConnected) this.#stop = start(this);
+      }, { rootMargin: "300px" });
+      this.#near.observe(this);
+    }
+    disconnectedCallback() { this.#near?.disconnect(); this.#stop?.(); }
+  }
+  if (!customElements.get("jelly-lab")) customElements.define("jelly-lab", Lab);
+</script>
+
+<style>
+  jelly-lab{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:14px clamp(24px,5vw,80px);align-items:center}
+  .stage{position:relative;aspect-ratio:3/2}.stage img{display:block;width:100%;height:100%;object-fit:cover}
+  .stage :global(canvas){position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+  .panel{display:grid;gap:22px}.panel[hidden]{display:none}.cap{grid-column:1/-1;max-width:64ch;margin:0}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ink)}.row button{min-height:46px;padding:0 6px;font-weight:700;justify-content:center;text-align:center}.row button+button{border-left:1px solid var(--ink)}
+  .row button:hover{text-decoration:underline}.row [aria-pressed=true],.does button{background:var(--ac);color:var(--on)}.does{border-color:var(--ac)}.does button+button{border-color:var(--bg)}
+  label{display:grid;gap:4px}label span{display:flex;justify-content:space-between}input{width:100%;height:28px;margin:0;accent-color:var(--ac)}
+  dl{display:grid;grid-template-columns:1fr 1fr;margin:0}dt{font-weight:700}dd{margin:0;font-size:clamp(30px,3.4vw,48px);line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  @media(max-width:760px){jelly-lab{grid-template-columns:minmax(0,1fr)}.cap{order:0}.panel{gap:14px}.stage{aspect-ratio:6/5;margin:0 calc(var(--pad)*-1);position:sticky;top:0;z-index:1;background:var(--bg)}}
+</style>

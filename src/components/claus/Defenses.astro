@@ -1,0 +1,43 @@
+---
+// Eight computer-played matches: the lives each defense had left, round by round, and the course at a telling moment.
+import { at } from "../../lib";
+import { PLANS, livesOf, picture } from "./plans";
+const first = PLANS[0], lives = livesOf(first.id);
+---
+<claus-plans class="wide" data-base={at("media/claus/")}>
+  <div class="list" role="group" aria-label="Choose a defense">
+    <p class="head"><span>Defense</span><span>Lives left of 150</span></p>
+    {PLANS.map((p, i) => <button data-plan={p.id} aria-pressed={i ? "false" : "true"}><strong>{p.name}</strong><b>{livesOf(p.id).at(-1) || "Lost"}</b></button>)}
+  </div>
+  <figure>
+    <div class="top"><div class="shot"><img src={at(`media/claus/${first.id}.webp`)} alt={picture(first)} width="1280" height="720" loading="lazy" /><span data-when>Round {first.round}</span></div>
+    <p class="say" data-text aria-live="polite">{first.text}</p></div>
+    <div class="chart"><div class="strip" aria-hidden="true">{Array.from({ length: 25 }, (_, i) => <i data-i={i} style={`--left:${lives[i] / 1.5}%`} />)}</div>
+    <p class="ends" aria-hidden="true"><span>Round 1</span><span>Round 25</span></p>
+    <p class="cap" data-round>Lives left after each round. Point at or tap a bar to read it.</p>
+    <details><summary>The same results as a table</summary><div class="scroll" tabindex="0" role="region" aria-label="Lives left after each round"><table><thead><tr><th scope="col">Round</th>{PLANS.map(p => <th scope="col">{p.name}</th>)}</tr></thead><tbody>
+      {lives.map((_, i) => <tr><th scope="row">{i + 1}</th>{PLANS.map(p => <td>{livesOf(p.id)[i] ?? "over"}</td>)}</tr>)}</tbody></table></div></details></div>
+  </figure>
+</claus-plans>
+
+<script>
+  import { Plans } from "./plans";
+  if (!customElements.get("claus-plans")) customElements.define("claus-plans", Plans);
+</script>
+
+<style>
+  claus-plans{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:24px clamp(24px,5vw,80px);align-items:start}
+  .head{display:flex;justify-content:space-between;margin:0 0 8px;font-weight:700}
+  .list button{display:flex;width:calc(100% + 24px);justify-content:space-between;align-items:center;gap:20px;text-align:left;padding:9px 12px;margin:0 -12px;border-top:1px solid color-mix(in srgb,var(--ink) 35%,transparent)}
+  .list strong{font-size:19px;line-height:1.25}.list b{font-size:28px;font-weight:400;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .list button:hover strong{text-decoration:underline}.list [aria-pressed=true]{background:var(--ac);color:var(--on)}
+  figure{margin:0}.shot{position:relative}.shot img{display:block;width:100%;height:auto;aspect-ratio:16/9}.shot span{position:absolute;left:0;bottom:0;background:var(--bg);padding:6px 14px 0 0;font-weight:700}
+  .say{min-height:3.1em;margin:14px 0 12px}
+  .strip{display:flex;gap:3px;height:84px;touch-action:pan-y}.strip i{flex:1;background:linear-gradient(to top,var(--ac) var(--left),color-mix(in srgb,#fff 60%,transparent) var(--left))}
+  .strip .over{background:none;border-bottom:2px solid color-mix(in srgb,var(--ink) 45%,transparent)}.strip .on{outline:2px solid var(--ink)}
+  details{margin-top:14px}summary{min-height:44px;font-weight:700;cursor:pointer}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}th,td{text-align:left;vertical-align:bottom;padding:5px 16px 5px 0;min-width:74px;border-bottom:1px solid color-mix(in srgb,var(--ink) 35%,transparent)}
+  .ends{display:flex;justify-content:space-between;margin:6px 0 0;font-size:14.5px}
+  @media(max-width:760px){claus-plans{grid-template-columns:minmax(0,1fr)}.list button{padding:6px 12px}.list strong{font-size:17px}.list b{font-size:22px}.say{min-height:4.7em}.strip{gap:2px;height:64px}
+    figure{display:contents}
+    .top{order:-1;position:sticky;top:0;z-index:1;background:var(--bg);padding:10px 12px 0;margin:0 -12px}.chart{margin-top:4px}}
+</style>

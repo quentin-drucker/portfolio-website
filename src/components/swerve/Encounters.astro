@@ -1,0 +1,85 @@
+---
+// All 87 test encounters. One column per pedestrian, one row per driver; choosing a column replays it from above.
+import data from "../../data/swerve.json";
+import { at } from "../../lib";
+type Window = "short" | "long";
+const N = data.encounters.length, START = 28;
+const rows = (w: Window) => Object.entries(data[w].drivers) as [string, (number | null)[]][];
+const share = (cells: (number | null)[]) => { const ran = cells.filter(c => c !== null); return ran.filter(c => c === 1).length / ran.length * 100; };
+const pct = (n: number) => n.toFixed(1) + "%";
+const groups = (w: Window) => { const r = rows(w), seeds = r.filter(([d]) => /^s\d/.test(d)), shares = seeds.map(([, c]) => share(c));
+  return [{ name: "Brakes only", rows: [r[0]], value: pct(share(r[0][1])) }, { name: "Simple rule", rows: [r[1]], value: pct(share(r[1][1])) },
+    { name: "Learned", rows: seeds, value: pct(shares.reduce((a, b) => a + b) / shares.length), note: `average of ${seeds.length} training runs, ${pct(Math.min(...shares))} to ${pct(Math.max(...shares))}` }]; };
+const d = data.short.drivers, find = (test: (i: number) => boolean) => [...Array(N).keys()].find(test)! + 1;
+const seeds = rows("short").slice(2).map(r => r[1]);
+const picks: [string, number][] = [
+  ["Steering works, braking does not", START],
+  ["The rule wins, all seven runs lose", find(i => d.rule[i] === 1 && seeds.every(s => s[i] !== 1))],
+  ["Every run wins, the rule loses", find(i => d.rule[i] !== 1 && seeds.every(s => s[i] === 1))],
+  ["Nobody makes it", find(i => d.brake[i] !== 1 && d.rule[i] !== 1 && seeds.every(s => s[i] === 0))],
+].filter(p => Number.isFinite(p[1])) as [string, number][];
+---
+<swerve-encounters class="wide" data-src={at("data/swerve/")} style={`--n:${START - 1};--of:${N}`}>
+  <div class="controls">
+    <fieldset><legend>Warning before the pedestrian is in the way</legend>
+      <label><input type="radio" name="warning" value="short" checked>0.6 to 1.5 seconds, the test</label>
+      <label><input type="radio" name="warning" value="long">2.25 to 3.2 seconds, added later</label></fieldset>
+    <p class="key"><i class="yes"></i>handled safely <i></i>hit the pedestrian or left the road</p>
+  </div>
+  {(["short", "long"] as Window[]).map(w => <div class="grid" data-window={w} hidden={w === "long"}>
+    {groups(w).map(g => <div class:list={["group", { many: g.rows.length > 1 }]}>
+      <div class="name"><strong>{g.name}</strong>{g.note && <small>{g.note}</small>}</div>
+      <div class="strips">{g.rows.map(([driver, cells]) => <svg data-driver={driver} viewBox={`0 0 ${N} 10`} preserveAspectRatio="none" aria-hidden="true">
+        <path class="no" d={cells.map((c, i) => c === 1 || c === null ? "" : `M${i + .2} 7.6h.6V10h-.6z`).join("")} /><path d={cells.map((c, i) => c === 1 ? `M${i + .2} 0h.6V10h-.6z` : "").join("")} /></svg>)}</div>
+      <output class="value">{g.value}</output>
+    </div>)}
+  </div>)}
+  <div class="group axis"><label class="name" for="pick">Choose a pedestrian</label>
+    <div class="strips"><input id="pick" type="range" min="1" max={N} value={START}><div class="ends"><span>least warning</span><span>most warning</span></div></div></div>
+  <div class="picks">{picks.map(([label, n]) => <button class="plain" data-pick={n}>{label}</button>)}</div>
+  <div class="replay">
+    <div class="bar"><button class="go" data-play>Play</button><p data-about aria-live="polite">Encounter {START} of {N}</p>
+      <label class="seed">Training run <select data-seed>{[1, 2, 3, 4, 5, 6, 7].map(s => <option value={`s${s}`}>{s}</option>)}</select></label></div>
+    <div class="lanes">{[["brake", "Brakes only"], ["rule", "Simple rule"], ["learned", "Learned"]].map(([k, name]) => <div class="lane" data-lane={k}><p><strong>{name}</strong> <span data-result></span></p><svg role="img" aria-label={`${name}, seen from above`}></svg></div>)}</div>
+    <noscript><p>The replay needs JavaScript. The results above do not.</p></noscript>
+  </div>
+  <details><summary>The same results as a table</summary><table><thead><tr><th>Driver</th><th>0.6 to 1.5 s</th><th>2.25 to 3.2 s</th></tr></thead><tbody>
+    {rows("short").map(([k, c]) => { const l = (data.long.drivers as Record<string, (number | null)[]>)[k], n = (x: (number | null)[]) => `${x.filter(v => v === 1).length} of ${x.filter(v => v !== null).length} (${pct(share(x))})`; return <tr><td>{k === "brake" ? "Brakes only" : k === "rule" ? "Simple rule" : `Learned, run ${k[1]}`}</td><td>{n(c)}</td><td>{l ? n(l) : "not run"}</td></tr>; })}
+  </tbody></table></details>
+</swerve-encounters>
+
+<script>
+  import { Encounters } from "./encounters";
+  if (!customElements.get("swerve-encounters")) customElements.define("swerve-encounters", Encounters);
+</script>
+
+<style>
+  swerve-encounters{display:block}
+  .controls{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 40px;margin-bottom:22px}
+  fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 22px}legend{padding:0;font-weight:700}
+  fieldset label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}input[type=radio]{width:18px;height:18px;accent-color:var(--ac);margin:0}
+  .key{margin:0 0 10px;font-size:14.5px;display:flex;align-items:end;gap:7px}.key i{width:4px;height:5px;background:var(--ink);opacity:.5;margin-bottom:5px}.key .yes{height:20px;opacity:1;background:var(--ac)}.key i:not(.yes){margin-left:16px}
+  .group{display:grid;grid-template-columns:minmax(110px,1.6fr) minmax(0,9fr) 104px;gap:0 22px;align-items:center;margin-bottom:16px}
+  .name strong{display:block;font-size:19px;line-height:1.2}.name small{display:block;max-width:20ch}
+  .strips{position:relative}.grid .strips{cursor:pointer}
+  .grid .strips::after{content:"";position:absolute;pointer-events:none;top:-8px;bottom:-8px;left:calc(var(--n) / var(--of) * 100%);width:calc(100% / var(--of));outline:2px solid var(--ink)}
+  .strips svg{display:block;width:100%;height:44px;fill:var(--ac)}.many svg{height:24px;margin-bottom:5px}.strips .no{fill:var(--ink);opacity:.5}
+  .value{font-size:34px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:right}
+  .axis{align-items:start;margin-bottom:4px}.axis .name{font-weight:700;line-height:28px}#pick{display:block;width:calc(100% + 14px);margin:0 -7px;height:28px;accent-color:var(--ac)}
+  .ends{display:flex;justify-content:space-between;font-size:14.5px}
+  .picks{display:flex;flex-wrap:wrap;gap:0 26px;margin:14px 0 26px}.picks button{text-align:left}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-bottom:14px}.bar p{margin:0;flex:1 1 300px}.bar .go{min-width:104px;justify-content:center}
+  select{font:inherit;color:inherit;background:transparent;border:2px solid var(--ink);min-height:44px;padding:0 10px;margin-left:6px}
+  .lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}.lane{display:flex;flex-direction:column;justify-content:end}.lane p{margin:0 0 6px;line-height:1.35}.lane strong{display:block}.lane svg{display:block;width:100%;height:auto;background:#8d9190}
+  details{margin-top:26px}summary{min-height:44px;font-weight:700;cursor:pointer}table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 28px 7px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 35%,transparent)}
+  @media(max-width:760px){
+    .lanes{grid-template-columns:minmax(0,1fr)}.lane strong{display:inline}
+    .group{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:end}.strips{grid-column:1/-1;grid-row:2}.name small{max-width:none}.value{font-size:28px}.axis .name{line-height:1.4}
+    .many svg{height:18px;margin-bottom:4px}th,td{padding-right:14px}
+  }
+</style>
+<style is:global>
+  .lane .road{fill:#5b5f60}.lane .edge{stroke:#e8e6df;stroke-width:.14}.lane .dash{stroke:#e8e6df;stroke-width:.12;stroke-dasharray:2 3;opacity:.7}
+  .lane .trail{fill:none;stroke:#fff;stroke-width:.16;opacity:.75}.lane .walk{fill:none;stroke:#ffd84d;stroke-width:.14;stroke-dasharray:.3 .3}
+  .lane .car rect{fill:#12306e;stroke:#fff;stroke-width:.08}.lane .car path{fill:#0a1226}.lane .ped{fill:#ffd84d;stroke:#1c140c;stroke-width:.1}.lane .hit{fill:none;stroke:#ffd84d;stroke-width:.2}
+</style>

@@ -1,0 +1,22 @@
+---
+name: Walk the Planet
+note: A tiny round world in seven art styles
+description: A small round world to wander, where one key redraws everything in a different art style.
+order: 11
+object: walk-the-planet
+paint: { sand: "#b3d79a", accent: "#1f4f28" }
+glow: "#86c95a"
+links:
+  - { label: Play it, href: "https://quentin-drucker.github.io/walk-the-planet/" }
+  - { label: Code, href: "https://github.com/quentin-drucker/walk-the-planet" }
+made: "December 2026. Three.js and JavaScript. Sand and gravel textures from Poly Haven (CC0)."
+---
+import Film from "../../components/Film.astro";
+
+<Film src="media/toys/planet.mp4" poster="media/toys/planet.jpg" label="A traveler walks, tumbles and glides around a small planet that changes art style">Filmed in the app. No sound.</Film>
+
+Gravity always pulls toward the middle, so if you walk over the horizon you end up back where you started. There are twelve fallen stars to find and seven neighbors who could use a hand.
+
+The hard part was the art styles. One key turns the whole planet into a storybook, papercraft or something close to realistic, traveler and controls included. To make that possible, no surface stores a color. Each one stores a paint number, and the style decides what that paint looks like, how light falls on it, how leaves are shaped, and what brush strokes or ink go over the finished picture.
+
+The planet, its neighbors and the music all grow from code and a single number.

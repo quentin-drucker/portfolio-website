@@ -1,0 +1,26 @@
+---
+name: Catan Settlement Strategy
+note: Is the snake draft fair?
+description: "An experiment with 400,000 simulated Catan openings: does the snake draft make up for going first?"
+order: 12
+object: catan
+paint: { sand: "#e2cf9a", accent: "#7a2417" }
+glow: "#f2c14e"
+links:
+  - { label: Watch and play, href: "https://quentin-drucker.github.io/catan-settlement-strategy/" }
+  - { label: Results, href: "https://quentin-drucker.github.io/catan-settlement-strategy/results.html" }
+  - { label: Code, href: "https://github.com/quentin-drucker/catan-settlement-strategy" }
+course: true
+made: "October 2026, with Emmett Manning. COM 313, Algorithmic Game Theory, with Professor Christine Chung. Python, running in the browser through Pyodide. Unofficial: not affiliated with the publisher of Catan."
+---
+![The same board drafted in snake order, where three players tie, and in standard order, where player A wins](../../assets/toys/catan.webp)
+
+A game of Catan starts with everyone placing two settlements. The order runs forward, then backward, so whoever picks first also picks last. Emmett Manning and I tested whether that really makes it fair.
+
+Four computer players each took the best open spot, over and over: 100,000 games for each combination of draft order and board type.
+
+**The snake draft nearly closes the gap.** When the high numbers were kept apart on the board, the best and worst seats averaged 0.19 points apart. In a plain repeating order, on the same boards, the gap was 3.64 points, and the first player never finished behind anyone.
+
+Going first still helps a little. The first seat won 34 percent of the snake drafts, where an even split would be 25.
+
+Our players were greedy. People who plan ahead or block each other could change the picture.

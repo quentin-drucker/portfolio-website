@@ -1,0 +1,26 @@
+---
+import { render } from "astro:content";
+import Page from "../../layouts/Page.astro";
+import { at, projects } from "../../lib";
+
+export async function getStaticPaths() {
+  const own = (await projects()).filter(p => !p.data.external);
+  return own.map((p, i) => ({ params: { id: p.id }, props: { project: p, next: own[(i + 1) % own.length], previous: own.at(i - 1)! } }));
+}
+const { project, next, previous } = Astro.props, { name, headline, description, object, paint, links, made, more } = project.data;
+const { Content, headings } = await render(project);
+const study = headings.length > 0;   // a page with sections is a case study and gets the full width below its opening
+---
+<Page title={name} heading={headline} description={description} object={object} paint={paint}>
+  {study && <p class="intro">{description}</p>}
+  {!study && <Content />}
+  {links.length > 0 && <div class="links">{links.map((l, i) => <a class={i ? undefined : "go"} href={l.href}>{l.label}</a>)}</div>}
+  {made && <p class="made">{made}</p>}
+  {study && <a class="more" href="#study">{more}</a>}
+  {study && <div id="study" class="study" slot="study"><Content /></div>}
+  <nav id="ways" slot="ways" aria-label="Projects">
+    <a data-way="back" href={at("gallery/")} aria-keyshortcuts="Escape"><kbd>Esc</kbd><span>Back<span class="long"> to gallery</span></span></a>
+    <a data-way="previous" href={at(`work/${previous.id}/`)} aria-label={`Previous project: ${previous.data.name}`} aria-keyshortcuts="ArrowLeft"><kbd>←</kbd><span>Previous<span class="long">: {previous.data.name}</span></span></a>
+    <a data-way="next" href={at(`work/${next.id}/`)} aria-label={`Next project: ${next.data.name}`} aria-keyshortcuts="ArrowRight"><span>Next<span class="long">: {next.data.name}</span></span><kbd>→</kbd></a>
+  </nav>
+</Page>

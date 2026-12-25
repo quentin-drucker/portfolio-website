@@ -1,0 +1,46 @@
+---
+// Seven photographs, what the system measured in each, and the world it built. Picking a measurement leaves only the pixels it counted.
+import { at } from "../../lib";
+import worlds from "../../data/worlds.json";
+import { RULES } from "./reader";
+const first = worlds[0], file = (name: string) => at(`media/worlds/${name}.webp`);
+---
+<photo-reader class="wide" data-base={at("media/worlds/")}>
+  <div class="pick" role="group" aria-label="Choose a photograph">
+    {worlds.map((w, i) => <button data-world={w.id} aria-pressed={i ? "false" : "true"}><img src={file(`${w.id}-photo`)} alt="" loading="lazy" width={w.size[0]} height={w.size[1]} /><span>{w.name}</span></button>)}
+  </div>
+  <div class="views">
+    <figure><div class="photo"><img data-photo src={file(`${first.id}-photo`)} alt={`Photograph: ${first.name}`} loading="lazy" width={first.size[0]} height={first.size[1]} /><img data-counted src={file(`${first.id}-photo`)} alt="" loading="lazy" hidden /></div><figcaption>The photograph</figcaption></figure>
+    <figure><img data-built src={file(first.id)} alt={`The world built from: ${first.name}`} loading="lazy" width="1500" height="892" /><figcaption>The world built from it</figcaption></figure>
+  </div>
+  <p class="say" data-say aria-live="polite">Pick a measurement to see which pixels it counted.</p>
+  <div class="rules" role="group" aria-label="Choose a measurement">
+    {RULES.map(r => <button data-rule={r.id} aria-pressed="false"><span><strong>{r.name}</strong><b data-in>{first.values[r.id][0]}</b></span><span><small>{r.sets}</small><b data-out>{first.values[r.id][1]}</b></span></button>)}
+  </div>
+</photo-reader>
+
+<script>
+  import { Reader } from "./reader";
+  if (!customElements.get("photo-reader")) customElements.define("photo-reader", Reader);
+</script>
+
+<style>
+  photo-reader{display:block}
+  .pick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}.pick button{text-align:left;font-size:15px;line-height:1.25;padding:0 0 6px;border-bottom:4px solid transparent}
+  .pick img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;margin-bottom:8px}.pick [aria-pressed=true]{border-color:var(--ac);font-weight:700}.pick button:hover span{text-decoration:underline}
+  .views{--h:clamp(300px,34vw,500px);display:flex;gap:16px;margin-top:28px}.views figure{margin:0}.views figure:last-child{flex:1;min-width:0}
+  .photo{position:relative;height:var(--h);background:var(--sand,var(--bg))}.photo img{display:block;height:100%;width:auto}.photo [data-counted]{position:absolute;inset:0;width:100%;mask-size:100% 100%;-webkit-mask-size:100% 100%}
+  .photo.reading [data-photo]{filter:grayscale(1) brightness(.55);opacity:.5}.photo.gray [data-photo]{filter:grayscale(1)}
+  .photo.lines [data-photo]{filter:grayscale(1);opacity:.22}.photo.lines [data-counted]{filter:brightness(0)}
+  [data-built]{display:block;width:100%;height:var(--h);object-fit:cover}
+  .say{min-height:3em;max-width:62ch;margin:20px 0 16px}
+  .rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,5vw,80px)}
+  .rules button{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:baseline;text-align:left;padding:10px 12px;margin:0 -12px;border-top:1px solid color-mix(in srgb,var(--ink) 35%,transparent)}
+  .rules span{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.rules strong,.rules small{font-size:17px;line-height:1.3}.rules b{font-size:22px;font-weight:400;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rules button:hover strong{text-decoration:underline}.rules [aria-pressed=true]{background:var(--ac);color:var(--on)}
+  @media(max-width:760px){
+    .pick{display:flex;overflow-x:auto;margin:0 calc(var(--pad,20px)*-1);padding:0 var(--pad,20px);scrollbar-width:none}.pick button{flex:0 0 112px}
+    .views{display:contents}.views figure:first-child{position:sticky;top:0;z-index:1;background:var(--bg);padding:12px 0 10px;margin:12px -12px 0}.photo{height:min(38svh,300px);width:fit-content;margin:auto}.views figure:first-child figcaption{display:none}.views figure:last-child{margin-top:4px}[data-built]{height:auto}
+    .rules{grid-template-columns:minmax(0,1fr)}.rules button{gap:14px}.rules strong,.rules small{font-size:15px}.rules b{font-size:18px}.say{min-height:6em}
+  }
+</style>

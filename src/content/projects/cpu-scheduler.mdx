@@ -1,0 +1,30 @@
+---
+name: CPU Scheduler
+note: Who runs next, and where do they fit?
+description: A simulator of how an operating system shares one processor and one block of memory, written in Python.
+order: 16
+object: cpu-scheduler
+paint: { sand: "#a9cdb8", accent: "#0d3f2e" }
+glow: "#6fe0a0"
+links:
+  - { label: Code, href: "https://github.com/quentin-drucker/cpu-scheduler" }
+course: true
+made: "October to December 2026. COM 326, Operating Systems. Python, using only its standard library."
+---
+Many programs want the processor, and only one can have it. This simulator lets you load a list of processes, choose who goes first, and see what it costs. It runs in a text window, so there is no page to play with.
+
+It offers three rules: first come first served, shortest job first, and round-robin, where everyone gets short turns. Every switch between processes costs time, as it does on a real machine.
+
+Here is one of the class data sets, with four processes:
+
+| Rule | Average time to finish |
+|---|---|
+| First come, first served | 11.25 cycles |
+| Shortest job first | 11.25 cycles |
+| Round-robin, turns of 3 | 17.25 cycles |
+
+Round-robin looks worst here because this measures finishing. Its strength is that nobody waits long to start.
+
+The hard part was memory. In that data set, process 3 needs 12,000 places in a row. By cycle 11 there are 14,500 free, but process 4 sits in the middle and splits them. The simulator notices that the total would fit, slides process 4 down to the start, and process 3 can finally run.
+
+It has 126 automated tests, and all of them pass.

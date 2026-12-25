@@ -1,0 +1,69 @@
+// Starts the 3D scene once, then tells it where the visitor is after every page change. The pages work without it.
+import { navigate } from "astro:transitions/client";
+import type { createScene, Where } from "./scene";
+
+const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const stage = () => document.getElementById("stage")!;
+const where = (): Where => { const b = document.body; return { view: b.classList[0], object: b.dataset.object ?? null, colors: [b.dataset.sand!, b.dataset.accent!] }; };
+const paint = (sand: string, accent: string) => { root.style.setProperty("--bg", sand); root.style.setProperty("--ac", accent); };
+const home = () => stage().dataset.root!, to = (path: string) => navigate(home() + path);
+
+let scene: Awaited<ReturnType<typeof createScene>> | null = null, mode = "", from: string | null = null, first = true, begun = false, arrived = 0, rolled = 0, lastTurn = 0;
+const phone = matchMedia("(max-width:760px)");
+/** Start the scene, unless this is a phone page whose text covers it completely. */
+function begin() { if (begun || where().view === "page" && phone.matches) return; begun = true; start(); }
+phone.addEventListener("change", () => first || begin());
+
+function flat() {
+  scene = null; mode = "flat"; document.body.classList.remove("live"); document.body.classList.add(mode); stage().innerHTML = `<img alt="" src="${home()}still.webp">`;
+  document.querySelectorAll<HTMLElement>("#labels a").forEach(a => a.removeAttribute("style"));
+}
+
+async function start() {
+  const quiet = (navigator as any).connection?.saveData;
+  try {
+    if (quiet || new URLSearchParams(location.search).has("no3d")) throw Error("3D switched off");
+    const made = await (await import("./scene")).createScene(stage(), { root: home(), order: Object.keys(JSON.parse(stage().dataset.pages!)), calm, first: where(), paint, open: id => navigate(JSON.parse(stage().dataset.pages!)[id]), enter: () => to("gallery/"), lost: flat });
+    scene = made; mode = "live"; document.body.classList.add(mode); arrive();
+  } catch (e) {
+    console.warn("Showing the version without 3D:", (e as Error).message);
+    flat();
+  }
+}
+
+function arrive() {
+  const here = where(), wire = document.getElementById("wire");
+  scene?.go(here); arrived = performance.now();
+  document.querySelectorAll<HTMLElement>("[data-turn]").forEach(b => b.onclick = () => scene?.turn(+b.dataset.turn!));
+  if (wire) wire.onclick = () => { const on = wire.getAttribute("aria-pressed") !== "true"; wire.setAttribute("aria-pressed", String(on)); wire.textContent = on ? "Show finished" : "Show wireframe"; scene?.wire(on); };
+}
+
+document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); });   // keep the current color; the scene eases to the new one
+document.addEventListener("astro:page-load", () => {
+  const here = where();
+  if (first) { first = false; from = here.object; begin(); return; }
+  begin();
+  arrive();
+  if (!location.hash && !scrollY) document.querySelector<HTMLElement>(here.view === "gallery" && from ? `#labels [data-object="${from}"]` : here.view === "opening" ? "#enter" : here.view === "gallery" ? "#labels a" : "h1")?.focus({ preventScroll: true });
+  if (here.object) from = here.object;
+});
+// Escape steps back: project, gallery, opening. The left and right arrows change project, or choose an object in the gallery.
+addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.fullscreenElement || document.querySelector("dialog[open]")) return;
+  const { view } = where(), on = e.target as Element, step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (e.key === "Escape") { if (view !== "opening" && !on.matches("select")) to(view === "gallery" ? "" : "gallery/"); return; }
+  if (!step || on.closest("input,select,textarea,video,[role=region]")) return;   // these use the arrows themselves
+  if (view === "project") document.querySelector<HTMLElement>(`#ways [data-way=${step < 0 ? "previous" : "next"}]`)?.click();
+  if (view === "gallery" && scene) { e.preventDefault(); scene.turn(step)?.focus({ preventScroll: true }); }
+  else if (view === "gallery") {
+    const all = [...document.querySelectorAll<HTMLElement>("#labels a")], now = all.indexOf(document.activeElement as HTMLElement);
+    e.preventDefault(); all[now < 0 ? (step > 0 ? 0 : all.length - 1) : (now + step + all.length) % all.length].focus();
+  }
+});
+addEventListener("wheel", e => { const { view } = where(), now = performance.now(); if (!scene) return;
+  if (view === "opening" && e.deltaY > 20) to("gallery/");
+  if (view !== "gallery" || now - arrived < 900) return;   // the scroll that led here should not turn the ring as well
+  if (now - lastTurn > 400 && Math.sign(rolled) !== Math.sign(e.deltaY + e.deltaX)) rolled = 0;
+  rolled += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (Math.abs(rolled) >= 50 && now - lastTurn > 260) { scene.turn(Math.sign(rolled)); rolled = 0; lastTurn = now; }
+}, { passive: true });

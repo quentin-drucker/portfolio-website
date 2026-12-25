@@ -1,0 +1,23 @@
+---
+name: Marble Run Music Box
+note: A marble run built from any song
+description: A 3D marble run that builds itself from any song, so the marble lands on each key exactly when its note sounds.
+order: 17
+object: marble-run-music-box
+paint: { sand: "#c3b4e6", accent: "#3b2080" }
+glow: "#a98be8"
+links:
+  - { label: Play it, href: "https://quentin-drucker.github.io/marble-run-music-box/" }
+  - { label: Trailer, href: "https://quentin-drucker.github.io/marble-run-music-box/trailer.mp4" }
+  - { label: Code, href: "https://github.com/quentin-drucker/marble-run-music-box" }
+made: "December 2026. Three.js and JavaScript. Inspired by the marble music animations of Animated By Tamzid, bkblend and Marvin Blend 2."
+---
+import Film from "../../components/Film.astro";
+
+<Film src="https://quentin-drucker.github.io/marble-run-music-box/trailer.mp4" poster="media/toys/marble.jpg" label="A chrome marble bouncing down colored xylophone keys in time with music">The trailer, filmed in the app itself. It has sound, which starts off.</Film>
+
+Pick one of 50 built-in songs, drop in your own, or hum one. Every note becomes a xylophone key, and a run is built to fit.
+
+The hard part is that the marble cannot be late. For each bounce, the program works out the launch speed that lets gravity bring the marble to the next key exactly on time, then tilts the key to match. It tries many directions, and backs up when a path would run into something already built.
+
+Finding the notes in a recording is harder than reading them from a file, and it is still imperfect. With a full band, the keys follow the strongest beats instead of one instrument.

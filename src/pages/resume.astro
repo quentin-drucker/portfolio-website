@@ -1,0 +1,64 @@
+---
+import Page from "../layouts/Page.astro";
+import { at } from "../lib";
+// To review: see "Review later" in README.md.
+const email = import.meta.env.CONTACT_EMAIL;
+const work = (id: string) => at(`work/${id}/`);
+---
+<Page title="Résumé" heading="Quentin Drucker" description="Résumé of Quentin Drucker: computer science and art at Connecticut College, with research in reinforcement learning and procedural worlds.">
+  <p class="intro">Computer science student who builds simulations, graphics and games, and tests whether they work.</p>
+  <p class="contact">{email && <a href={`mailto:${email}`}>{email}</a>}<a href="https://quentin-drucker.github.io/">quentin-drucker.github.io</a><a href="https://github.com/quentin-drucker">github.com/quentin-drucker</a><a href="https://www.linkedin.com/in/quentin-drucker">linkedin.com/in/quentin-drucker</a></p>
+  <div class="links screen"><button class="go" id="print">Print or save as PDF</button><a href={at("about/")}>About me</a></div>
+
+  <div class="study resume" slot="study">
+    <h2>Education</h2>
+    <section>
+      <h3>Connecticut College <span>BA expected 2027</span></h3>
+      <p>Major in computer science, minor in art. GPA 4.00. Dean's High Honors every semester.</p>
+      <p>Coursework: computer vision, graphics and virtual environments, algorithms, data structures, computer organization, entertainment software design, emerging technologies, 3D modeling and animation.</p>
+    </section>
+
+    <h2>Experience</h2>
+    <section>
+      <h3>Student researcher, autonomous driving <span>January 2026 to present</span></h3>
+      <p>Connecticut College, advised by Ozgur Izmirli. Independent reinforcement learning research on avoiding pedestrians who appear inside a car's stopping distance.</p>
+      <h3>Teaching assistant, 3D Animation and Worldbuilding <span>January 2026 to present</span></h3>
+      <p>Connecticut College. I teach and mentor undergraduates learning Maya and Unreal Engine.</p>
+      <h3>Ammerman Center scholar <span>2024 to present</span></h3>
+      <p>Chosen by application for a program that joins the arts and technology. My senior project there is Photograph to World.</p>
+      <h3>Volunteer, forest restoration, Seattle <span>2010 to 2022</span></h3>
+      <p>The Nature Consortium, now part of the Delridge Neighborhoods Development Association. Removed invasive plants and planted native trees.</p>
+    </section>
+
+    <h2>Senior research</h2>
+    <section>
+      <h3><a href={work("learning-to-swerve")}>Learning to Swerve</a> <span>Python, CARLA, Soft Actor-Critic</span></h3>
+      <p>Trained a simulated car seven times and tested it on 87 unseen encounters. It handled 31 percent safely on average, against 7 percent for braking alone, and did not clearly beat a simple hand-written rule.</p>
+      <h3><a href={work("photograph-to-world")}>Photograph to World</a> <span>C++, Unreal Engine 5, OpenCV</span></h3>
+      <p>Measures a photograph's light, haze, color and density, and grows a new 3D landscape from those numbers.</p>
+    </section>
+
+    <h2>Other projects</h2>
+    <section>
+      <h3><a href={work("carcassonne-research-lab")}>Carcassonne Research Lab</a> <span>TypeScript, Python, three.js</span></h3>
+      <p>Built a game engine and computer players, then ran about 569,000 games to find out which ideas win. Looking ahead mattered most.</p>
+      <h3><a href={work("claus-for-alarm")}>Claus for Alarm</a> <span>Godot, Blender, AI tools</span></h3>
+      <p>Designed and directed a 25-round tower defense alone in one weekend. Won first place, Best Game.</p>
+    </section>
+
+    <h2>Skills</h2>
+    <section>
+      <p><strong>Programming:</strong> Python, C++, C, C#, TypeScript, JavaScript, Java, SQL, Lua, MATLAB, HTML and CSS</p>
+      <p><strong>3D and creative:</strong> Unreal Engine, Unity, Godot, three.js, Blender, Maya, VR, Adobe Creative Cloud, Audacity</p>
+      <p><strong>Tools:</strong> Git, Linux, Docker Compose, Azure virtual machines, Node.js, Express, Claude Code</p>
+    </section>
+
+    <h2>Honors</h2>
+    <section>
+      <h3>First place, Best Game, Camel Code Jam <span>2026</span></h3>
+      <h3>Computer Science Award, sophomore and junior <span>2025, 2026</span></h3>
+      <h3>Founders Scholarship, Connecticut College <span>2023 to present</span></h3>
+    </section>
+  </div>
+</Page>
+<script>document.addEventListener("astro:page-load", () => document.getElementById("print")?.addEventListener("click", () => print()));</script>
