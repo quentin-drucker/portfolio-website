@@ -9,7 +9,8 @@ const run = (cmd, args, stdio = "inherit") => execFileSync(cmd, args, { stdio, e
 if (run("git", ["status", "--porcelain", "--untracked-files=no"], "pipe").trim()) { console.error("Commit your changes first, so the public site matches a saved version."); process.exit(1); }
 
 run(process.execPath, [process.env.npm_execpath, "run", "build"]);
-const gaps = readdirSync("dist", { recursive: true }).map(String).filter(f => f.endsWith(".html") && readFileSync(join("dist", f), "utf8").includes("data-todo"));
+const pagesWith = mark => readdirSync("dist", { recursive: true }).map(String).filter(f => f.endsWith(".html") && readFileSync(join("dist", f), "utf8").includes(mark));
+const gaps = pagesWith("data-todo"), open = pagesWith("data-review");
 if (gaps.length) { console.error("Not published. These pages still have gaps to fill (dashed boxes):\n  " + gaps.join("\n  ")); process.exit(1); }
 run(process.execPath, ["scripts/check-links.mjs"]);
 const version = run("git", ["rev-parse", "--short", "HEAD"], "pipe").trim(), store = mkdtempSync(join(tmpdir(), "site-"));
@@ -19,3 +20,4 @@ try {
   git("push", "-q", "--force", target, "main");
   console.log(`Sent version ${version} to ${target}`);
 } finally { rmSync(store, { recursive: true, force: true }); }
+if (open.length) console.log("\nREMINDER: Quentin still has to review these pages. Each shows an open note until its <Review> line is deleted:\n  " + open.join("\n  "));
