@@ -1,10 +1,10 @@
 ---
 // A page beside the 3D scene: the object stands on the left (above, on a phone) and the text scrolls. `study` holds a full-width case study.
 import Base from "./Base.astro";
-interface Props { title: string; heading?: string; description: string; object?: string; paint?: { sand: string; accent: string }; preview?: string }
-const { title, heading = title, description, object, paint, preview } = Astro.props;
+interface Props { title: string; heading?: string; description: string; object?: string; paint?: { sand: string; accent: string }; preview?: string; facts?: object[] }
+const { title, heading = title, description, object, paint, preview, facts } = Astro.props;
 ---
-<Base title={title} description={description} view={object ? "project" : "page"} object={object} paint={paint} preview={preview}>
+<Base title={title} description={description} view={object ? "project" : "page"} object={object} paint={paint} preview={preview} facts={facts}>
   <slot name="ways" />
   <article>
     <div class="hero">

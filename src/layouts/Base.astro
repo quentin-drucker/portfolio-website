@@ -6,9 +6,9 @@ import "@fontsource/familjen-grotesk/700.css";
 import "../styles/site.css";
 import { at, projects, HOME } from "../lib";
 
-interface Props { title?: string; description: string; view: "opening" | "gallery" | "page" | "project"; object?: string; paint?: { sand: string; accent: string }; preview?: string }
-const { title, description, view, object, paint = HOME, preview = "preview.jpg" } = Astro.props;
-const full = title ? `${title}, Quentin Drucker` : "Quentin Drucker";
+interface Props { title?: string; description: string; view: "opening" | "gallery" | "page" | "project"; object?: string; paint?: { sand: string; accent: string }; preview?: string; facts?: object[] }
+const { title, description, view, object, paint = HOME, preview = "preview.jpg", facts } = Astro.props;
+const full = title ? `${title}, Quentin Drucker` : "Quentin Drucker: computer science, art and 3D projects";
 const pages = Object.fromEntries((await projects()).filter(p => p.data.object).map(p => [p.data.object, p.data.external ?? at(`work/${p.id}/`)]));
 const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(preview), Astro.site);
 ---
@@ -23,6 +23,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(
   <link rel="icon" type="image/svg+xml" href={at("favicon.svg")}>
   <meta property="og:title" content={full}><meta property="og:description" content={description}><meta property="og:type" content="website"><meta property="og:url" content={canonical}><meta property="og:image" content={picture}><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content={title ? `${title}, in Quentin Drucker's gallery of 3D objects on raked sand` : "Quentin Drucker's gallery: projects as 3D objects on raked sand"}>
   <meta name="twitter:card" content="summary_large_image">
+  {facts && <script is:inline type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@graph": facts }).replaceAll("<", "\\u003c")} />}
   <ClientRouter />
 </head>
 <body class={view} data-object={object} data-sand={paint.sand} data-accent={paint.accent}>
