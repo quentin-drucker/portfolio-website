@@ -267,5 +267,30 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     block(g, 3, "#ffd23f", 0, .133, 0, .2, .2);
     const ring = g.userData.alive = new T.Group; g.add(ring); const hues = ["#ff7a59", "#6cc6ff", "", "#b79bff", "#7ddc8a", "#ff9ecb", "#ffb347"], tall = [.12, .28, 0, .18, .34, .1, .22]; let i = 0;
     hues.forEach((c, n) => { if (!c) return; const a = i++ / 6 * Math.PI * 2 + .5; block(ring, n + 1, c, Math.sin(a) * .42, .042, Math.cos(a) * .42, a, tall[n]); const t = a + .52; const arrow = add(ring, new T.ConeGeometry(.026, .06, 3).rotateX(Math.PI / 2), gold, Math.sin(t) * .42, .056, Math.cos(t) * .42); arrow.rotation.y = t + Math.PI / 2; });
+  },
+
+  /* Layers of rock with letters in the cut face, and the mountain the word THORN has raised so far */
+  "word-tectonics"(g, { add }) {
+    const ink = "#22303a", W = 1.48, D = .98, rock = (c: string, y: number, tall: number) => add(g, new T.BoxGeometry(W, tall, D), paint(c, .9), 0, y + tall / 2);
+    rock("#e59db0", 0, .08); rock("#56bfd6", .08, .17); rock("#93cf68", .25, .17); rock("#f6e58a", .42, .17); rock("#b3d38a", .59, .03);
+    const tile = (l: string, c: string, x: number, y: number, z: number) => {
+      const face = new T.MeshStandardMaterial({ roughness: .8, map: drawn(128, k => { k.fillStyle = c; k.fillRect(0, 0, 128, 128); k.fillStyle = ink; k.textAlign = "center"; k.textBaseline = "middle"; k.font = "700 100px 'Familjen Grotesk',sans-serif"; k.fillText(l, 64, 70); }) }), side = paint(c, .85);
+      add(g, new T.BoxGeometry(.148, .148, .08), [side, side, side, side, face, side] as any, x, y, z);
+    };
+    const row = (word: string, colors: string[], y: number, slide = 0) => [...word].forEach((l, i) => tile(l, colors[i % colors.length], (i - (word.length - 1) / 2) * .158 + slide, y, D / 2 + .02));
+    const loam = "#fdf5cf", lime = "#d3edbf", sand = "#fdd9b8", shale = "#b9e4ee";
+    row("THORN", [loam, lime, loam, sand, loam], .505); row("MEGYL", [shale], .165, .316);   // the Y stands under the end of the word, ready to go up
+    const snow = drawn(256, k => {   // color by height, bottom to top, with contour lines
+      const up = k.createLinearGradient(0, 256, 0, 0); for (const [at, c] of [[0, "#b3d38a"], [.12, "#e6dc8f"], [.4, "#efb878"], [.66, "#c98a5c"], [.7, "#ffffff"], [1, "#ffffff"]] as [number, string][]) up.addColorStop(at, c);
+      k.fillStyle = up; k.fillRect(0, 0, 256, 256); k.fillStyle = "#5a4030"; for (let i = 1; i < 13; i++) { k.globalAlpha = i % 4 ? .35 : .7; k.fillRect(0, 256 - i * 20, 256, i % 4 ? 2 : 3); }
+    });
+    const peak = new T.CylinderGeometry(.001, .44, 1, 96, 40, true), p = peak.attributes.position, uv = peak.attributes.uv, top = .54;
+    for (let i = 0; i < p.count; i++) {
+      const v = p.getY(i) + .5, a = Math.atan2(p.getX(i), p.getZ(i)), q = 1 - v, ridge = Math.sin(a * 4 + 1 + v * 2) * .6 + Math.sin(a * 7 + v * 6) * .45 + Math.sin(a * 13 - v * 9) * .25, r = .47 * q * (1 + ridge * .09), h = Math.pow(v, 1.55) + ridge * .3 * q * v;
+      p.setXYZ(i, Math.sin(a) * r, Math.max(0, h) * top, Math.cos(a) * r); uv.setXY(i, a, Math.min(.995, Math.max(.004, h)));
+    }
+    peak.computeVertexNormals();
+    const land = g.userData.alive = new T.Group; land.position.set(0, .618, -.02); g.add(land); add(land, peak, new T.MeshStandardMaterial({ map: snow, roughness: .9, side: T.DoubleSide }));
+    add(land, new T.CylinderGeometry(.007, .007, .2, 8), paint(ink), 0, top + .08); const flag = add(land, new T.PlaneGeometry(.15, .09), new T.MeshStandardMaterial({ color: "#d8352c", side: T.DoubleSide, roughness: .8 }), .08, top + .13); flag.rotation.y = -.15;
   }
 };

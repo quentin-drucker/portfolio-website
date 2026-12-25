@@ -12,7 +12,7 @@ const projects = defineCollection({
     headline: z.string().optional(),        // the page's title when the finding says more than the name
     description: z.string(),                // one sentence for search results and link previews
     order: z.number(),
-    object: z.enum(["photograph-to-world", "swerve", "carcassonne", "claus-for-alarm", "photographs", "jelly", "feed-the-fish", "walk-the-planet", "stir-the-stars", "stitch-the-sky", "rattle-the-desk", "marble-run-music-box", "fake-sale-detector", "what-a-dollar-was", "museum-of-one-color", "wobbly-creatures", "pandemic", "catan", "north-pole", "cpu-scheduler"]).optional(),   // which 3D object stands for it
+    object: z.enum(["photograph-to-world", "swerve", "carcassonne", "claus-for-alarm", "photographs", "jelly", "feed-the-fish", "walk-the-planet", "stir-the-stars", "stitch-the-sky", "rattle-the-desk", "marble-run-music-box", "fake-sale-detector", "what-a-dollar-was", "museum-of-one-color", "wobbly-creatures", "pandemic", "catan", "north-pole", "cpu-scheduler", "word-tectonics"]).optional(),   // which 3D object stands for it
     paint: z.object({ sand: hex, accent: hex }).optional(),   // the color the whole scene turns
     glow: hex.optional(),                   // colors its block when it is centered in the gallery; without it, the paint color does
     links: z.array(z.object({ label: z.string(), href: z.url() })).default([]),   // the first is the main button
