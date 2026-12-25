@@ -34,6 +34,8 @@ Add one `.mdx` file to `src/content/projects/`. The top of the file holds the na
 - **Only a link:** set `external`, and it appears in All work.
 - **An object in the gallery:** every project gets one. Add its name to the `object` list in `src/content.config.ts` and its size to `EX` in `src/scripts/scene.ts`. Build a small one from simple shapes in `src/scripts/toys.ts`, which costs no download; load a model in `make` only for a major project, and compress it first (`npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt`). Set `glow` in its text file to the color its block takes when it is centered. The gallery is an endless ring: only the objects near the front are loaded, so it can hold any number.
 
+- **A link preview:** after a build, `node scripts/make-previews.mjs <file name without .mdx>` photographs the object for shared links. Until then the page uses the gallery picture. With no name it redoes them all.
+
 Link to files on GitHub with `blob/HEAD/`, never a branch name, so the link survives a renamed branch. Run `npm run check:links` before publishing.
 
 ## Settings
