@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { render } from "astro:content";
 import Page from "../../layouts/Page.astro";
 import { at, projects } from "../../lib";
+import { work } from "../../facts";
 
 export async function getStaticPaths() {
   const own = (await projects()).filter(p => !p.data.external);
@@ -13,7 +14,7 @@ const { Content, headings } = await render(project);
 const preview = existsSync(`public/previews/${project.id}.jpg`) ? `previews/${project.id}.jpg` : undefined;   // made by scripts/make-previews.mjs
 const study = headings.length > 0;   // a page with sections is a case study and gets the full width below its opening
 ---
-<Page title={name} heading={headline} description={description} object={object} paint={paint} preview={preview}>
+<Page title={name} heading={headline} description={description} object={object} paint={paint} preview={preview} facts={work(project, preview ?? "preview.jpg")}>
   {study && <p class="intro">{description}</p>}
   {!study && <Content />}
   {links.length > 0 && <div class="links">{links.map((l, i) => <a class={i ? undefined : "go"} href={l.href}>{l.label}</a>)}</div>}

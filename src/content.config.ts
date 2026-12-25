@@ -19,6 +19,7 @@ const projects = defineCollection({
     senior: z.boolean().default(false),     // a senior research project: listed first on All work
     course: z.boolean().default(false),     // made for a class: has its own group on All work
     more: z.string().default("Read the study"),   // the link down to a case study
+    partner: z.string().optional(),         // who it was made with, for search engines; say so in `made` too
     made: z.string().optional(),            // tools, credits, advisor
     external: z.url().optional(),           // no page here: the list links straight out
   }).refine(p => p.external || p.paint, "A project with its own page needs a paint color"),
