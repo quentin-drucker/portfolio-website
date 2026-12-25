@@ -4,12 +4,15 @@ import "@fontsource/familjen-grotesk/400.css";
 import "@fontsource/familjen-grotesk/600.css";
 import "@fontsource/familjen-grotesk/700.css";
 import "../styles/site.css";
+import Switch from "../components/Switch.astro";
 import { at, projects, HOME } from "../lib";
 
 interface Props { title?: string; description: string; view: "opening" | "gallery" | "page" | "project"; object?: string; paint?: { sand: string; accent: string }; preview?: string; facts?: object[] }
 const { title, description, view, object, paint = HOME, preview = "preview.jpg", facts } = Astro.props;
 const full = title ? `${title}, Quentin Drucker` : "Quentin Drucker: computer science, art and 3D projects";
 const pages = Object.fromEntries((await projects()).filter(p => p.data.object).map(p => [p.data.object, p.data.external ?? at(`work/${p.id}/`)]));
+const places = [["Home", at()], ["Gallery", at("gallery/")], ["All work", at("work/")], ["Résumé", at("resume/")], ["About", at("about/")]];
+const path = Astro.url.pathname.replace(/\/?$/, "/"), current = (href: string) => href === path ? "page" : view === "project" && href === at("gallery/") ? "true" : undefined;   // a project stands in the gallery
 const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(preview), Astro.site);
 ---
 <!doctype html>
@@ -31,9 +34,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(
   <div id="stage" aria-hidden="true" transition:persist="stage" data-root={at()} data-pages={JSON.stringify(pages)}></div>
   <header>
     <a id="home" href={at()}>Quentin Drucker</a>
-    <nav aria-label="Main"><a href={at("gallery/")}>Gallery</a><a href={at("work/")}>All work</a><a href={at("about/")}>About</a></nav>
+    <nav aria-label="Main">{places.map(([name, href]) => <a class="block" href={href} aria-current={current(href)}>{name}</a>)}</nav>
+    {(view === "opening" || view === "gallery") && <Switch id="sound" icon="sound">Sound</Switch>}
   </header>
-  {(view === "opening" || view === "gallery") && <button id="sound">Sound is off</button>}
   <main id="main"><slot /></main>
   <script>import "../scripts/site";</script>
 </body>

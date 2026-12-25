@@ -6,6 +6,6 @@ const shown = (await projects()).filter(p => p.data.object);
 <Base title="Gallery" view="gallery" description="Every project by Quentin Drucker, each standing as an object you can walk up to: research, games, photographs and web toys.">
   <h1 class="gallery-title">Gallery</h1>
   <ul id="labels">{shown.map(p => <li><a href={p.data.external ?? at(`work/${p.id}/`)} class:list={{ toy: p.data.external }} data-object={p.data.object} data-glow={p.data.glow ?? p.data.paint?.sand}>{p.data.name}<small>{p.data.note}</small>{p.data.external && <span class="aside"> (opens the project)</span>}</a></li>)}</ul>
-  <nav id="ways" aria-label="Back"><a data-way="back" href={at()} aria-keyshortcuts="Escape"><kbd>Esc</kbd><span>Back<span class="long"> to start</span></span></a></nav>
-  <div id="turn"><button data-turn="-1" aria-label="Turn to the previous project">&larr;</button><p id="hint"></p><button data-turn="1" aria-label="Turn to the next project">&rarr;</button></div>
+  <nav id="ways" aria-label="Back"><a class="block" data-way="back" href={at()} aria-keyshortcuts="Escape"><kbd>Esc</kbd><span>Back<span class="long"> to start</span></span></a></nav>
+  <div id="turn" role="group" aria-label="Turn the ring"><p id="hint"></p><button class="block" data-turn="-1" aria-label="Previous project" aria-keyshortcuts="ArrowLeft"><b>←</b><span class="long">Previous</span></button><a class="go" id="open" href={at("work/")}>Open project</a><button class="block" data-turn="1" aria-label="Next project" aria-keyshortcuts="ArrowRight"><span class="long">Next</span><b>→</b></button></div>
 </Base>

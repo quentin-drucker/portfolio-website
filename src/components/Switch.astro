@@ -1,0 +1,9 @@
+---
+// Something that is on or off. The scripts set aria-checked; the track shows it.
+interface Props { id: string; icon: "sound" | "wire" }
+const { id, icon } = Astro.props;
+---
+<button id={id} class="block switch" role="switch" aria-checked="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true">{icon === "sound" ? <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /> : <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />}</svg>
+  <span><slot /></span><i aria-hidden="true"></i>
+</button>
