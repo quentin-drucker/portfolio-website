@@ -33,6 +33,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(
     <a id="home" href={at()}>Quentin Drucker</a>
     <nav aria-label="Main"><a href={at("gallery/")}>Gallery</a><a href={at("work/")}>All work</a><a href={at("about/")}>About</a></nav>
   </header>
+  {(view === "opening" || view === "gallery") && <button id="sound">Sound is off</button>}
   <main id="main"><slot /></main>
   <script>import "../scripts/site";</script>
 </body>

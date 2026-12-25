@@ -8,6 +8,7 @@ Every project is an object standing on raked sand, in an endless ring that turns
 
 - **The ring never gets heavier.** Only the objects near the front are loaded, so it can hold any number of projects. Most objects are built from code and have no model file to download.
 - **The sand is a shader.** Its grooves bend around whatever stands in it, and your strokes are drawn into the same pattern.
+- **It can be heard.** Raking hisses and the ring knocks softly as it turns, once a visitor switches the sound on. Both sounds are made in code (`src/scripts/sound.ts`).
 - **It works without 3D.** Every page is plain HTML first. Without WebGL, the gallery is a list of links. It can be used with a keyboard, and it respects reduced motion.
 - **The figures run on real results.** The charts and replays come from each project's recorded data, and the export scripts stop if the numbers do not match.
 

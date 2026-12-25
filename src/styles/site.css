@@ -37,6 +37,7 @@ header nav{display:flex;gap:24px}
 .live #labels a{position:fixed;left:0;top:0;width:max-content;max-width:clamp(116px,14vw,230px);text-wrap:balance;touch-action:none;text-align:center;text-decoration:none;line-height:1.2;padding:8px 10px;font-weight:700;will-change:transform;text-shadow:0 0 6px var(--bg),0 0 6px var(--bg),0 0 14px var(--bg)}
 .live #labels a{font-size:16px;transition:opacity .25s}.live #labels small{display:none}.live #labels .front{font-size:27px;letter-spacing:-.02em;max-width:max(32vw,min(92vw,330px))}.live #labels .front small{display:block;font-size:16px;letter-spacing:0;margin-top:3px}.live #labels .away{opacity:0;pointer-events:none}.live #labels .aside{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .live #labels a:hover,.live #labels a.hot{text-decoration:underline}
+#sound{display:none}.live #sound{display:block;position:fixed;z-index:3;top:48px;right:var(--pad);font-weight:600;font-size:14.5px;text-shadow:0 0 8px var(--bg)}#sound:hover{text-decoration:underline}
 #turn{display:none}.live #turn{position:fixed;z-index:3;inset:auto 0 8px;display:flex;justify-content:center;align-items:center;gap:14px;pointer-events:none}#turn button{pointer-events:auto;width:48px;height:48px;border:0;background:none;color:inherit;font:inherit;font-size:26px;cursor:pointer}#hint{margin:0;font-weight:600;text-shadow:0 0 8px var(--bg)}
 
 /* While the 3D loads, hold the plain list back so its links do not move from under a finger; show it anyway if loading drags on. */

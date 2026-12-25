@@ -9,7 +9,7 @@ import { toys } from "./toys";
 type Vec2 = [number, number];
 interface Exhibit { w: number; d: number; h: number; turn: number; near: number; top: number; [k: string]: any }
 export interface Where { view: string; object: string | null; colors: string[] }
-interface Options { root: string; order: string[]; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void }
+interface Options { root: string; order: string[]; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void; raked(pixels: number): void; passed(): void }
 
 // The visitor stands in the middle of a ring this wide. Its circumference is not the limit: objects wait in an endless queue, and only those near the front exist.
 const R = 9, GAP = 1.25, SLOTS = 9, TAN = .6115;   // SLOTS: the most objects the sand can be raked around at once; TAN: the height the camera sees at distance 1
@@ -17,7 +17,7 @@ const narrow = () => innerWidth <= 760;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
-export async function createScene(stage: HTMLElement, { root, order, calm, first, open, enter, paint, lost }: Options) {
+export async function createScene(stage: HTMLElement, { root, order, calm, first, open, enter, paint, lost, raked: scratched, passed }: Options) {
   await document.fonts.load("700 200px 'Familjen Grotesk'").catch(() => 0);
   let view = first.object ?? first.view, pal = first.colors.map(hex), palTo = pal.map(c => [...c]);
   const css = (c: number[]) => `rgb(${c.map(Math.round)})`;
@@ -208,7 +208,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
 
   /* Camera and layout */
   const cur = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 }, to = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 };
-  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false;
+  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false, beside: Exhibit | null = null;
   function layout() {
     const nr = narrow(); if (nr === was) return; was = nr;
     U.flat0.value = nr ? writeName(["Quentin", "Drucker"], 0, -5.6, 5.6) + .1 : writeName(["Quentin Drucker"], 0, -4.9, 9.6) + .1;
@@ -254,6 +254,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     for (const e of all) { e.off = off(e.s, pos); const a = e.off / R, q = R - lean * Math.exp(-e.off * e.off / 3); e.x = Math.sin(a) * q; e.z = -Math.cos(a) * q; e.root.position.x = e.x; e.root.position.z = e.z; e.root.visible = e.up > 0 || e.ready; }
     for (const e of [...all].sort((a, b) => a.off - b.off)) if (e.up > .01 && slot < SLOTS) { e.slot = slot; U.ex.value[slot++].set(e.x, e.z, e.w / 2 * e.up, (e.d || e.w) / 2 * e.up); }   // the sand gives way as an object rises
       else e.slot = -1;
+    const by = all.reduce((a, b) => Math.abs(b.off) < Math.abs(a.off) ? b : a); if (by !== beside) { if (beside && view === "gallery") passed(); beside = by; }
     for (; slot < SLOTS; slot++) { U.ex.value[slot].set(999, 999, 1, 1); U.tr.value[slot].set(0, 1, 0, 1); }
     if (fresh) drawRake();
     if (raked) { const a = (n - raked) / 1e3; U.rk.value = clamp((8 - a) / 2, 0, 1); if (a > 8 || calm && a > 6) { raked = 0; U.rk.value = 0; rx.clearRect(0, 0, RW, RH); lift(); rakeT.needsUpdate = true; } else busy = true; }
@@ -292,7 +293,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
       const dx = e.clientX - down[0], dy = e.clientY - down[1]; moved += Math.abs(dx) + Math.abs(dy); down = [e.clientX, e.clientY];
       if (EX[view]) { EX[view].yawTo += dx * .01; wake(); }
       else if (grab) { const by = -dx * TAN * away() / H; goal += by; flick = flick * .6 + by * .4; stock(); wake(); }
-      else if (e.pointerType === "mouse") { cast(e); const p = ray.ray.intersectPlane(ground, v); if (p) rake(p); }
+      else if (e.pointerType === "mouse") { cast(e); const p = ray.ray.intersectPlane(ground, v); if (p) { rake(p); scratched(Math.hypot(dx, dy)); } }
       return;
     }
     if (e.pointerType !== "mouse") return;
