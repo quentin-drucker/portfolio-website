@@ -1,4 +1,4 @@
-// The faint sound of a project while it stands in front in the gallery. To give another project one, add its `object` name here.
+// The faint sound of a project while it stands in front in the gallery, and on its own page. To give another project one, add its `object` name here.
 // A voice builds into `out` and returns how to stop it. All are made in code from sines and the site's own soft noise.
 export type Voice = (c: AudioContext, noise: AudioBuffer, out: AudioNode) => () => void;
 const between = (a: number, b: number) => a + Math.random() * (b - a);
@@ -38,9 +38,9 @@ const notes: Voice = (c, _, out) => {
 
 /** A gel that has been nudged: a low, soft body whose pitch and strength sway and die away. */
 const wobble: Voice = (c, noise, out) => again(c, () => {
-  const t = c.currentTime + .02, n = 96, long = 1.7, rate = between(5.2, 6.4), base = between(128, 146), curve = (f: (s: number) => number) => Float32Array.from({ length: n }, (_, i) => f(i / (n - 1) * long));
+  const t = c.currentTime + .02, n = 96, long = 1.7, rate = between(5.2, 6.4), base = between(205, 230), curve = (f: (s: number) => number) => Float32Array.from({ length: n }, (_, i) => f(i / (n - 1) * long));
   const sway = (s: number) => Math.sin(2 * Math.PI * rate * s) * Math.exp(-2.1 * s), swell = (s: number) => Math.min(1, s / .12) * Math.exp(-2.3 * s) * (1 - s / long) * (.62 + .38 * Math.cos(2 * Math.PI * rate * s));
-  for (const [times, level] of [[1, .6], [2, .16]]) {
+  for (const [times, level] of [[1, .6], [2, .2], [3, .06]]) {
     const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0; o.frequency.setValueCurveAtTime(curve(s => times * base * (1 + .13 * sway(s))), t, long); g.gain.setValueCurveAtTime(curve(s => level * swell(s)), t, long);
     o.connect(g).connect(out); o.start(t); o.stop(t + long + .05);
   }
@@ -56,4 +56,4 @@ const snow: Voice = (c, noise, out) => {
 };
 
 /** Each voice, and how loud it is. */
-export const voices: Record<string, [Voice, number]> = { "feed-the-fish": [water, .16], "marble-run-music-box": [notes, .04], "jelly": [wobble, .09], "claus-for-alarm": [snow, .1] };
+export const voices: Record<string, [Voice, number]> = { "feed-the-fish": [water, .4], "marble-run-music-box": [notes, .11], "jelly": [wobble, .24], "claus-for-alarm": [snow, .22] };
