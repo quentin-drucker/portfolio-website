@@ -30,6 +30,9 @@ npm test               # check the CARLA replays against the recorded results
 
 Add one `.mdx` file to `src/content/projects/`. The top of the file holds the name, note, description, order, links and color; `src/content.config.ts` lists every field, and the build stops if one is missing or a link is not a full address.
 
+- **Areas:** the ring is grouped into the areas in `src/areas.ts`. A project finds its own from its file: `senior: true`, then `course: true`, then the first of its `kinds` that is an area. `src/scripts/signs.ts` makes each area's sign, fence and plates, and the velvet ropes around senior projects.
+- **Outside links** open in a new tab on their own (`src/middleware.ts`).
+- **Stones:** `scripts/make-stones.py` sculpts and bakes them in Blender. Then save `tone.npy` and `normal.npy` as 1536 x 1152 WebP (quality 70) in `public/textures/stones-Diffuse.webp` and `stones-nor_gl.webp`, and pack the model with `npx @gltf-transform/cli meshopt stones.glb public/models/stones.glb`.
 - **The garden:** `src/scripts/garden.ts` holds the hours of the day (`HOURS`), the mountains and what grows where (`grow`); `src/scripts/plinths.ts` carves the pedestals.
 - **A short page:** write a few paragraphs, with a picture from `src/assets/toys` or a `<Film>` at the top. `feed-the-fish.mdx` is the model. If the film has sound, `level` (0 to 1) sets its starting volume: aim for about -20 LUFS overall, with no moment above -13. Set `course: true` if it was made for a class.
 - **A case study:** use `##` headings. The page then gets the full-width layout. `learning-to-swerve.mdx` and `carcassonne-research-lab.mdx` are the models.

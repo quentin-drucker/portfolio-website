@@ -13,7 +13,7 @@ const home = () => stage().dataset.root!, to = (path: string) => navigate(home()
 function fronted(id: string) {
   sound.face(id);
   const a = document.getElementById("open"), name = document.querySelector(`#labels [data-object="${id}"]`)?.firstChild?.textContent; if (!a || !name) return;
-  a.setAttribute("href", JSON.parse(stage().dataset.pages!)[id]); a.setAttribute("aria-label", `Open project: ${name}`);
+  const page = JSON.parse(stage().dataset.pages!)[id]; a.setAttribute("href", page); a.toggleAttribute("target", false); if (/^https?:/.test(page)) a.setAttribute("target", "_blank"); a.setAttribute("aria-label", `Open project: ${name}`);
 }
 
 let scene: Awaited<ReturnType<typeof createScene>> | null = null, mode = "", from: string | null = null, first = true, begun = false, arrived = 0, rolled = 0, lastTurn = 0;
@@ -31,7 +31,7 @@ async function start() {
   const quiet = (navigator as any).connection?.saveData;
   try {
     if (quiet || new URLSearchParams(location.search).has("no3d")) throw Error("3D switched off");
-    const made = await (await import("./scene")).createScene(stage(), { root: home(), order: Object.keys(JSON.parse(stage().dataset.pages!)), calm, first: where(), paint, open: id => navigate(JSON.parse(stage().dataset.pages!)[id]), enter: () => to("gallery/"), lost: flat, raked: sound.rake, moving: sound.move, settled: sound.settle, fronted });
+    const made = await (await import("./scene")).createScene(stage(), { root: home(), order: Object.keys(JSON.parse(stage().dataset.pages!)), about: JSON.parse(stage().dataset.areas!), calm, first: where(), paint, open: id => { const page = JSON.parse(stage().dataset.pages!)[id]; if (/^https?:/.test(page)) window.open(page, "_blank", "noopener"); else navigate(page); }, enter: () => to("gallery/"), lost: flat, raked: sound.rake, moving: sound.move, settled: sound.settle, fronted });
     scene = made; mode = "live"; document.body.classList.add(mode); arrive();
   } catch (e) {
     console.warn("Showing the version without 3D:", (e as Error).message);

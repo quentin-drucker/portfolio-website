@@ -4,23 +4,25 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { garden } from "./garden";
+import type { Area } from "../areas";
+import { garden, type Fixed } from "./garden";
 import { plinth, stone } from "./plinths";
+import { signs } from "./signs";
 import { toys } from "./toys";
 
 type Vec2 = [number, number];
 interface Exhibit { w: number; d: number; h: number; turn: number; near: number; top: number; [k: string]: any }
 export interface Where { view: string; object: string | null; colors: string[] }
-interface Options { root: string; order: string[]; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void; raked(pixels: number, x: number): void; moving(ring: number, view: number): void; settled(): void; fronted(id: string): void }
+interface Options { root: string; order: string[]; about: Record<string, { area: Area; name: string }>; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void; raked(pixels: number, x: number): void; moving(ring: number, view: number): void; settled(): void; fronted(id: string): void }
 
 // The visitor stands in the middle of a ring this wide. Its circumference is not the limit: objects wait in an endless queue, and only those near the front exist.
 const RAKE = { w: 32, h: 20, z: -6.5, px: 64 };   // the sand that can be raked: everything a visitor can see, at this many pixels to the unit
-const R = 9, GAP = 1.25, SLOTS = 9, TAN = .6115;   // SLOTS: the most objects the sand can be raked around at once; TAN: the height the camera sees at distance 1
+const R = 9, GAP = 1.25, BREAK = 2.3, SLOTS = 9, TAN = .6115;   // BREAK: the wider gap between two areas, where a sign stands; SLOTS: the most objects the sand can be raked around at once; TAN: the height the camera sees at distance 1
 const narrow = () => innerWidth <= 760;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
-export async function createScene(stage: HTMLElement, { root, order, calm, first, open, enter, paint, lost, raked: scratched, moving, settled: landed, fronted }: Options) {
+export async function createScene(stage: HTMLElement, { root, order, about, calm, first, open, enter, paint, lost, raked: scratched, moving, settled: landed, fronted }: Options) {
   await document.fonts.load("700 200px 'Familjen Grotesk'").catch(() => 0);
   let view = first.object ?? first.view, pal = first.colors.map(hex), palTo = pal.map(c => [...c]);
   const css = (c: number[]) => `rgb(${c.map(Math.round)})`;
@@ -58,12 +60,12 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     "word-tectonics": { w: 1.6, d: 1.2, h: .66, turn: -.24, near: 4.1, top: 1.65, toy: 1.22 }
   }, all = order.filter(id => EX[id]).map(id => EX[id]);
   // Each object's place in the queue, measured along the ring. The queue is LOOP long and starts over at its end.
-  let LOOP = 0; for (const e of all) { e.wide = Math.cos(e.turn) * e.w + (e.d ? Math.abs(Math.sin(e.turn)) * e.d : 0); e.s = LOOP + e.wide / 2; LOOP += e.wide + GAP; }
+  let LOOP = 0; for (const id in EX) EX[id].id = id; for (const e of all) { e.wide = Math.cos(e.turn) * e.w + (e.d ? Math.abs(Math.sin(e.turn)) * e.d : 0); e.area = about[e.id].area; e.s = LOOP + e.wide / 2; e.gap = about[order.filter(id => EX[id])[(all.indexOf(e) + 1) % all.length]].area === e.area ? GAP : BREAK; LOOP += e.wide + e.gap; }
   const off = (s: number, from: number) => { const x = (s - from) % LOOP; return x > LOOP / 2 ? x - LOOP : x < -LOOP / 2 ? x + LOOP : x; };
 
   
 
-  const STONES = small ? 7 : 12;   // the most garden stones the sand is raked around
+  const STONES = small ? 7 : 14;   // the most garden stones the sand is raked around
   /* Sand. Grooves follow the distance to the nearest object, then circle the visitor. */
   const U = { bg: { value: new T.Vector3 }, ex: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, tr: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, name: { value: null as T.Texture | null }, nr: { value: new T.Vector4 }, rake: { value: null as T.Texture | null }, rk: { value: 0 }, nm: { value: 1 }, rr: { value: new T.Vector4 }, flat0: { value: 9 }, ctr: { value: new T.Vector2 }, far: { value: 16 }, st: { value: Array.from({ length: STONES }, () => new T.Vector4(999, 999, 0, 0)) }, low: { value: new T.Vector3 }, hills: { value: new T.Vector3 }, lit: { value: new T.Vector3(1, 1, 1) } };
   const sand = new T.Mesh(new T.PlaneGeometry(420, 420).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: U, vertexShader: `varying vec2 w;void main(){w=(modelMatrix*vec4(position,1.)).xz;gl_Position=projectionMatrix*viewMatrix*vec4(w.x,0.,w.y,1.);}`, fragmentShader: `
@@ -89,7 +91,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
       return h*2.1;}
     vec2 F;float X,M;   // what height() last found; M is how much of it the visitor raked
     float height(vec2 p,float fade){vec2 f=field(p);float t=txt(p);F=f;X=t;M=0.;float ring=1.-smoothstep(-.02,.02,f.y);
-      float h=mix(line(length(p)+.1*smoothstep(2.,5.,length(p))*sin(5.*atan(p.x,-p.y))),line(f.x),ring)*fade*smoothstep(.0,.09,f.x)+.9*exp(-pow(f.y/.05,2.))*fade;
+      float h=mix(line(length(p)+.1*smoothstep(2.,5.,length(p))*sin(5.*atan(p.x,-p.y))),line(f.x),ring)*fade*smoothstep(.0,.09,f.x)*smoothstep(.0,.08,abs(f.y))+.95*exp(-pow(f.y/.045,2.))*fade;   // the seam between two patterns is one clean ridge
       h*=1.-smoothstep(flat0-.12,flat0+.12,p.y)*nm;if(nm>.01)h+=braid(p)*nm*fade;h=mix(h,-3.2,t);
       vec2 u=(p-rr.xy)/rr.zw+.5;if(rk>0.&&all(lessThan(abs(u-.5),vec2(.5)))){vec4 k=texture2D(rake,vec2(u.x,1.-u.y));M=smoothstep(0.,1.,min(2.*soft(u)-k.a,k.a))*rk*(1.-t);h=mix(h,(k.r/max(k.a,.01)-.5)*2.7*fade,M);}
       return h;}
@@ -104,7 +106,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
       float f=1.-smoothstep(far*.5,far,length((w-ctr)*vec2(.8,1.)));f=mix(1.,f,nm);
       // farther off the sand takes on the color of the hills, then disappears in their mist; lanterns warm it at night
       float D=length(w-cameraPosition.xz);vec3 lamp=vec3(0.);for(int i=0;i<${STONES};i++){float q=length(w-st[i].xy);lamp+=st[i].w*exp(-q*1.25);}
-      vec3 g3=mix(bg,c,f)*mix(lit,vec3(1.),nm);g3=mix(g3,g3*mix(vec3(1.),hills/max(max(hills.r,max(hills.g,hills.b)),.01),.75)*.82,smoothstep(11.,30.,D)*(1.-nm));g3*=1.+(.13*(grain(w*vec2(.12,.5))-.5)+.1*(grain(w*vec2(.5,1.9)+9.)-.5))*smoothstep(14.,30.,D)*(1.-nm);g3+=min(lamp,1.)*vec3(1.,.62,.26)*(.3+c*.5)*(1.-nm)*.62;
+      vec3 g3=mix(bg,c,f)*mix(lit,vec3(1.),nm);g3=mix(g3,g3*mix(vec3(1.),hills/max(max(hills.r,max(hills.g,hills.b)),.01),.42)*.86,smoothstep(11.,30.,D)*(1.-nm));g3*=1.+(.13*(grain(w*vec2(.12,.5))-.5)+.1*(grain(w*vec2(.5,1.9)+9.)-.5))*smoothstep(14.,30.,D)*(1.-nm);g3+=min(lamp,1.)*vec3(1.,.62,.26)*(.3+c*.5)*(1.-nm)*.62;
       gl_FragColor=vec4(mix(g3,low,(1.-exp(-pow(max(D-16.,0.)/58.,1.35)))*(1.-nm)),1.);}` }));
   sand.frustumCulled = false; scene.add(sand);
   const shade = new T.Mesh(new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new T.ShadowMaterial({ color: "#2a1408", opacity: .5 })); shade.position.y = .004; shade.receiveShadow = true; scene.add(shade);
@@ -152,15 +154,16 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
   const tl = new T.TextureLoader, tex = (n, srgb, rep = 1) => { const t = tl.load(`${root}textures/${n}.webp`, () => wake()); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   const pbr = (n, rep, o = {}) => new T.MeshPhysicalMaterial({ map: tex(n + "-Diffuse", true, rep), normalMap: tex(n + "-nor_gl", false, rep), roughnessMap: tex(n + "-arm", false, rep), roughness: 1, ...o });
   const plaster = new T.MeshStandardMaterial({ roughness: .92, envMapIntensity: .8 });
-  const ivory = new T.Color("#f4ecdc"), land = await garden(small, R); scene.add(land.group); scene.fog = new T.Fog("#ffffff", 14, 62);
+  const ivory = new T.Color("#f4ecdc"), land = garden(small, R, root, n => glb(n), async o => { await prepare(o); await nearby; }, () => wake(2500)); scene.add(land.group); scene.fog = new T.Fog("#ffffff", 14, 62);
   const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {}, glb = async n => (await (files[n] ??= gl.loadAsync(`${root}models/${n}.glb`).catch(() => gl.loadAsync(`${root}models/${n}.glb`)))).scene.clone();
   const place = async (g, n, s, x = 0, y = 0, z = 0, ry = 0, tint = "") => { const o = await glb(n); o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry; o.traverse((m: any) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } } }); g.add(o); return o; };
   const image = async n => { const t = await tl.loadAsync(`${root}textures/${n}.webp`); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 
+  const marks = signs(color => pbr("wood", 1, { color }));
   const make: Record<string, (g: any, e: any) => Promise<void>> = {
     async "photograph-to-world"(g) {
-      const art = await image("sip-world"), W = 180, H = 120, c = Object.assign(document.createElement("canvas"), { width: W + 1, height: H + 1 }), x = c.getContext("2d")!; x.drawImage(art.image, 0, 0, W + 1, H + 1);
+      const art = await image("sip-world"), W = 180, H = 120, c = Object.assign(document.createElement("canvas"), { width: W + 1, height: H + 1 }), x = c.getContext("2d", { willReadFrequently: true })!; x.drawImage(art.image, 0, 0, W + 1, H + 1);
       const d = x.getImageData(0, 0, W + 1, H + 1).data, geo = new T.PlaneGeometry(1.5, .85, W, H), q = geo.attributes.position; geo.rotateX(-Math.PI / 2);
       let l = Float32Array.from({ length: q.count }, (_, i) => (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255);
       for (let n = 0; n < 5; n++) for (const [step, size, at] of [[1, W, i => i % (W + 1)], [W + 1, H, i => i / (W + 1) | 0]] as [number, number, (i: number) => number][]) l = l.map((v, i) => (l[at(i) ? i - step : i] + 2 * v + l[at(i) < size ? i + step : i]) / 4);   // smoothed by hand: Safari ignores a canvas blur
@@ -205,6 +208,15 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     const hit = new T.Mesh(new T.BoxGeometry(e.w, e.h + e.top, e.d || e.w), new T.MeshBasicMaterial); hit.position.y = (e.h + e.top) / 2; hit.visible = false; hit.userData.id = id; base.add(hit); hits.push(hit);
     Object.assign(e, { i, id, root: base, spin, label: null, yaw: 0, yawTo: 0, off: 99, x: 0, z: -R, run: 0, asked: false, up: 0, ready: false, ring: .62 });
   });
+  // A sign stands before each area and its fence runs behind it.
+  const fixed: (Fixed & { hedge?: boolean; make(): T.Object3D | null })[] = [];
+  all.forEach((e, i) => {
+    const next = all[(i + 1) % all.length]; if (e.gap === GAP) return; const group: Exhibit[] = []; for (let k = 1; k <= all.length; k++) { const n = all[(i + k) % all.length]; if (n.area !== next.area) break; group.push(n); }
+    fixed.push({ s: e.s + e.wide / 2 + BREAK / 2, far: R + .25, r: .34, make: () => marks.sign(next.area) }); if (next.area === "senior") return;
+    const last = group[group.length - 1], from = next.s - next.wide / 2 - .3, long = last.s + last.wide / 2 + .3 - from, far = R + 2.15, n = Math.max(1, Math.round(long * far / R / 1.35)), w = 2 * far * Math.tan(long / n / R / 2);
+    for (let k = 0; k < n; k++) fixed.push({ s: from + long * (k + .5) / n, far, r: 0, hedge: next.area === "art", make: () => next.area === "art" ? land.hedge(w, k) : marks.fence(next.area, w, k) });
+    if (group.length > 5) { const m = group[group.length / 2 - 1 | 0]; m.taken = true; fixed.push({ s: m.s + m.wide / 2 + GAP / 2, far: R + .95, r: .3, make: () => marks.sign(next.area, true) }); }   // a reminder halfway through a long area
+  });
   const light = new HDRLoader().loadAsync(`${root}textures/studio.hdr`).then(h => { h.mapping = T.EquirectangularReflectionMapping; const pm = new T.PMREMGenerator(r); scene.environment = pm.fromEquirectangular(h).texture; pm.dispose(); h.dispose(); wake(); }).catch(e => console.warn("Studio light did not load", e));
   // Compile in the background, twice: for the screen, and for the hidden picture that see-through materials look into. Without the extension (Firefox) it would only hold the page up.
   const spare = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType });
@@ -212,6 +224,9 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
   const scrap = (g: T.Object3D) => g.traverse((o: any) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if ((t as any)?.isTexture) (t as T.Texture).dispose(); m.dispose(); } });
   const fill = async (id: string) => {
     const e = EX[id], g = new T.Group, run = e.run; e.asked = true; if (e.foot.geometry === blank) e.foot.geometry = plinth(e.w, e.d, e.h, e.style);   // carved when it is first needed
+    if (!e.marked) {   // its plate, or its ropes and plaque
+      e.marked = true; const m = e.area === "senior" ? marks.court(about[id].name, e.wide, Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w) : marks.plate(e.area, e.w, e.d, e.h); light.then(() => prepare(m)).then(() => { if (e.area === "senior") { e.court = m; scene.add(m); } else e.root.add(m); wake(); });
+    }
     await make[id](g, e).then(() => light).then(() => prepare(g)).catch((err: unknown) => console.warn(`Object ${id} did not load`, err));
     for (const f in files) delete files[f];   // the parsed files are only shared within one object
     if (run !== e.run) return scrap(g);   // it left the ring while it was loading
@@ -229,7 +244,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
 
   /* Camera and layout */
   const cur = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 }, to = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 };
-  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false, turning = false, stocked = false, inked = 0;
+  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false, turning = false, stocked = false, inked = 0, going = false;
   function layout() {
     const nr = narrow(); if (nr === was) return; was = nr;
     U.flat0.value = nr ? writeName(["Quentin", "Drucker"], 0, -5.6, 5.6) + .1 : writeName(["Quentin Drucker"], 0, -4.9, 9.6) + .1;
@@ -246,8 +261,8 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
   const away = () => {
     const wide = TAN / 2 * W / H; if (narrow()) return Math.max(9, (front.wide + .9) / wide / 2);
     const show = (s: number) => (R * Math.sin(s / R) / wide - .986 * (1.3 - R + R * Math.cos(s / R))) / .994;   // the distance at which the picture ends s along the ring
-    const [a, b] = [1, -1].map(d => { const n = (k: number) => all[(front.i + d * k + all.length) % all.length].wide, one = front.wide / 2 + GAP + n(1); return [one + .15, one + GAP + n(2) * .4]; });
-    return clamp(Math.max(show(a[0]), show(b[0]), (show(a[1]) + show(b[1])) / 2), 8.3, 15);
+    const [a, b] = [1, -1].map(d => { const n = (k: number) => all[(front.i + d * k + all.length) % all.length].wide, one = front.wide / 2 + (d > 0 ? front.gap : all[(front.i - 1 + all.length) % all.length].gap) + n(1); return [one + .15, one + GAP + n(2) * .4]; });
+    return clamp(Math.max(show(a[0]), show(b[0]), (show(a[1]) + show(b[1])) / 2), 8.3, 13.5);
   };
   function aim() {
     const e = EX[view], nr = narrow();
@@ -258,12 +273,18 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     else { const k = away(); to.t.set(0, .72, 1.3 - R); to.p.set(mx * .9, .72 + k * .165 - my * .35, 1.3 - R + k * .98); }
     stock(); wake();
   }
-  function size() { W = innerWidth; H = innerHeight; r.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75)); r.setSize(W, H); cam.aspect = W / H; layout(); aim(); }
+  // A device that cannot keep up draws fewer pixels, in up to three steps, and stays there.
+  let sharp = Math.min(devicePixelRatio, small ? 1.5 : 1.75), slow = 0, drawn = 0;
+  function pace(ms: number) {
+    if (ms > 250 || document.hidden || all.some(e => e.asked && !e.ready)) return; slow += ms; if (++drawn < 40) return;
+    if (slow / drawn > 27 && sharp > .75) { sharp = Math.max(.75, sharp * .78); r.setPixelRatio(sharp); wake(); } slow = drawn = 0;
+  }
+  function size() { W = innerWidth; H = innerHeight; r.setPixelRatio(sharp); r.setSize(W, H); cam.aspect = W / H; layout(); aim(); }
   function wake(ms = 1600) { until = Math.max(until, performance.now() + ms); if (warm && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
   const v = new T.Vector3, spareTr = new T.Vector4;
   function frame(n) {
     if (gone) return;
-    const dt = Math.min(.05, (n - last) / 1e3); last = n; const k = calm ? 1 : 1 - Math.exp(-dt * 3), q9 = calm ? 1 : 1 - Math.exp(-dt * 9); let busy = false;
+    const dt = Math.min(.05, (n - last) / 1e3); if (going) pace(n - last); going = true; last = n; const k = calm ? 1 : 1 - Math.exp(-dt * 3), q9 = calm ? 1 : 1 - Math.exp(-dt * 9); let busy = false;
     const went = cur.p.distanceTo(to.p); cur.p.lerp(to.p, k); cur.t.lerp(to.t, k); for (const q of ["ox", "oy"]) cur[q] += (to[q] - cur[q]) * k;
     cam.position.copy(cur.p); cam.lookAt(cur.t); cam.setViewOffset(W, H, cur.ox, cur.oy, W, H); cam.updateMatrixWorld();
     const n0 = U.nm.value; U.nm.value += ((view === "opening" ? 1 : 0) - n0) * k; if (Math.abs(U.nm.value - n0) > 1e-3) busy = true;
@@ -279,8 +300,9 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     for (; slot < SLOTS; slot++) { U.ex.value[slot].set(999, 999, 1, 1); U.tr.value[slot].set(0, 1, 0, 1); }
     const day = land.hour(pos - EX.swerve.s, [cr, cg, cb], view === "gallery" || view === "opening" ? 0 : 1, cam.position);
     U.low.value.set(...day.low); U.hills.value.set(...day.hills); U.lit.value.set(...day.sand); key.color.setRGB(...day.sun, T.SRGBColorSpace); key.intensity = day.power + (3.6 - day.power) * U.nm.value; scene.environmentIntensity = .8 - .3 * day.dark * (1 - U.nm.value); (scene.fog as T.Fog).color.setRGB(...day.low, T.SRGBColorSpace);
-    if (pos !== p0 || !stocked) { stocked = true; const gaps: { n: number; s: number }[] = []; for (const e of all) { const s = pos + off(e.s + e.wide / 2 + GAP / 2, pos); if (Math.abs(s - pos) < 9) gaps.push({ n: Math.round((s - e.s) / LOOP) * all.length + e.i, s }); } land.stock(pos, small ? 8 : 12, gaps); }
-    const near = land.place(pos, lean / 1.3, STONES); U.st.value.forEach((v, i) => { const q = near[i]; if (q) v.set(q.x, q.z, q.r, q.glow); else v.set(999, 999, 0, 0); });
+    const rising = land.rising() < 1; if (rising) r.shadowMap.needsUpdate = busy = true;
+    if (pos !== p0 || !stocked || rising) { stocked = !rising; const gaps: { n: number; s: number }[] = []; for (const e of all) { if (e.gap !== GAP || e.taken) continue; const s = pos + off(e.s + e.wide / 2 + GAP / 2, pos); if (Math.abs(s - pos) < 12) gaps.push({ n: Math.round((s - e.s) / LOOP) * all.length + e.i, s }); } land.stock(pos, small ? 8 : 13, gaps, fixed, LOOP); }
+    const near = land.place(pos, lean / 1.3, U.nm.value, STONES); U.st.value.forEach((v, i) => { const q = near[i]; if (q) v.set(q.x, q.z, q.r, q.glow); else v.set(999, 999, 0, 0); });
     if (Math.abs(day.dark - inked) > .02) { inked = day.dark; document.documentElement.style.setProperty("--sky", day.dark > .42 ? "#fbf3e2" : "var(--ink)"); }
     if (fresh) drawRake();
     if (raked) { const a = (n - raked) / 1e3; U.rk.value = clamp((8 - a) / 2, 0, 1); if (a > 8 || calm && a > 6) { raked = 0; U.rk.value = 0; rx.clearRect(0, 0, RW, RH); lift(); rakeT.needsUpdate = true; } else busy = true; }
@@ -290,6 +312,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
       e.root.position.y = -(1 - e.up) * (e.h + e.top + .4);
       const yw = e.yaw; e.yaw += (e.yawTo - e.yaw) * q9; const tr = U.tr.value[e.slot] ?? spareTr, a = e.root.rotation.y = e.turn + e.yaw - e.off / R; tr.x = Math.sin(a); tr.y = Math.cos(a); tr.w = e.d ? 0 : 1;
       const rr = e.ring; e.ring += ((hot === e.id || view === e.id ? 1.3 : .62) - e.ring) * (calm ? 1 : 1 - Math.exp(-dt * 5)); tr.z = e.ring * e.up;
+      if (e.court) { e.court.visible = e.up > .01; e.court.position.set(e.x, -(1 - e.up) * .8, e.z); e.court.rotation.y = -e.off / R; }
       if (y0 !== e.up || Math.abs(yw - e.yaw) > 1e-4) { r.shadowMap.needsUpdate = true; busy = true; } if (Math.abs(rr - e.ring) > 1e-3) busy = true;
       if (view === "gallery" && e.label) {
         const q = 1 - ((e.d ? Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w : e.w) / 2 + .15) / Math.hypot(e.x, e.z); v.set(e.x * q, 0, e.z * q).project(cam); const lx = (v.x + 1) / 2 * W, hw = e.label.offsetWidth / 2, own = e === front;
@@ -301,7 +324,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     const j = EX.jelly.spin?.userData.jelly; if (j) { wob *= Math.exp(-dt * 2.2); const q = calm ? 0 : Math.sin(n / 55) * wob * .13; j.scale.set(1 - q * .55, 1 + q, 1 - q * .55); if (wob > .01) { busy = true; r.shadowMap.needsUpdate = true; } }
     r.render(scene, cam);
     const settled = !busy && cur.p.distanceToSquared(to.p) < 1e-5 && cur.t.distanceToSquared(to.t) < 1e-5 && Math.abs(to.ox - cur.ox) + Math.abs(to.oy - cur.oy) < .5;   // a slow device must still finish the move
-    if ((n < until || !settled) && !document.hidden) requestAnimationFrame(frame); else running = false;
+    if ((n < until || !settled) && !document.hidden) requestAnimationFrame(frame); else running = going = false;
   }
   addEventListener("resize", size); document.addEventListener("visibilitychange", () => document.hidden || wake());
 
@@ -337,6 +360,12 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
   let gone = false; el.addEventListener("webglcontextlost", () => { gone = true; lost(); });
   front = EX[view] ?? front; pos = goal = front.s; lean = view === "gallery" ? 1.3 : 0; size(); stage.append(el);
   const mine = fill(front.id);   // the object someone came for loads first
+  // Then the signs and fences, nearest first and one at a time. The garden rises once those in view are ready.
+  let seen = () => {}; const nearby = new Promise<void>(done => seen = done);
+  mine.then(async () => {
+    const queue = [...fixed].sort((a, b) => Math.abs(off(a.s, pos)) - Math.abs(off(b.s, pos))), inView = queue.filter(f => Math.abs(off(f.s, pos)) < 9).length; if (!inView) seen();
+    for (const [i, f] of queue.entries()) { if (f.hedge) await land.planted; const o = f.make(); if (o) { await prepare(o); f.body = o; stocked = false; wake(300); } if (i + 1 >= inView) seen(); await new Promise(r => setTimeout(r, 15)); }
+  }).catch(e => { console.warn("A sign did not load", e); seen(); });
   (EX[view] ? mine : Promise.resolve()).then(() => { ownFirst = false; stock(); });
   cur.p.copy(to.p); cur.t.copy(to.t); cur.ox = to.ox; cur.oy = to.oy; U.nm.value = view === "opening" ? 1 : 0;
   function wire(on: boolean) { wired = on; for (const e of all) e.spin.traverse((m: any) => { if (m.isMesh) m.material.wireframe = on && e.id === view; }); wake(); }
@@ -353,6 +382,6 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     el.style.touchAction = view === "opening" || view === "gallery" ? "none" : "pan-y"; down = null;   // on a page a vertical swipe scrolls it
     if (EX[view]) turnTo(EX[view]); else { fronted(front.id); aim(); } if (view === "jelly") wob = .8; wake(3200);
   }
-  if (ahead) { await light; await Promise.all([prepare(scene), prepare(land.sample)]).catch(() => 0); } warm = true; wake(3200);   // the sand, ready before it is first drawn
+  if (ahead) { await light; await prepare(scene).catch(() => 0); } warm = true; wake(3200); setTimeout(land.begin, 60);   // the sand, ready before it is first drawn
   return { go, wire, turn, repaint: () => paint(css(pal[0]), css(pal[1])) };
 }
