@@ -16,7 +16,7 @@ main{position:relative;z-index:1;pointer-events:none}main a,main button,.lead,.s
 /* Top bar: where you can go. Name on the left, places in the middle, sound on the right. */
 header{position:fixed;z-index:5;inset:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:12px var(--pad) 20px;pointer-events:none}header>*,header nav>*{pointer-events:auto}
 :is(.page,.project) header,.gallery:not(.live) header{background:linear-gradient(var(--bg) 78%,transparent)}   /* text scrolls under it */
-#home{justify-self:start;min-height:44px;display:flex;align-items:center;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.02em}#home:hover{text-decoration:underline}
+#home{justify-self:start;min-height:44px;display:flex;align-items:center;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.02em}#home:hover{text-decoration:underline}.live.gallery #home{color:var(--sky,var(--ink));transition:color .4s}
 #sound{justify-self:end}body:not(.live) :is(#sound,#wire){display:none}
 
 .opening #home{visibility:hidden}
@@ -36,6 +36,7 @@ header nav{display:flex;gap:8px}
 .switch i::after{content:"";position:absolute;inset:3px auto 3px 3px;width:17px;border-radius:2px;background:color-mix(in srgb,var(--bg) 45%,#fff);box-shadow:0 1px 2px #0006;transition:transform .16s}
 .switch[aria-checked=true] i{background:var(--ink)}.switch[aria-checked=true] i::after{transform:translateX(19px)}
 
+.moving:is(.block,.go){position:fixed;z-index:6;inset:auto;margin:0;min-width:0;max-width:none;min-height:0;overflow:hidden;pointer-events:none;transition:none}   /* a button on its way to its place on the next page */
 .ways{display:flex;flex-wrap:wrap;gap:12px 14px}
 .plain{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .links{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:26px 0}
@@ -53,9 +54,19 @@ header nav{display:flex;gap:8px}
 .gallery:not(.live) main{padding:96px var(--pad) 40px}.gallery-title{font-size:clamp(46px,7vw,96px);line-height:1;letter-spacing:-.04em;margin:0 0 20px}
 .gallery:not(.live) #labels a{display:inline-block;background:var(--bg);padding:10px 14px;font-weight:700;font-size:21px}
 .live #labels a{position:fixed;left:0;top:0;width:max-content;max-width:clamp(116px,14vw,230px);text-wrap:balance;touch-action:none;text-align:center;text-decoration:none;line-height:1.2;padding:8px 10px;font-weight:700;will-change:transform;text-shadow:0 0 6px var(--bg),0 0 6px var(--bg),0 0 14px var(--bg)}
-.live #labels a{font-size:16px;transition:opacity .25s}.live #labels small{display:none}.live #labels .front{font-size:27px;letter-spacing:-.02em;max-width:max(32vw,min(92vw,330px))}.live #labels .front small{display:block;font-size:16px;letter-spacing:0;margin-top:3px}.live #labels .away{opacity:0;pointer-events:none}.live #labels .aside{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-#labels em{display:none}.live.sounding #labels .front em{display:block;margin-top:5px;font:600 15px/1.2 "Familjen Grotesk",system-ui,sans-serif;letter-spacing:0;animation:heard 1s 6s forwards}@keyframes heard{to{opacity:0;visibility:hidden}}.live.sounding #labels .front em::before{content:"";display:inline-block;width:15px;height:12px;margin-right:6px;background:currentColor;clip-path:polygon(0 30%,28% 30%,60% 0,60% 100%,28% 70%,0 70%)}   /* says what is heard while the sound is on */
+.aside{position:absolute;clip-path:inset(50%)}.live #labels a{font-size:16px;transition:opacity .25s}.live #labels small{display:none}.live #labels .front{font-size:27px;letter-spacing:-.02em;max-width:max(32vw,min(92vw,330px))}.live #labels .front small{display:block;font-size:16px;letter-spacing:0;margin-top:3px}.live #labels .away{opacity:0;pointer-events:none}.live #labels .aside{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#labels em{display:none}.live.sounding #labels .front em{display:block;margin-top:5px;font:600 15px/1.2 "Familjen Grotesk",system-ui,sans-serif;letter-spacing:0;animation:heard 1s 6s forwards}@keyframes heard{from{max-height:22px}55%{opacity:0;max-height:22px;margin-top:5px}to{opacity:0;visibility:hidden;max-height:0;margin-top:0}}.live.sounding #labels .front em::before{content:"";display:inline-block;width:15px;height:12px;margin-right:6px;background:currentColor;clip-path:polygon(0 30%,28% 30%,60% 0,60% 100%,28% 70%,0 70%)}   /* says what is heard while the sound is on */
 .live #labels a:hover,.live #labels a.hot{text-decoration:underline}
+/* The project in front has its name on a smooth stone plate, edged in the project's color. Its outline is drawn as curves (gallery.astro), a little different for each project, so it stays sharp at any size. */
+.live #labels .front{z-index:2;margin-top:4px;padding:19px 32px 25px;color:#1c140c;text-shadow:none;animation:plate .28s ease-out}
+.plate{display:none}.live #labels .front .plate{display:block;position:absolute;inset:0;z-index:-1;width:100%;height:100%;overflow:visible;--face:color-mix(in srgb,var(--own) 8%,#faf0da);--edge:color-mix(in srgb,var(--own) 74%,#3c1e05);filter:drop-shadow(0 4px 0 color-mix(in srgb,var(--own) 50%,#3c1e05)) drop-shadow(0 8px 8px #3c1e0566)}
+.plate path{fill:none;stroke:var(--edge);stroke-width:2.6;vector-effect:non-scaling-stroke}.plate path:first-child{fill:var(--face);stroke:#fffaf0;stroke-width:1.2;filter:url(#grain)}.plate path:last-child{stroke-width:.9;opacity:.75}
+.live #labels .front:hover .plate{--face:color-mix(in srgb,var(--own) 4%,#fffaf0)}@keyframes plate{from{opacity:0;scale:.94}}
+/* Mist drifts along the top and sides of the opening page. The scene fades it with the camera. */
+#mist{position:absolute;inset:0;overflow:hidden;pointer-events:none}#mist::before,#mist::after{content:"";position:absolute;inset:-3% -4%;background:var(--mist) 0 0/100% 100%;animation:drift 38s ease-in-out infinite alternate}#mist::after{scale:-1 1;opacity:.6;animation-duration:53s;animation-delay:-20s}
+@keyframes drift{from{translate:-2.2% -.6%}to{translate:2.2% .8%}}@media(prefers-reduced-motion:reduce){#mist::before,#mist::after{animation:none}}
+/* Links that leave the site open in a new tab, and say so. */
+a[target=_blank]::after{content:"\2197";content:"\2197" / " (opens in a new tab)";font-weight:600;margin-left:.25em;text-decoration:none;display:inline-block}:is(.block,.go)[target=_blank]::after{margin-left:-2px}@media print{a[target=_blank]::after{content:none}}
 
 #turn{display:none}.live #turn{position:fixed;z-index:4;inset:auto 0 0;margin:auto;width:max-content;display:grid;grid-template-columns:auto auto auto;gap:8px 12px;align-items:center;justify-items:center;padding-bottom:18px}#turn .go{min-height:44px}
 #hint{grid-column:1/-1;margin:0;font-weight:600;font-size:15px;text-shadow:0 0 8px var(--bg),0 0 8px var(--bg)}
@@ -124,7 +135,7 @@ video{display:block;width:100%;height:auto;background:#000}
 
 @media(max-width:760px){
   header{display:block;padding:8px 10px 18px}#home{display:none}header nav{gap:6px}header nav .block{flex:1 1 auto;padding:0 3px;font-size:14.5px}
-  #sound{position:absolute;right:10px;top:66px;padding:0 12px}#sound span{position:absolute;clip-path:inset(50%)}
+  #sound{position:absolute;right:10px;top:66px;padding:0 12px}:is(#sound,.moving.switch) span{position:absolute;clip-path:inset(50%)}
   #hello{padding-bottom:22px}#hello p{font-size:16px;line-height:1.4}
   :is(#ways,#turn) .long{display:none}#ways{grid-template-columns:auto 1fr 1fr;gap:8px;padding:20px 10px 12px}#ways small{font-size:16px;font-weight:700}#ways a:is([data-way]){width:auto;justify-content:center;padding:0 10px;gap:7px}
   .gallery #ways{padding-bottom:12px}.live #turn{inset:auto 10px 0 auto;margin:0;gap:8px;padding-bottom:12px}#turn .block{padding:0 14px}#turn .go{padding:0 15px}

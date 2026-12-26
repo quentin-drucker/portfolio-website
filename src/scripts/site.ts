@@ -12,8 +12,9 @@ const home = () => stage().dataset.root!, to = (path: string) => navigate(home()
 /** The button under the ring opens whatever stands in front, and its sound begins. */
 function fronted(id: string) {
   sound.face(id);
+  const held = document.activeElement as HTMLElement | null; if (held?.matches("#labels a") && held.dataset.object !== id) held.blur();   // a label that is no longer in front does not stay selected
   const a = document.getElementById("open"), name = document.querySelector(`#labels [data-object="${id}"]`)?.firstChild?.textContent; if (!a || !name) return;
-  a.setAttribute("href", JSON.parse(stage().dataset.pages!)[id]); a.setAttribute("aria-label", `Open project: ${name}`);
+  const page = JSON.parse(stage().dataset.pages!)[id]; a.setAttribute("href", page); a.toggleAttribute("target", false); if (/^https?:/.test(page)) a.setAttribute("target", "_blank"); a.setAttribute("aria-label", `Open project: ${name}`);
 }
 
 let scene: Awaited<ReturnType<typeof createScene>> | null = null, mode = "", from: string | null = null, first = true, begun = false, arrived = 0, rolled = 0, lastTurn = 0;
@@ -31,7 +32,7 @@ async function start() {
   const quiet = (navigator as any).connection?.saveData;
   try {
     if (quiet || new URLSearchParams(location.search).has("no3d")) throw Error("3D switched off");
-    const made = await (await import("./scene")).createScene(stage(), { root: home(), order: Object.keys(JSON.parse(stage().dataset.pages!)), calm, first: where(), paint, open: id => navigate(JSON.parse(stage().dataset.pages!)[id]), enter: () => to("gallery/"), lost: flat, raked: sound.rake, moving: sound.move, settled: sound.settle, fronted });
+    const made = await (await import("./scene")).createScene(stage(), { root: home(), order: Object.keys(JSON.parse(stage().dataset.pages!)), about: JSON.parse(stage().dataset.areas!), calm, first: where(), paint, open: id => { const page = JSON.parse(stage().dataset.pages!)[id]; if (/^https?:/.test(page)) window.open(page, "_blank", "noopener"); else navigate(page); }, enter: () => to("gallery/"), lost: flat, raked: sound.rake, moving: sound.move, settled: sound.settle, fronted });
     scene = made; mode = "live"; document.body.classList.add(mode); arrive();
   } catch (e) {
     console.warn("Showing the version without 3D:", (e as Error).message);
@@ -43,20 +44,53 @@ function arrive() {
   const here = where(), wire = document.getElementById("wire");
   scene?.go(here); arrived = performance.now();
   document.querySelectorAll<HTMLElement>("[data-turn]").forEach(b => b.onclick = () => scene?.turn(+b.dataset.turn!));
-  const quiet = document.getElementById("sound"), say = (on: boolean) => { quiet!.setAttribute("aria-checked", String(on)); document.body.classList.toggle("sounding", on); };
+  const quiet = document.getElementById("sound"), say = (on: boolean) => { quiet!.setAttribute("aria-checked", String(on)); document.body.classList.toggle("sounding", sound.isHeard()); };
   sound.arrive(!!quiet, here.view === "gallery" || here.view === "project", here.view === "project");   // sounds play only where the switch for them is in reach
   if (quiet) { say(sound.isOn()); quiet.onclick = () => say(sound.toggle()); }
   if (wire) wire.onclick = () => { const on = wire.getAttribute("aria-checked") !== "true"; wire.setAttribute("aria-checked", String(on)); scene?.wire(on); };
 }
 
 document.addEventListener("astro:before-preparation", e => sound.heading(Object.entries<string>(JSON.parse(stage().dataset.pages!)).find(([, path]) => path === (e as any).to.pathname)?.[0]));
-document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); });   // keep the current color; the scene eases to the new one
+/** The buttons that pages share, by what they do. */
+const BAR = { back: "[data-way=back]", previous: "[data-way=previous],[data-turn='-1']", next: "[data-way=next],[data-turn='1']", open: "#open,#enter", sound: "#sound", wire: "#wire", below: "#below" };
+let bar: Partial<Record<keyof typeof BAR, { box: DOMRect; look: HTMLElement }>> = {};
+const each = (f: (name: keyof typeof BAR, e: HTMLElement) => void) => (Object.keys(BAR) as (keyof typeof BAR)[]).forEach(name => { const e = document.querySelector<HTMLElement>(`:is(${BAR[name]}):not(.moving)`); if (e?.offsetWidth) f(name, e); });
+/** Move the shared buttons from where they were on the last page, growing or shrinking on the way; new ones grow in. A stand-in moves, the real button waits underneath, already usable. */
+function glide() {
+  if (calm) return;
+  const time = { duration: 420, easing: "cubic-bezier(.3,.7,.2,1)" }, px = (b: DOMRect) => ({ left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" });
+  const standIn = (e: HTMLElement, into: Element) => { const c = e.cloneNode(true) as HTMLElement; c.removeAttribute("id"); c.classList.add("moving"); c.inert = true; c.ariaHidden = "true"; into.append(c); return c; };
+  const had = bar; bar = {};
+  each((name, e) => {
+    const old = had[name]?.box, now = e.getBoundingClientRect(); delete had[name];
+    if (!old) { e.animate([{ opacity: 0, scale: .7, offset: 0 }, { opacity: 0, scale: .7, offset: .3 }], time); return; }
+    if (Math.abs(old.left - now.left) + Math.abs(old.top - now.top) + Math.abs(old.width - now.width) + Math.abs(old.height - now.height) < 2) return;
+    const c = standIn(e, e.parentElement!); e.animate([{ opacity: 0 }, { opacity: 0 }], time); c.animate([px(old), px(now)], time).finished.finally(() => c.remove());
+  });
+  if (had.open && document.querySelector(BAR.previous)) { const c = standIn(had.open.look, document.body); Object.assign(c.style, px(had.open.box)); c.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .7 }], { ...time, duration: 220, fill: "forwards" }).finished.finally(() => c.remove()); }
+}
+/** In the top bar the button of the page just left rises, and the new one sinks. */
+function press() {
+  const all = [...document.querySelectorAll<HTMLElement>("header nav .block")], now = all.findIndex(b => b.ariaCurrent); if (calm || now === place) return;
+  const as = (b?: HTMLElement) => { const { transform, boxShadow, backgroundColor } = getComputedStyle(b ?? all[0]); return { transform, boxShadow, backgroundColor }; }, up = as(all.find((_, i) => i !== now)), down = now < 0 ? null : as(all[now]);
+  if (down) { all[now].animate([up, down], 260); all[place]?.animate([down, up], 260); }
+}
+let place = -1;
+// A page from a newer version of the site brings its own scripts. Load it whole, or two galleries would run at once.
+document.addEventListener("astro:before-swap", e => {
+  const { newDocument, to } = e as any; if (import.meta.env.DEV || [...newDocument.scripts].some((s: HTMLScriptElement) => new URL(s.getAttribute("src") ?? "", location.href).href === import.meta.url)) return;
+  (e as any).swap = () => {}; location.replace(to);
+});
+document.addEventListener("astro:before-swap", () => { place = [...document.querySelectorAll("header nav .block")].findIndex(b => b.ariaCurrent); bar = {}; each((name, e) => bar[name] = { box: (e.parentElement!.querySelector(`.moving:is(${BAR[name]})`) ?? e).getBoundingClientRect(), look: e }); });
+document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); glide(); press(); });   // keep the current color; the scene eases to the new one
 document.addEventListener("astro:page-load", () => {
   const here = where();
   if (first) { first = false; from = here.object; begin(); return; }
   begin();
   arrive();
-  if (!location.hash && !scrollY) (document.querySelector<HTMLElement>("#labels .front") ?? document.querySelector<HTMLElement>(here.view === "gallery" && from ? `#labels [data-object="${from}"]` : here.view === "opening" ? "#enter" : here.view === "gallery" ? "#labels a" : "h1"))?.focus({ preventScroll: true });   // the project in front keeps its place
+  const front = document.querySelector<HTMLElement>("#labels .front");
+  if (!location.hash && !scrollY) (front ?? document.querySelector<HTMLElement>(here.view === "gallery" && from ? `#labels [data-object="${from}"]` : here.view === "opening" ? "#enter" : here.view === "gallery" ? "#labels a" : "h1"))?.focus({ preventScroll: true });
+  front?.blur();   // Tab goes on from the project in front, but nothing looks selected
   if (here.object) from = here.object;
 });
 /** The bar that says a page goes on: shown at the top of any page with more below, and gone after the first scroll. */
@@ -73,7 +107,7 @@ addEventListener("keydown", e => {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.fullscreenElement || document.querySelector("dialog[open]")) return;
   const { view } = where(), on = e.target as Element, step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (e.key === "Escape") { if (view !== "opening" && !on.matches("select")) to(view === "gallery" ? "" : "gallery/"); return; }
-  if (!step || on.closest("input,select,textarea,video,[role=region]")) return;   // these use the arrows themselves
+  if (!step || on.closest("input,select,textarea,media-controller,[role=region]")) return;   // these use the arrows themselves
   if (view === "project") document.querySelector<HTMLElement>(`#ways [data-way=${step < 0 ? "previous" : "next"}]`)?.click();
   if (view === "gallery" && scene) { e.preventDefault(); scene.turn(step)?.focus({ preventScroll: true }); }
   else if (view === "gallery") {

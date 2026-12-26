@@ -1,6 +1,36 @@
 ---
 import { at } from "../lib";
-interface Props { src: string; poster: string; label: string }
-const { src, poster, label } = Astro.props;
+/** `level`: where the volume starts, 0 to 1, so that every film with sound is about equally loud and none is harsh. Leave it out for a film without sound.
+ *  `small`: a lighter copy for phones and slow connections. `sections`: [start in seconds, title] of each part, marked on the time bar. */
+interface Props { src: string; poster: string; label: string; level?: number; small?: string; sections?: [number, string][] }
+const { src, poster, label, level, small, sections } = Astro.props, sound = level !== undefined, url = (s: string) => /^https:/.test(s) ? s : at(s);
+const own = { keysused: "Enter Space" };   // these keys press the button, rather than play the film
+const time = (s: number) => new Date(s * 1e3).toISOString().slice(11, 23), vtt = sections && "WEBVTT\n\n" + sections.map(([s, title], i) => `${time(s)} --> ${time(sections[i + 1]?.[0] ?? 3599)}\n${title}\n`).join("\n");
 ---
-<figure class="wide"><video controls muted playsinline preload="none" width="1280" height="720" poster={at(poster)} aria-label={label}><source src={/^https:/.test(src) ? src : at(src)} type="video/mp4"></video><figcaption><slot /></figcaption></figure>
+<figure class="wide"><media-controller class="film" autohide="1.5" novolumepref nomutedpref keyboardforwardseekoffset="5" keyboardbackwardseekoffset="5" hotkeys={sound ? "noc" : "noc nom noarrowup noarrowdown"}>
+  <video slot="media" controls muted playsinline preload="none" width="1280" height="720" poster={at(poster)} aria-label={label} data-level={level} data-small={small && url(small)}><source src={url(src)} type="video/mp4">{vtt && <track default kind="chapters" label="Sections" src={`data:text/vtt;charset=utf-8,${encodeURIComponent(vtt)}`}>}</video>
+  <media-loading-indicator slot="centered-chrome" noautohide></media-loading-indicator>
+  {sound && <button class="hear" slot="top-chrome" type="button" {...{ ...own, noautohide: true }}>Turn on sound</button>}
+  <div class="bar"><media-time-range></media-time-range><div>
+    <media-play-button></media-play-button><media-seek-backward-button class="more" seekoffset="5"></media-seek-backward-button><media-seek-forward-button class="more" seekoffset="5"></media-seek-forward-button>
+    {sound && <><media-mute-button></media-mute-button><media-volume-range class="more"></media-volume-range></>}
+    <media-time-display showduration></media-time-display><i></i>
+    {small && <button class="quality" type="button" {...own}>Auto</button>}<media-playback-rate-button class="more" rates="0.5 1 1.5 2"></media-playback-rate-button><media-pip-button class="more"></media-pip-button><media-fullscreen-button></media-fullscreen-button>
+  </div></div>
+</media-controller><figcaption><slot /></figcaption></figure>
+<script>
+  import "../scripts/film";
+</script>
+<style>
+  .film{display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;color:#fff;--media-font-family:"Familjen Grotesk",sans-serif;--media-font-size:15px;--media-font-weight:600;--media-control-background:transparent;--media-control-hover-background:#fff3;--media-primary-color:#fff;--media-secondary-color:transparent;--media-range-bar-color:var(--film,#e5a93f);--media-range-track-height:4px;--media-range-track-border-radius:2px;--media-range-track-background:#fff5;--media-range-thumb-background:#fff;--media-preview-background:#1c140c;--media-tooltip-background-color:#1c140c;--media-tooltip-arrow-color:#1c140c}
+  .film video{height:100%;object-fit:contain}
+  .film:not(:defined) :is(.bar,.hear){display:none}
+  .bar{padding:44px 10px 6px;background:linear-gradient(transparent,#000b);width:100%;box-sizing:border-box}.bar>div{display:flex;align-items:center}.bar i{flex:1}
+  .bar media-time-range{width:100%;height:26px;padding:0 10px}
+  .film:not([breakpointmd]) .more{display:none}
+  .film button{border:0;cursor:pointer;color:#fff;font:600 15px "Familjen Grotesk",sans-serif}
+  .quality{padding:12px 10px;background:none}.quality:hover{background:#fff3}
+  .film :is(button,media-play-button):focus-visible{outline:3px solid #fff;outline-offset:-3px}
+  .hear{align-self:flex-end;margin:12px;padding:9px 14px;background:#1c140ce6;border-radius:3px;pointer-events:auto}.film:not(.unheard) .hear{display:none}
+  @media print{.bar,.hear{display:none}}
+</style>

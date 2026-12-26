@@ -1,13 +1,15 @@
 // The sound of the place: sand under the rake, the ring sliding through sand, a breath as it comes to rest, buttons pressed into sand, and wind in slow gusts.
 // Everything is made here from soft noise, so there is nothing to download. No single grains: they sound scratchy. Each layer follows the speed of what is seen, instead of playing a clip.
-// Off until the visitor turns it on. The choice is remembered.
+// On unless the visitor has turned it off, which is remembered. Browsers hold all sound back until the first click, tap or key.
 import { voices } from "./voices";
 
 interface Layer { gain: GainNode; tone: BiquadFilterNode; pan: StereoPannerNode }
-let ctx: AudioContext | null = null, on = false, here = false, stopping = 0, resting = 0, lifting = 0, hush = 0;
+let ctx: AudioContext | null = null, on = "AudioContext" in window, here = false, stopping = 0, resting = 0, lifting = 0, hush = 0;
 let layers: Record<"rake" | "drag" | "air" | "wind", Layer>, noise: AudioBuffer;
-try { on = localStorage.getItem("sound") === "on"; } catch { /* storage is blocked: start silent */ }
+try { on &&= localStorage.getItem("sound") !== "off"; } catch { /* storage is blocked: nothing to remember */ }
 export const isOn = () => on;
+/** Whether sound can really be heard now, not just switched on. */
+export const isHeard = () => on && ctx?.state === "running";
 
 /** A stereo loop without a seam: the end is faded into what comes before the start. */
 function loop(c: AudioContext, seconds: number, fill: (out: Float32Array, side: number) => void) {
@@ -40,13 +42,13 @@ for (const e of ["blur", "focus"]) addEventListener(e, () => setTimeout(yieldFlo
 
 /** The audio engine, or null while the browser still waits for a click or key before it allows sound. */
 function ready() {
-  if (!on || !here || document.hidden || busy()) return null;
-  if (!ctx) { build(); breathe(); ctx!.onstatechange = () => speakSoon(); }
+  if (!on || !here || document.hidden || busy() || !("AudioContext" in window)) return null;
+  if (!ctx) { build(); breathe(); ctx!.onstatechange = () => { if (isHeard()) document.body.classList.add("sounding"); speakSoon(); }; }
   if (ctx!.state === "running") return ctx;
   ctx!.resume(); return null;
 }
 const ease = (p: AudioParam, to: number, over: number) => p.setTargetAtTime(to, ctx!.currentTime, over);
-for (const e of ["pointerdown", "keydown"]) addEventListener(e, ready);   // someone who left the sound on hears the wind again from the first touch
+for (const e of ["pointerdown", "pointerup", "touchend", "keydown"]) addEventListener(e, ready);   // the first of these lets the sound begin; a finger counts only once it lifts
 document.addEventListener("visibilitychange", () => { if (document.hidden) ctx?.suspend(); else ready(); });
 
 /** Wind in slow gusts: each one swells for a few seconds, then dies away almost to nothing before the next. */
