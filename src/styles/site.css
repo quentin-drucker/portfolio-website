@@ -4,7 +4,8 @@ html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:17px/1.55 "Familjen Grotesk",system-ui,sans-serif}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px}
 a{color:inherit;text-underline-offset:4px;text-decoration-thickness:2px}
-:focus-visible{outline:3px solid var(--ink);outline-offset:3px}h1:focus{outline:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}h1:focus{outline:0}a:focus-visible{border-radius:3px}#home:focus-visible{outline-color:currentColor}
+body:has(.links :focus-visible) #below{opacity:0}   /* never covers what the keyboard is on */
 [hidden]{display:none!important}
 h1,h2,h3{font-weight:600;text-wrap:balance}p{text-wrap:pretty}
 .skip{position:fixed;left:16px;top:-60px;z-index:9;background:var(--ink);color:#fff;padding:10px 14px}.skip:focus{top:12px}
@@ -61,12 +62,14 @@ header nav{display:flex;gap:8px}
 .live #labels .front{z-index:2;margin-top:4px;padding:19px 32px 25px;color:#1c140c;text-shadow:none;animation:plate .28s ease-out}
 .plate{display:none}.live #labels .front .plate{display:block;position:absolute;inset:0;z-index:-1;width:100%;height:100%;overflow:visible;--face:color-mix(in srgb,var(--own) 8%,#faf0da);--edge:color-mix(in srgb,var(--own) 74%,#3c1e05);filter:drop-shadow(0 4px 0 color-mix(in srgb,var(--own) 50%,#3c1e05)) drop-shadow(0 8px 8px #3c1e0566)}
 .plate path{fill:none;stroke:var(--edge);stroke-width:2.6;vector-effect:non-scaling-stroke}.plate path:first-child{fill:var(--face);stroke:#fffaf0;stroke-width:1.2;filter:url(#grain)}.plate path:last-child{stroke-width:.9;opacity:.75}
+/* The keyboard outline, cut like the plate. The square one stays, unseen, for high-contrast modes, which show it. */
+.live #labels .front:focus-visible{outline-color:transparent}.live #labels .front .ring{filter:none;translate:0 2px}.live #labels .front:not(:focus-visible) .ring{display:none}.plate.ring path{fill:none;filter:none;stroke:var(--ink);stroke-width:3;opacity:1}
 .live #labels .front:hover .plate{--face:color-mix(in srgb,var(--own) 4%,#fffaf0)}@keyframes plate{from{opacity:0;scale:.94}}
 /* Mist drifts along the top and sides of the opening page. The scene fades it with the camera. */
 #mist{position:absolute;inset:0;overflow:hidden;pointer-events:none}#mist::before,#mist::after{content:"";position:absolute;inset:-3% -4%;background:var(--mist) 0 0/100% 100%;animation:drift 38s ease-in-out infinite alternate}#mist::after{scale:-1 1;opacity:.6;animation-duration:53s;animation-delay:-20s}
 @keyframes drift{from{translate:-2.2% -.6%}to{translate:2.2% .8%}}@media(prefers-reduced-motion:reduce){#mist::before,#mist::after{animation:none}}
 /* Links that leave the site open in a new tab, and say so. */
-a[target=_blank]::after{content:"\2197";content:"\2197" / " (opens in a new tab)";font-weight:600;margin-left:.25em;text-decoration:none;display:inline-block}:is(.block,.go)[target=_blank]::after{margin-left:-2px}@media print{a[target=_blank]::after{content:none}}
+a[target=_blank]::after{content:"\2197";content:"\2197" / " (opens in a new tab)";font-weight:600;margin-left:.25em;text-decoration:none;display:inline-block;line-height:1}:is(.block,.go)[target=_blank]::after{margin-left:-2px}@media print{a[target=_blank]::after{content:none}}
 
 #turn{display:none}.live #turn{position:fixed;z-index:4;inset:auto 0 0;margin:auto;width:max-content;display:grid;grid-template-columns:auto auto auto;gap:8px 12px;align-items:center;justify-items:center;padding-bottom:18px}#turn .go{min-height:44px}
 #hint{grid-column:1/-1;margin:0;font-weight:600;font-size:15px;text-shadow:0 0 8px var(--bg),0 0 8px var(--bg)}
