@@ -107,13 +107,14 @@ const SKY = `varying vec3 dir;uniform vec3 top,low,hills;uniform float dark,turn
   float raked(vec2 p,float r){float l=length(p)-r,w=.5+.5*cos(l*6.28318/.0165);return smoothstep(.004,.014,l)*exp(-l*17.)*smoothstep(-.03,.05,p.y)*w*w;}
   void main(){vec3 d=normalize(dir);float a=atan(d.x,-d.z)/6.28318,e=d.y/length(d.xz),aa=max(fwidth(e),.0004);
     vec3 c=mix(low,top,pow(clamp((e-.01)/.17,0.,1.),.75));
+    // Sun and moon each cross the sky once a day, right to left like everything else here, at a steady pace: up from behind the mountains, over, and down again. The moon stays low enough to be seen below the menu.
+    float su=fract(clock-.82)/.66,mu=(clock-.5)/.36,mq=2.*mu-1.;vec2 sun=vec2(.07-.14*su,1.44*su*(1.-su)-.09),pm=vec2((a-.085+.17*mu)*6.28318,e-.07+.16*mq*mq*mq*mq);
     // stars, the brighter ones larger, thinning out toward the horizon
-    float A=fract(a+turn*.012+2.);vec2 g=vec2(A*760.,e*121.),cell=floor(g);float s=h2(vec2(mod(cell.x,760.),cell.y)),m=h2(cell+7.);vec2 o=fract(g)-.5-(vec2(m,h2(cell+3.))-.5)*.7;float star=step(.86,s)*smoothstep(.09+.17*m*m*m,.0,length(o))*(.3+.7*m);c+=vec3(1.,.95,.84)*star*smoothstep(.45,1.,dark)*smoothstep(.02,.08,e)*smoothstep(.055,.075,length(vec2((a+.047)*6.28318,e-.088)));
-    // the sun goes down behind the mountains; later the moon stands over them
-    float day=1.-smoothstep(.72,1.,dark),R=.05;vec2 sun=clock>.75?vec2(-.045,mix(-.09,.27,smoothstep(.8,1.,clock))):vec2(.044,mix(.24,-.075,smoothstep(.02,.47,clock)));
+    float A=fract(a+turn*.012+2.);vec2 g=vec2(A*760.,e*121.),cell=floor(g);float s=h2(vec2(mod(cell.x,760.),cell.y)),m=h2(cell+7.);vec2 o=fract(g)-.5-(vec2(m,h2(cell+3.))-.5)*.7;float star=step(.86,s)*smoothstep(.09+.17*m*m*m,.0,length(o))*(.3+.7*m);c+=vec3(1.,.95,.84)*star*smoothstep(.45,1.,dark)*smoothstep(.02,.08,e)*smoothstep(.055,.075,length(pm));
+    float day=1.-smoothstep(.72,1.,dark),R=.05;
     vec2 ps=vec2((a-sun.x)*6.28318,e-sun.y);float warm=smoothstep(.2,-.02,sun.y);vec3 gold=mix(vec3(1.,.96,.84),vec3(1.,.87,.66),warm);
     c+=gold*vec3(1.,.8,.55)*exp(-length(ps*vec2(1.,1.5))*6.5)*.2*day;c=mix(c,gold,raked(ps,R)*.34*day);c=mix(c,gold,disc(ps,R,aa)*day*.96);
-    vec2 pm=vec2((a+.047)*6.28318,e-mix(-.08,.088,smoothstep(.5,.66,clock))+.17*smoothstep(.77,.9,clock));float up=smoothstep(.4,.75,dark),mare=smoothstep(.42,.68,n2(pm*46.+20.,999.)*.62+n2(pm*98.+50.,999.)*.38);
+    float up=smoothstep(.4,.75,dark),mare=smoothstep(.42,.68,n2(pm*46.+20.,999.)*.62+n2(pm*98.+50.,999.)*.38);
     vec3 pearl=vec3(.97,.94,.85)*(1.-.13*mare)*(1.-.12*smoothstep(R*.55,R,length(pm)));c+=vec3(.42,.5,.62)*exp(-length(pm)*11.)*.34*up;c=mix(c,vec3(.8,.86,.92),raked(pm,R)*.2*up);c=mix(c,pearl,disc(pm,R,aa)*up*.97);
     // two or three veils of cloud
     float cl=n2(vec2((a+turn*.016+1.)*9.,e*34.),9.)*.7+n2(vec2((a+turn*.016+1.)*27.,e*70.),27.)*.3;c=mix(c,mix(low,vec3(1.),.22*(1.-dark)),smoothstep(.5,.95,cl)*.42*smoothstep(.02,.07,e)*(1.-.5*dark));

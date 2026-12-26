@@ -22,7 +22,7 @@ const time = (s: number) => new Date(s * 1e3).toISOString().slice(11, 23), vtt =
   import "../scripts/film";
 </script>
 <style>
-  .film{display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;color:#fff;--media-font-family:"Familjen Grotesk",sans-serif;--media-font-size:15px;--media-font-weight:600;--media-control-background:transparent;--media-control-hover-background:#fff3;--media-primary-color:#fff;--media-secondary-color:transparent;--media-range-bar-color:var(--film,#e5a93f);--media-range-track-height:4px;--media-range-track-border-radius:2px;--media-range-track-background:#fff5;--media-range-thumb-background:#fff;--media-preview-background:#1c140c;--media-tooltip-background-color:#1c140c;--media-tooltip-arrow-color:#1c140c}
+  .film{display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;color:#fff;--media-font-family:"Familjen Grotesk",sans-serif;--media-font-size:15px;--media-font-weight:600;--media-focus-box-shadow:inset 0 0 0 3px #fff;--media-control-background:transparent;--media-control-hover-background:#fff3;--media-primary-color:#fff;--media-secondary-color:transparent;--media-range-bar-color:var(--film,#e5a93f);--media-range-track-height:4px;--media-range-track-border-radius:2px;--media-range-track-background:#fff5;--media-range-thumb-background:#fff;--media-preview-background:#1c140c;--media-tooltip-background-color:#1c140c;--media-tooltip-arrow-color:#1c140c}
   .film video{height:100%;object-fit:contain}
   .film:not(:defined) :is(.bar,.hear){display:none}
   .bar{padding:44px 10px 6px;background:linear-gradient(transparent,#000b);width:100%;box-sizing:border-box}.bar>div{display:flex;align-items:center}.bar i{flex:1}
@@ -30,7 +30,7 @@ const time = (s: number) => new Date(s * 1e3).toISOString().slice(11, 23), vtt =
   .film:not([breakpointmd]) .more{display:none}
   .film button{border:0;cursor:pointer;color:#fff;font:600 15px "Familjen Grotesk",sans-serif}
   .quality{padding:12px 10px;background:none}.quality:hover{background:#fff3}
-  .film :is(button,media-play-button):focus-visible{outline:3px solid #fff;outline-offset:-3px}
+  .film :focus-visible{outline:3px solid transparent;outline-offset:-3px;border-radius:3px}.film button:focus-visible{outline-color:#fff}   /* the player draws the ring of its own controls */
   .hear{align-self:flex-end;margin:12px;padding:9px 14px;background:#1c140ce6;border-radius:3px;pointer-events:auto}.film:not(.unheard) .hear{display:none}
   @media print{.bar,.hear{display:none}}
 </style>
