@@ -74,10 +74,18 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     float line(float x){float s=sin(x*K);return s*.75+s*s*.45;}
     float txt(vec2 p){vec2 u=(p-nr.xy)/nr.zw+.5;return any(greaterThan(abs(u-.5),vec2(.5)))?0.:texture2D(name,vec2(u.x,1.-u.y)).r*nm;}
     float soft(vec2 u){vec2 e=vec2(${(5 / RAKE.w / RAKE.px).toFixed(6)},0.),f=vec2(0.,${(5 / RAKE.h / RAKE.px).toFixed(6)});u.y=1.-u.y;return (texture2D(rake,u+e).a+texture2D(rake,u-e).a+texture2D(rake,u+f).a+texture2D(rake,u-f).a)*.25;}
+    // Where the raked sand ends on the opening page it is closed by a carved border: two cords braided around pearls between rails, and a rosette under the name.
+    float cord(float d,float r){float k=1.-d*d/(r*r);return max(k,0.);}
+    float braid(vec2 p){float y=p.y-flat0-.56;if(abs(y)>.56)return 0.;float r=length(vec2(p.x,y));
+      float a=p.x*3.14159/.44,b=.17*sin(a),n=sqrt(1.+pow(1.214*cos(a),2.)),u=abs(y-b)/n,l=abs(y+b)/n;if(cos(a)<0.){float t=u;u=l;l=t;}   // u is the cord on top here, l the one passing under
+      float h=max(cord(u,.066),cord(l,.066)*smoothstep(.066,.1,u));h=max(h,cord(length(vec2((fract(a/3.14159)-.5)*.44,y)),.052));
+      h=max(h,max(cord(abs(abs(y)-.33),.04),.6*cord(abs(abs(y)-.425),.022)));
+      if(r<.56){float th=atan(p.x,y),petal=cord(r-.27,.15)*sqrt(abs(cos(th*6.)));h=mix(max(max(petal,cord(r,.095)),cord(r-.47,.045)),h,smoothstep(.52,.54,r));}
+      return h*2.1;}
     vec2 F;float X,M;   // what height() last found; M is how much of it the visitor raked
     float height(vec2 p,float fade){vec2 f=field(p);float t=txt(p);F=f;X=t;M=0.;float ring=1.-smoothstep(-.02,.02,f.y);
       float h=mix(line(length(p)+.1*smoothstep(2.,5.,length(p))*sin(5.*atan(p.x,-p.y))),line(f.x),ring)*fade*smoothstep(.0,.09,f.x)+.9*exp(-pow(f.y/.05,2.))*fade;
-      h*=1.-smoothstep(flat0-.12,flat0+.12,p.y)*nm;h=mix(h,-3.2,t);
+      h*=1.-smoothstep(flat0-.12,flat0+.12,p.y)*nm;if(nm>.01)h+=braid(p)*nm*fade;h=mix(h,-3.2,t);
       vec2 u=(p-rr.xy)/rr.zw+.5;if(rk>0.&&all(lessThan(abs(u-.5),vec2(.5)))){vec4 k=texture2D(rake,vec2(u.x,1.-u.y));M=smoothstep(0.,1.,min(2.*soft(u)-k.a,k.a))*rk*(1.-t);h=mix(h,(k.r/max(k.a,.01)-.5)*2.7*fade,M);}
       return h;}
     void main(){float px=max(length(dFdx(w)),length(dFdy(w))),fade=1.-smoothstep(.045,.11,px),e=max(.008,px*.6);
