@@ -43,7 +43,7 @@ function arrive() {
   const here = where(), wire = document.getElementById("wire");
   scene?.go(here); arrived = performance.now();
   document.querySelectorAll<HTMLElement>("[data-turn]").forEach(b => b.onclick = () => scene?.turn(+b.dataset.turn!));
-  const quiet = document.getElementById("sound"), say = (on: boolean) => { quiet!.setAttribute("aria-checked", String(on)); document.body.classList.toggle("sounding", on); };
+  const quiet = document.getElementById("sound"), say = (on: boolean) => { quiet!.setAttribute("aria-checked", String(on)); document.body.classList.toggle("sounding", sound.isHeard()); };
   sound.arrive(!!quiet, here.view === "gallery" || here.view === "project", here.view === "project");   // sounds play only where the switch for them is in reach
   if (quiet) { say(sound.isOn()); quiet.onclick = () => say(sound.toggle()); }
   if (wire) wire.onclick = () => { const on = wire.getAttribute("aria-checked") !== "true"; wire.setAttribute("aria-checked", String(on)); scene?.wire(on); };

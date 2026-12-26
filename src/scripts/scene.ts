@@ -67,9 +67,9 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
 
   const STONES = small ? 7 : 14;   // the most garden stones the sand is raked around
   /* Sand. Grooves follow the distance to the nearest object, then circle the visitor. */
-  const U = { bg: { value: new T.Vector3 }, ex: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, tr: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, name: { value: null as T.Texture | null }, nr: { value: new T.Vector4 }, rake: { value: null as T.Texture | null }, rk: { value: 0 }, nm: { value: 1 }, rr: { value: new T.Vector4 }, flat0: { value: 9 }, ctr: { value: new T.Vector2 }, far: { value: 16 }, st: { value: Array.from({ length: STONES }, () => new T.Vector4(999, 999, 0, 0)) }, low: { value: new T.Vector3 }, hills: { value: new T.Vector3 }, lit: { value: new T.Vector3(1, 1, 1) } };
+  const U = { bg: { value: new T.Vector3 }, ex: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, tr: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, rs: { value: new T.Vector2(1, 0) }, name: { value: null as T.Texture | null }, nr: { value: new T.Vector4 }, rake: { value: null as T.Texture | null }, rk: { value: 0 }, nm: { value: 1 }, rr: { value: new T.Vector4 }, flat0: { value: 9 }, ctr: { value: new T.Vector2 }, far: { value: 16 }, st: { value: Array.from({ length: STONES }, () => new T.Vector4(999, 999, 0, 0)) }, low: { value: new T.Vector3 }, hills: { value: new T.Vector3 }, lit: { value: new T.Vector3(1, 1, 1) } };
   const sand = new T.Mesh(new T.PlaneGeometry(420, 420).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: U, vertexShader: `varying vec2 w;void main(){w=(modelMatrix*vec4(position,1.)).xz;gl_Position=projectionMatrix*viewMatrix*vec4(w.x,0.,w.y,1.);}`, fragmentShader: `
-    varying vec2 w;uniform vec3 bg;uniform vec4 ex[${SLOTS}];uniform vec4 tr[${SLOTS}];uniform sampler2D name,rake;uniform vec4 nr,rr;uniform float rk,flat0,far,nm;uniform vec2 ctr;uniform vec4 st[${STONES}];uniform vec3 low,hills,lit;
+    varying vec2 w;uniform vec3 bg;uniform vec4 ex[${SLOTS}];uniform vec4 tr[${SLOTS}];uniform sampler2D name,rake;uniform vec4 nr,rr;uniform vec2 rs;uniform float rk,flat0,far,nm;uniform vec2 ctr;uniform vec4 st[${STONES}];uniform vec3 low,hills,lit;
     float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*p.y);}
     float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
     float O,Q;   // how far the nearest object is, and the nearest garden stone
@@ -93,7 +93,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     float height(vec2 p,float fade){vec2 f=field(p);float t=txt(p);F=f;X=t;M=0.;float ring=1.-smoothstep(-.02,.02,f.y);
       float h=mix(line(length(p)+.1*smoothstep(2.,5.,length(p))*sin(5.*atan(p.x,-p.y))),line(f.x),ring)*fade*smoothstep(.0,.09,f.x)*smoothstep(.0,.08,abs(f.y))+.95*exp(-pow(f.y/.045,2.))*fade;   // the seam between two patterns is one clean ridge
       h*=1.-smoothstep(flat0-.12,flat0+.12,p.y)*nm;if(nm>.01)h+=braid(p)*nm*fade;h=mix(h,-3.2,t);
-      vec2 u=(p-rr.xy)/rr.zw+.5;if(rk>0.&&all(lessThan(abs(u-.5),vec2(.5)))){vec4 k=texture2D(rake,vec2(u.x,1.-u.y));M=smoothstep(0.,1.,min(2.*soft(u)-k.a,k.a))*rk*(1.-t);h=mix(h,(k.r/max(k.a,.01)-.5)*2.7*fade,M);}
+      vec2 u=(vec2(p.x*rs.x-p.y*rs.y,p.y*rs.x+p.x*rs.y)-rr.xy)/rr.zw+.5;if(rk>0.&&all(lessThan(abs(u-.5),vec2(.5)))){vec4 k=texture2D(rake,vec2(u.x,1.-u.y));M=smoothstep(0.,1.,min(2.*soft(u)-k.a,k.a))*rk*(1.-t);h=mix(h,(k.r/max(k.a,.01)-.5)*2.7*fade,M);}
       return h;}
     void main(){float px=max(length(dFdx(w)),length(dFdy(w))),fade=1.-smoothstep(.045,.11,px),e=max(.008,px*.6);
       vec2 g=vec2(height(w+vec2(e,0.),fade),height(w+vec2(0.,e),fade));float h=height(w,fade);g=(g-h)/e;
@@ -102,11 +102,13 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
       float gr=(grain(w*95.)-.5)*.1*(1.-smoothstep(.006,.02,px))+(grain(w*31.)-.5)*.035*(1.-smoothstep(.02,.05,px))+(grain(w*.9)-.5)*.05;
       float d=F.x,t=X,ao=min(smoothstep(-.05,.42,O),mix(.62,1.,smoothstep(-.42,.1,Q)));vec3 deep=bg/max(bg.r,max(bg.g,bg.b));deep*=deep;
       
-      vec3 c=bg*(1.+s+gr);c=mix(c,c*c*.62,clamp(-s*1.1,0.,1.));c*=mix(vec3(1.),deep*.36+.04,t*.9);c*=mix(deep*.52,vec3(1.),ao);
+      // nearest the visitor the sand pales to parchment, keeping a little of its color
+      float D=length(w-cameraPosition.xz);vec3 base=mix(bg,mix(vec3(.965,.92,.8),bg/max(bg.r,max(bg.g,bg.b)),.22),(1.-smoothstep(.5,.98,D/length(cameraPosition.xz-vec2(0.,-${R}.))))*.95*(1.-nm));
+      vec3 c=base*(1.+s+gr);c=mix(c,c*c*.62,clamp(-s*1.1,0.,1.));c*=mix(vec3(1.),deep*.36+.04,t*.9);c*=mix(deep*.52,vec3(1.),ao);
       float f=1.-smoothstep(far*.5,far,length((w-ctr)*vec2(.8,1.)));f=mix(1.,f,nm);
       // farther off the sand takes on the color of the hills, then disappears in their mist; lanterns warm it at night
-      float D=length(w-cameraPosition.xz);vec3 lamp=vec3(0.);for(int i=0;i<${STONES};i++){float q=length(w-st[i].xy);lamp+=st[i].w*exp(-q*1.25);}
-      vec3 g3=mix(bg,c,f)*mix(lit,vec3(1.),nm);g3=mix(g3,g3*mix(vec3(1.),hills/max(max(hills.r,max(hills.g,hills.b)),.01),.42)*.86,smoothstep(11.,30.,D)*(1.-nm));g3*=1.+(.13*(grain(w*vec2(.12,.5))-.5)+.1*(grain(w*vec2(.5,1.9)+9.)-.5))*smoothstep(14.,30.,D)*(1.-nm);g3+=min(lamp,1.)*vec3(1.,.62,.26)*(.3+c*.5)*(1.-nm)*.62;
+      vec3 lamp=vec3(0.);for(int i=0;i<${STONES};i++){float q=length(w-st[i].xy);lamp+=st[i].w*exp(-q*1.25);}
+      vec3 g3=mix(base,c,f)*mix(lit,vec3(1.),nm);g3=mix(g3,g3*mix(vec3(1.),hills/max(max(hills.r,max(hills.g,hills.b)),.01),.42)*.86,smoothstep(11.,30.,D)*(1.-nm));g3*=1.+(.13*(grain(w*vec2(.12,.5))-.5)+.1*(grain(w*vec2(.5,1.9)+9.)-.5))*smoothstep(14.,30.,D)*(1.-nm);g3+=min(lamp,1.)*vec3(1.,.62,.26)*(.3+c*.5)*(1.-nm)*.62;
       gl_FragColor=vec4(mix(g3,low,(1.-exp(-pow(max(D-16.,0.)/58.,1.35)))*(1.-nm)),1.);}` }));
   sand.frustumCulled = false; scene.add(sand);
   const shade = new T.Mesh(new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new T.ShadowMaterial({ color: "#2a1408", opacity: .5 })); shade.position.y = .004; shade.receiveShadow = true; scene.add(shade);
@@ -129,8 +131,10 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   // Strokes ease in and out of the sand over FADE. The part still fading out is redrawn each frame; the rest is kept in `done`.
   interface Pull { q: number[]; m: number[]; far: number }
   const FADE = 64, done = Object.assign(document.createElement("canvas"), { width: RW, height: RH }).getContext("2d")!;
-  let raked = 0, tip: Vec2 | null = null, head: { x: number; y: number; dx: number; dy: number } | null = null, pulls: Pull[] = [], length = 0, fresh = false;
+  let raked = 0, tip: Vec2 | null = null, head: { x: number; y: number; dx: number; dy: number } | null = null, pulls: Pull[] = [], length = 0, fresh = false, laid = 0;   // laid: where the ring stood when the raking was drawn. It turns with the ring from there
   function rake(p) {
+    if (Math.abs(goal - pos) > .03) { if (head) lift(); return false; }   // the rake is lifted while the ring turns
+    if (!head && laid !== pos) relay();
     const x = (p.x / RAKE.w + .5) * RW, y = ((p.z - RAKE.z) / RAKE.h + .5) * RH, from = tip ?? [x, y], n = Math.ceil(Math.hypot(x - from[0], y - from[1]) / 7); tip = [x, y]; head ??= { x, y, dx: 0, dy: 0 };
     for (let i = 1; i <= n; i++) {
       const vx = from[0] + (x - from[0]) * i / n - head.x, vy = from[1] + (y - from[1]) * i / n - head.y, l = Math.hypot(vx, vy); if (l <= REACH) continue;
@@ -139,6 +143,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
       head = { x: hx, y: hy, dx, dy }; raked = performance.now(); fresh = true;
     }
     if (fresh) { U.rk.value = 1; wake(8500); }
+    return true;
   }
   function pull(c: CanvasRenderingContext2D, { q: [ax, ay, ox, oy, hx, hy, dx, dy], m, far }: Pull, end = 1) {
     const a = Math.min(1, far / FADE, end), b = a < 1 ? 0 : 1.5, bx = ax - ox * b, by = ay - oy * b;   // solid parts overlap a little, so no seam shows
@@ -149,6 +154,12 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     rx.clearRect(0, 0, RW, RH); rx.drawImage(done.canvas, 0, 0); for (const p of pulls) pull(rx, p, (length - p.far) / FADE); rakeT.needsUpdate = true;
   }
   function lift() { if (fresh) drawRake(); done.clearRect(0, 0, RW, RH); done.drawImage(rakeC, 0, 0); pulls = []; length = 0; tip = head = null; }   // keep what is there and start a new stroke
+
+  /** Draw what is left of the raking again where it lies now, so a new stroke can join it. */
+  function relay() {
+    const t = (pos - laid) / R, y = (.5 - RAKE.z / RAKE.h) * RH; laid = pos; if (!raked) return;
+    done.clearRect(0, 0, RW, RH); done.save(); done.translate(RW / 2, y); done.rotate(-t); done.translate(-RW / 2, -y); done.drawImage(rakeC, 0, 0); done.restore(); drawRake();
+  }
 
   /* Materials and models */
   const tl = new T.TextureLoader, tex = (n, srgb, rep = 1) => { const t = tl.load(`${root}textures/${n}.webp`, () => wake()); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -294,6 +305,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     if (pos !== p0 || Math.abs(lean - q0) > 1e-3) { r.shadowMap.needsUpdate = true; busy = true; stock(); }
     if (dt && !calm) { moving((pos - p0) / dt, (went - cur.p.distanceTo(to.p)) / dt); if (Math.abs(goal - pos) > .5) turning = true; else if (turning && !grab && Math.abs(goal - pos) < .45) { turning = false; if (view === "gallery") landed(); } }
     const far = reach() + 1.5; let slot = 0;
+    U.rs.value.set(Math.cos((pos - laid) / R), Math.sin((pos - laid) / R));
     for (const e of all) { e.off = off(e.s, pos); const a = e.off / R, q = R - lean * Math.exp(-e.off * e.off / 3); e.x = Math.sin(a) * q; e.z = -Math.cos(a) * q; e.root.position.x = e.x; e.root.position.z = e.z; e.root.visible = e.up > 0 || e.ready; }
     for (const e of [...all].sort((a, b) => a.off - b.off)) if (e.up > .01 && slot < SLOTS) { e.slot = slot; U.ex.value[slot++].set(e.x, e.z, (e.w / 2 + .07) * e.up, ((e.d || e.w) / 2 + .07) * e.up); }   // the sand gives way as an object rises
       else e.slot = -1;
@@ -342,7 +354,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
       const dx = e.clientX - down[0], dy = e.clientY - down[1]; moved += Math.abs(dx) + Math.abs(dy); down = [e.clientX, e.clientY];
       if (EX[view]) { EX[view].yawTo += dx * .01; wake(); }
       else if (grab) { const by = -dx * TAN * away() / H; goal += by; flick = flick * .6 + by * .4; stock(); wake(); }
-      else if (e.pointerType === "mouse") { cast(e); const p = ray.ray.intersectPlane(ground, v); if (p) { rake(p); scratched(Math.hypot(dx, dy), e.clientX / W * 2 - 1); } }
+      else if (e.pointerType === "mouse") { cast(e); const p = ray.ray.intersectPlane(ground, v); if (p && rake(p)) { scratched(Math.hypot(dx, dy), e.clientX / W * 2 - 1); } }
       return;
     }
     if (e.pointerType !== "mouse") return;
