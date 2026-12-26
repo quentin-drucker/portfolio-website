@@ -75,6 +75,8 @@ None open.
 
 `python -X utf8 scripts/export-claus.py <path to the game>` rebuilds `src/data/claus.json` from the recorded bot matches. It stops if they differ from the game's own balance record. The film and pictures in `public/media/claus` were captured from the game while the same bots played.
 
+`node scripts/export-streets.mjs <street-names project>` rebuilds `src/data/streets.json`, the piece of the Seattle map on the gallery object. It stops if the totals the project page quotes have changed.
+
 `src/components/jelly/physics.js` and `shapes.js` are unchanged copies from the poke-the-jelly repository, so the figure runs the toy's real simulation. Copy them again if the toy changes. The film is the toy's own trailer.
 
 `python -X utf8 scripts/import-photographs.py <folder with the edited photographs>` makes the site's copies in `src/assets/photographs`. To add one, name it in that script, run it, then place it in a row in `src/content/projects/photographs.mdx`.

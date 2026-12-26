@@ -51,6 +51,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     "marble-run-music-box": { w: 1.4, d: 0, h: .66, turn: 0, near: 4.2, top: 1.4, toy: 1.22 },
     "fake-sale-detector": { w: 1.55, d: 1.05, h: .66, turn: -.2, near: 4, top: 1.2, toy: 1.22 },
     "what-a-dollar-was": { w: 1.6, d: 0, h: .66, turn: 0, near: 4, top: .6, toy: 1.22 },
+    "street-names": { w: 1.6, d: 1.4, h: .66, turn: -.22, near: 4, top: .95, toy: 1.22 },
     "museum-of-one-color": { w: 1.6, d: 1.3, h: .66, turn: -.38, near: 4.1, top: 1.1, toy: 1.22 },
     "wobbly-creatures": { w: 1.6, d: 1.3, h: .66, turn: -.2, near: 4, top: 1, toy: 1.22 },
     "pandemic": { w: 1.5, d: 0, h: .66, turn: 0, near: 4.1, top: 1.2, toy: 1.22 },

@@ -2,6 +2,7 @@
 // A group kept in `userData.alive` turns slowly while the visitor points at the object.
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import seattle from "../data/streets.json";
 
 type Add = (g: T.Object3D, geo: T.BufferGeometry, mat: T.Material, x?: number, y?: number, z?: number) => T.Mesh;
 interface Tools { add: Add; wood: () => T.Material; small: boolean }
@@ -179,6 +180,36 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     o = at(240); const egg = new T.SphereGeometry(.036, 18, 14).scale(1, 1, 1.25); for (let i = 0; i < 12; i++) add(o, egg, shell, (i % 4 - 1.5) * .068, i < 8 ? .034 : .085, (i < 8 ? (i >> 2) - .5 : 0) * .085);
     o = at(302); for (const x of [-.05, .05]) { add(o, new RoundedBoxGeometry(.085, .17, .06, 3, .012), red, x, .085); add(o, new T.CylinderGeometry(.012, .012, .03, 12), gold, x - .02, .18); }
     const bar = new T.CylinderGeometry(.03, .045, .12, 4, 1).rotateY(Math.PI / 4).rotateX(Math.PI / 2).rotateZ(0); for (const [x, y, z, t] of [[-.035, .2, 0, 0], [.035, .2, 0, 0], [0, .255, 0, .5]]) add(coin, bar, gold, x, y, z).rotation.y = t;
+  },
+
+  /* Downtown Seattle as a cloisonné plate: the real streets, shore and buildings, each street in the color of who its name honors */
+  "street-names"(g, { add, wood }) {
+    // The plate leans on a wooden wedge, so the map can be read from the front.
+    const W = 1.06, tilt = .5, deep = W * Math.cos(tilt), rise = W * Math.sin(tilt), lip = .05, brass = new T.MeshStandardMaterial({ color: "#d9a545", metalness: 1, roughness: .28 });
+    const side = new T.Shape([[deep / 2, 0], [deep / 2, lip], [-deep / 2, lip + rise], [-deep / 2, 0]].map(([x, y]) => new T.Vector2(-x, y)));
+    add(g, new T.ExtrudeGeometry(side, { depth: W - .08, bevelEnabled: false }).translate(0, 0, -(W - .08) / 2).rotateY(Math.PI / 2), wood());
+    const p = new T.Group; p.position.y = lip + rise / 2; p.rotation.x = tilt; g.add(p);
+    add(p, new RoundedBoxGeometry(W + .05, .045, W + .05, 3, .018), brass, 0, .0225); add(p, new T.BoxGeometry(W, .012, W), paint("#4a2c28", .75), 0, .042);
+    const k = W / 200, top = .048, bay = new T.Shape; for (let i = 0; i < seattle.bay.length; i += 2) bay[i ? "lineTo" : "moveTo"](seattle.bay[i] * k, -seattle.bay[i + 1] * k);
+    add(p, new T.ExtrudeGeometry(bay, { depth: .004, bevelEnabled: false }).rotateX(-Math.PI / 2), paint("#0d5468", .12, { clearcoat: 1 }), 0, top);
+    // Every street is a strip of glass between two brass wires: a wide brass strip with a narrower, slightly higher one of color on it, and round ends that close the bends.
+    const strips: { x: number, z: number, long: number, turn: number, c: string, up: number }[] = [], ends: typeof strips = [], copper = "#8a4a2a";
+    // Bare and numbered streets go lowest, so the named ones stay whole where they cross.
+    const low = ["bare", "number"]; Object.entries(seattle.streets).sort(([a], [b]) => low.indexOf(b) - low.indexOf(a)).forEach(([kind, lines], n) => { for (const l of lines) for (let i = 0; i < l.length; i += 2) {
+      const c = (seattle.colors as Record<string, string>)[kind] ?? copper, x = l[i] * k, z = l[i + 1] * k, up = n * .0004; ends.push({ x, z, long: 1, turn: 0, c, up }); if (!i) continue;
+      const a = l[i - 2] * k, b = l[i - 1] * k; strips.push({ x: (x + a) / 2, z: (z + b) / 2, long: Math.hypot(x - a, z - b), turn: -Math.atan2(z - b, x - a), c, up });
+    } });
+    const m = new T.Matrix4, q = new T.Quaternion, col = new T.Color, glass = paint("#ffffff", .16, { clearcoat: 1, clearcoatRoughness: .06 });
+    const lay = (list: typeof strips, geo: T.BufferGeometry, wide: number, high: number, mat: T.Material, tint: boolean) => {
+      const mesh = new T.InstancedMesh(geo, mat, list.length); list.forEach((s, i) => { m.compose(new T.Vector3(s.x, top + (high + s.up) / 2, s.z), q.setFromAxisAngle(UP, s.turn), new T.Vector3(geo.type === "BoxGeometry" ? s.long : wide, high + s.up, wide)); mesh.setMatrixAt(i, m); if (tint) mesh.setColorAt(i, col.set(s.c)); });
+      mesh.receiveShadow = true; p.add(mesh);
+    };
+    const box = new T.BoxGeometry(1, 1, 1), disc = new T.CylinderGeometry(.5, .5, 1, 18);
+    for (const [list, geo] of [[strips, box], [ends, disc]] as const) { lay(list, geo, .0235, .008, brass, false); lay(list, geo, .0165, .0115, glass, true); }
+    // The buildings stand up from the plate in dull metal.
+    const town = new T.InstancedMesh(box, new T.MeshStandardMaterial({ color: "#ffffff", metalness: .45, roughness: .5 }), seattle.buildings.length), r = dice(9);
+    seattle.buildings.forEach(([x, z, w, d, a, h], i) => { const tall = .012 + h * k * .55; m.compose(new T.Vector3(x * k, top + tall / 2, z * k), q.setFromAxisAngle(UP, -a), new T.Vector3(w * k, tall, d * k)); town.setMatrixAt(i, m); town.setColorAt(i, col.set("#6d6562").multiplyScalar(.5 + r() * .6)); });
+    town.castShadow = town.receiveShadow = true; p.add(town);
   },
 
   /* One room of the museum, painted a single teal with its edges drawn in chalk. Only the pictures, and the next room through the door, have other colors */
