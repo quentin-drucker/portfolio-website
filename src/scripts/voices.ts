@@ -16,6 +16,7 @@ import leavesFile from "../assets/sounds/leaves.mp3?url";
 import snowFile from "../assets/sounds/snow.mp3?url";
 import heartFile from "../assets/sounds/heart.mp3?url";
 import shutterFile from "../assets/sounds/shutter.wav?url";
+import enamelFile from "../assets/sounds/enamel.mp3?url";
 import tickFile from "../assets/sounds/tick.wav?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -130,5 +131,6 @@ export const voices: Record<string, [Voice, number, string]> = {
   "marble-run-music-box": [notes, .16, "soft notes"],
   "fake-sale-detector": [doorbell, .11, "a shop bell"],
   "rattle-the-desk": [take(blocksFile), LEVEL, "wooden blocks tumbling"],
+  "street-names": [take(enamelFile), LEVEL, "glass notes"],
   "what-a-dollar-was": [take(coinFile), LEVEL, "a dropped coin"],
 };
