@@ -13,7 +13,7 @@ const { title, heading = title, description, object, paint, preview, facts } = A
         <h1 tabindex="-1">{heading}</h1>
         <slot />
       </div>
-      {object && <Switch id="wire" icon="wire">See how it’s built</Switch>}
+      {object && <div id="switches"><Switch id="wire" icon="wire">See how it’s built</Switch><Switch id="sound" icon="sound">Sound</Switch></div>}
     </div>
     <slot name="study" />
   </article>

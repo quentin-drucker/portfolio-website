@@ -1,6 +1,8 @@
 // The sound of the place: sand under the rake, the ring sliding through sand, a breath as it comes to rest, buttons pressed into sand, and wind in slow gusts.
 // Everything is made here from soft noise, so there is nothing to download. No single grains: they sound scratchy. Each layer follows the speed of what is seen, instead of playing a clip.
 // Off until the visitor turns it on. The choice is remembered.
+import { voices } from "./voices";
+
 interface Layer { gain: GainNode; tone: BiquadFilterNode; pan: StereoPannerNode }
 let ctx: AudioContext | null = null, on = false, here = false, stopping = 0, resting = 0, lifting = 0, hush = 0;
 let layers: Record<"rake" | "drag" | "air" | "wind", Layer>, noise: AudioBuffer;
@@ -30,10 +32,16 @@ function build() {
   layers = { rake: layer(1350, .45), drag: layer(380, .5, .7), air: layer(260, .5, .7, 800), wind: layer(200, .5, .5, 600) };
 }
 
+/** A film with its sound on, or a toy opened inside the page, has the floor. */
+const busy = () => document.activeElement?.tagName === "IFRAME" || [...document.querySelectorAll("video")].some(v => !v.paused && !v.muted && v.volume > 0);
+const yieldFloor = () => { if (busy()) ctx?.suspend(); else ready(); };
+for (const e of ["play", "pause", "ended", "volumechange"]) document.addEventListener(e, yieldFloor, true);
+for (const e of ["blur", "focus"]) addEventListener(e, () => setTimeout(yieldFloor));
+
 /** The audio engine, or null while the browser still waits for a click or key before it allows sound. */
 function ready() {
-  if (!on || !here || document.hidden) return null;
-  if (!ctx) { build(); breathe(); }
+  if (!on || !here || document.hidden || busy()) return null;
+  if (!ctx) { build(); breathe(); ctx!.onstatechange = () => speakSoon(); }
   if (ctx!.state === "running") return ctx;
   ctx!.resume(); return null;
 }
@@ -78,13 +86,24 @@ export const settle = () => puff(.07, 600, 1.8, .35);
 // Every block sinks into sand when it is pressed, by mouse, finger or key.
 document.addEventListener("click", e => { if ((e.target as Element).closest?.(".block, .go")) puff(.24, 480, .3, .15); }, true);
 
-/** Whether this page has the switch. Without it nothing may sound, so the wind dies down. */
-export function arrive(hasSwitch: boolean) { here = hasSwitch; if (here) ready(); if (ctx) breathe(); }
+let facing = "", close = false, waiting = 0, voice: { id: string; out: GainNode; stop(): void } | null = null;
+/** This project now stands in front. */
+export function face(id: string) { facing = id; if (voice && voice.id !== id) hushVoice(); speakSoon(); }
+/** A short wait, so that projects passing by in a fast turn stay silent. */
+function speakSoon() { clearTimeout(waiting); waiting = window.setTimeout(speak, 220); }
+function speak() {
+  if (!close || voice || !voices[facing]) return; const c = ready(); if (!c) return;
+  const [make, level] = voices[facing], out = c.createGain(); out.gain.value = 0; out.connect(c.destination); ease(out.gain, level, .12); voice = { id: facing, out, stop: make(c, noise, out) };
+}
+function hushVoice() { if (!voice) return; const { out, stop } = voice; voice = null; ease(out.gain, 0, .3); window.setTimeout(() => { stop(); out.disconnect(); }, 2000); }
+
+/** Whether this page has the switch, and whether a project is close enough to hear: in the gallery, or on its own page. Without the switch nothing may sound, so the wind dies down. */
+export function arrive(hasSwitch: boolean, near: boolean) { here = hasSwitch; close = near; if (here) ready(); if (ctx) breathe(); if (near) speakSoon(); else hushVoice(); }
 
 export function toggle() {
   on = !on; try { localStorage.setItem("sound", on ? "on" : "off"); } catch { /* not remembered */ }
   clearTimeout(stopping);
-  if (on) { ready(); breathe(); }
-  else if (ctx) { for (const l of Object.values(layers)) ease(l.gain.gain, 0, .08); stopping = window.setTimeout(() => ctx?.suspend(), 500); }
+  if (on) { ready(); breathe(); speakSoon(); }
+  else if (ctx) { hushVoice(); for (const l of Object.values(layers)) ease(l.gain.gain, 0, .08); stopping = window.setTimeout(() => ctx?.suspend(), 500); }
   return on;
 }
