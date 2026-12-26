@@ -1,4 +1,4 @@
-// Puts the finished site online: builds it, checks every link, and sends only the built files to the public site repo.
+// Puts the finished site online: builds it, checks every link and that nothing in the gallery collides, and sends only the built files to the public site repo.
 // Each run replaces the public copy with one fresh commit, so old versions and large films do not pile up there.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -12,7 +12,7 @@ run(process.execPath, [process.env.npm_execpath, "run", "build"]);
 const pagesWith = mark => readdirSync("dist", { recursive: true }).map(String).filter(f => f.endsWith(".html") && readFileSync(join("dist", f), "utf8").includes(mark));
 const gaps = pagesWith("data-todo"), open = pagesWith("data-review");
 if (gaps.length) { console.error("Not published. These pages still have gaps to fill (dashed boxes):\n  " + gaps.join("\n  ")); process.exit(1); }
-run(process.execPath, ["scripts/check-links.mjs"]);
+run(process.execPath, ["scripts/check-links.mjs"]); run(process.execPath, ["scripts/check-gallery.mjs"]);
 const version = run("git", ["rev-parse", "--short", "HEAD"], "pipe").trim(), store = mkdtempSync(join(tmpdir(), "site-"));
 const git = (...args) => run("git", [`--git-dir=${store}`, "--work-tree=dist", "-c", "core.autocrlf=false", "-c", "user.name=Quentin Drucker", "-c", "user.email=170393405+quentin-drucker@users.noreply.github.com", ...args]);
 try {
