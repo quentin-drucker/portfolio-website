@@ -14,13 +14,13 @@ import ring from "../assets/making/ring.webp";
 const count = (await projects()).length;
 const half = { widths: [480, 800, 1200], sizes: "(max-width: 760px) 92vw, 45vw" };
 ---
-<Page title="How this site was made" description="How Quentin Drucker's portfolio was made: four first drafts, sand drawn by a formula, a ring that never fills up, and what broke on the way.">
+<Page title="How this site was made" more="Read the story" description="How Quentin Drucker's portfolio was made: four first drafts, sand drawn by a formula, a ring that never fills up, and what broke on the way.">
   <p class="intro">I wanted one place for a driving study, a board game experiment, a wobbling jelly and thirty photographs, without it turning into a list.</p>
   <p>This is how it became a ring of objects on raked sand, including the ideas I gave up on the way.</p>
   <Review>Open note: this is a first draft that I have not finished reviewing. I will come back later to polish the wording.</Review>
   <div class="links"><a class="go" href={at("gallery/")}>Open the gallery</a><a class="block" href="https://github.com/quentin-drucker/portfolio-website">Code</a></div>
 
-  <div class="study" slot="study">
+  <div id="study" class="study" slot="study">
     <h2>Four ways to begin</h2>
     <p>I started by comparing four different sites: one built from my photographs, one with an object for every project, one that was a walk through a landscape, and one that opened on a research result.</p>
     <div class="pair wide">
