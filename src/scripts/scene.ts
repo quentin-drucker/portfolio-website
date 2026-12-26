@@ -314,7 +314,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     for (const e of [...all].sort((a, b) => a.off - b.off)) if (e.up > .01 && slot < SLOTS) { e.slot = slot; U.ex.value[slot++].set(e.x, e.z, (e.w / 2 + .07) * e.up, ((e.d || e.w) / 2 + .07) * e.up); }   // the sand gives way as an object rises
       else e.slot = -1;
     for (; slot < SLOTS; slot++) { U.ex.value[slot].set(999, 999, 1, 1); U.tr.value[slot].set(0, 1, 0, 1); }
-    const day = land.hour(pos - EX.swerve.s, [cr, cg, cb], view === "gallery" || view === "opening" ? 0 : 1, cam.position);
+    const day = land.hour(pos - (EX.swerve.s ?? 0), [cr, cg, cb], view === "gallery" || view === "opening" ? 0 : 1, cam.position);
     U.low.value.set(...day.low); U.hills.value.set(...day.hills); U.lit.value.set(...day.sand); key.color.setRGB(...day.sun, T.SRGBColorSpace); key.intensity = day.power + (3.6 - day.power) * U.nm.value; scene.environmentIntensity = .8 - .3 * day.dark * (1 - U.nm.value); (scene.fog as T.Fog).color.setRGB(...day.low, T.SRGBColorSpace);
     const rising = land.rising() < 1; if (rising) r.shadowMap.needsUpdate = busy = true;
     if (pos !== p0 || !stocked || rising) { stocked = !rising; const gaps: { n: number; s: number }[] = []; for (const e of all) { if (e.gap !== GAP || e.taken) continue; const s = pos + off(e.s + e.wide / 2 + GAP / 2, pos); if (Math.abs(s - pos) < 12) gaps.push({ n: Math.round((s - e.s) / LOOP) * all.length + e.i, s }); } land.stock(pos, small ? 8 : 13, gaps, fixed, LOOP); }

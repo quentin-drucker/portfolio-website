@@ -22,7 +22,7 @@ async function shoot(id) {
     card.style.cssText = `position:fixed;left:${wide ? 672 : 642}px;right:50px;bottom:52px`; p.style.cssText = "margin:0;font-size:28px;line-height:1.25;font-weight:600";
     h.style.cssText = "margin:0 0 18px;line-height:.95;letter-spacing:-.04em;font-weight:700"; document.querySelector("#home").style.fontSize = "24px";
     if (!wide) document.querySelector("#stage").style.cssText += "transform:scale(1.2);transform-origin:26% 55%";
-    document.querySelector("main").style.cssText = "position:fixed;inset:0;background:linear-gradient(105deg,transparent 47%,color-mix(in srgb,var(--bg) 88%,transparent) 72%)";   // quieter sand behind the words
+    document.querySelector("main").style.cssText = `position:fixed;inset:0;background:linear-gradient(105deg,transparent ${wide ? 47 : 43}%,color-mix(in srgb,var(--bg) 88%,transparent) ${wide ? 72 : 57}%)`;   // quieter sand behind the words
     let size = 92; do h.style.fontSize = `${size -= 2}px`; while (h.scrollWidth > h.clientWidth || h.offsetHeight > 300);
   }, [field(id, "name"), field(id, "note"), id === "learning-to-swerve"]);   // the car already fills its side
   await page.waitForTimeout(5000);   // the camera settles and the object finishes loading

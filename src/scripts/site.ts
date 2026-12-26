@@ -107,7 +107,7 @@ addEventListener("keydown", e => {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.fullscreenElement || document.querySelector("dialog[open]")) return;
   const { view } = where(), on = e.target as Element, step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (e.key === "Escape") { if (view !== "opening" && !on.matches("select")) to(view === "gallery" ? "" : "gallery/"); return; }
-  if (!step || on.closest("input,select,textarea,video,[role=region]")) return;   // these use the arrows themselves
+  if (!step || on.closest("input,select,textarea,media-controller,[role=region]")) return;   // these use the arrows themselves
   if (view === "project") document.querySelector<HTMLElement>(`#ways [data-way=${step < 0 ? "previous" : "next"}]`)?.click();
   if (view === "gallery" && scene) { e.preventDefault(); scene.turn(step)?.focus({ preventScroll: true }); }
   else if (view === "gallery") {
