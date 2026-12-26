@@ -2,6 +2,7 @@
 // A group kept in `userData.alive` turns slowly while the visitor points at the object.
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import land from "../data/land.json";
 import seattle from "../data/streets.json";
 
 type Add = (g: T.Object3D, geo: T.BufferGeometry, mat: T.Material, x?: number, y?: number, z?: number) => T.Mesh;
@@ -68,6 +69,36 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
   },
 
   /* A galaxy held in a dark dish */
+  /* The toy's own globe: red lacquer land in milk, with requests frozen by a strobe on their way across the Atlantic */
+  "slow-motion-internet"(g, { add, small }) {
+    const R = .42, rest = .105, ink = paint("#0d0b0c", .16, { clearcoat: 1, clearcoatRoughness: .05 }), milk = paint("#fbf8f0", .24, { clearcoat: .7, side: T.DoubleSide }), red = paint("#c80f1b", .25, { clearcoat: 1 });
+    // The stand: a black foot with a cup the globe sits in.
+    add(g, new T.LatheGeometry([[0, 0], [.3, 0], [.315, .012], [.31, .028], [.2, .045], [.13, .07], [.125, .1], [.17, .135], [.215, .152], [.222, .147], [.2, .12], [0, .09]].map(([x, y]) => new T.Vector2(x, y)), 72), paint("#0d0b0c", .2, { clearcoat: 1, side: T.DoubleSide }));
+    const w = g.userData.alive = new T.Group; w.position.y = R + rest; w.rotation.x = .62; g.add(w);
+    const ball = new T.Group; ball.rotation.y = -.3; w.add(ball);
+    const size = small ? 1024 : 2048, coast = (c: CanvasRenderingContext2D, act: () => void) => { for (const l of land) for (const turn of [-3600, 0, 3600]) { c.beginPath(); for (let i = 0; i < l.length; i += 2) c.lineTo((l[i] + turn + 1800) / 3600 * size, (900 - l[i + 1]) / 1800 * size); c.closePath(); act(); } };
+    const color = drawn(size, c => { c.fillStyle = "#f8f4eb"; c.fillRect(0, 0, size, size); c.fillStyle = "#c80f1b"; coast(c, () => c.fill()); });
+    // The land bulges like thick enamel: a soft glow around it becomes its rounded edge.
+    const height = drawn(size, c => { c.fillStyle = "#000"; c.fillRect(0, 0, size, size); c.fillStyle = c.shadowColor = "#fff"; c.shadowBlur = size / 200; coast(c, () => c.fill()); });
+    height.colorSpace = T.NoColorSpace;
+    add(ball, new T.SphereGeometry(R, 96, 64), paint("#ffffff", .24, { map: color, bumpMap: height, bumpScale: 1.4, clearcoat: .8, clearcoatRoughness: .08 }));
+    const at = (lat: number, lon: number) => { const a = (lon + 180) * Math.PI / 180, b = lat * Math.PI / 180; return new T.Vector3(-Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)); };
+    const between = (a: T.Vector3, b: T.Vector3, t: number) => { const o = a.angleTo(b); return a.clone().multiplyScalar(Math.sin((1 - t) * o) / Math.sin(o)).addScaledVector(b, Math.sin(t * o) / Math.sin(o)); };
+    const iowa = at(41.6, -93.6), london = at(51.5, -.1), rio = at(-22.9, -43.2), tonga = at(-21.1, -175.2), tokyo = at(35.7, 139.7), mumbai = at(19.1, 72.9);
+    // Cables lie in the milk, coast to coast.
+    for (const [a, b] of [[at(40.6, -73.6), at(50.6, -4.5)], [at(25.8, -80), at(38.7, -9.4)], [at(36.8, -76), at(-3.8, -38.4)], [at(-5, -35.4), at(14.6, -17.3)]]) add(ball, new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => between(a, b, i / 24).multiplyScalar(R + .001))), 48, .0055, 8), red);
+    // Each flash of the strobe leaves one more drop. They lie on the globe, wider apart where they are faster.
+    const flight = (a: T.Vector3, b: T.Vector3, many: number, big: number, mat: T.Material) => { const drops = new T.InstancedMesh(new T.SphereGeometry(1, 24, 16), mat, many), m = new T.Matrix4; for (let i = 0; i < many; i++) { const k = (i + 1) / many, t = k - Math.sin(k * Math.PI * 2) * .09, s = big * (.55 + .45 * k); m.makeScale(s, s, s).setPosition(between(a, b, t).multiplyScalar(R + s * .75)); drops.setMatrixAt(i, m); } drops.castShadow = drops.receiveShadow = true; ball.add(drops); };
+    const near = (a: T.Vector3) => between(iowa, a, .16);   // drops stop at the edge of the splash
+    flight(near(london), london, 11, .026, ink); flight(rio, near(rio), 9, .032, milk); flight(near(tonga), tonga, 15, .026, ink); flight(tokyo, near(tokyo), 11, .03, milk); flight(between(london, mumbai, .1), mumbai, 8, .024, ink);
+    // Where the milk lands: a pool, and the crown it throws up.
+    const crown = new T.Group; crown.position.copy(iowa).multiplyScalar(R); crown.quaternion.setFromUnitVectors(UP, iowa); crown.scale.setScalar(1.3); ball.add(crown);
+    add(crown, new T.SphereGeometry(.115, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .14, 1), milk, 0, -.006);
+    const N = 13, wall = new T.CylinderGeometry(1, 1, 1, N * 12, 14, true), p = wall.attributes.position, tip = (a: number) => .5 + .5 * Math.cos(a * N);
+    for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), v = p.getY(i) + .5, up = v * (.042 + .03 * tip(a) ** 3), r = .052 + .034 * v * v + .012 * (1 - v) ** 3; p.setXYZ(i, Math.cos(a) * r, up, Math.sin(a) * r); }
+    wall.computeVertexNormals(); add(crown, wall, milk);
+    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; add(crown, new T.SphereGeometry(.0085, 14, 10), milk, Math.cos(a) * .087, .073, Math.sin(a) * .087); }
+  },
   "stir-the-stars"(g, { add, small }) {
     const r = dice(5), line = [[0, .03], [.3, .035], [.45, .075], [.535, .16], [.55, .16], [.545, .13], [.46, .03], [.3, 0], [0, 0]].map(([x, y]) => new T.Vector2(x, y));
     add(g, new T.LatheGeometry(line, 72), paint("#0b0a12", .28, { clearcoat: .7, side: T.DoubleSide }));

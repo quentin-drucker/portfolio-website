@@ -13,7 +13,7 @@ const projects = defineCollection({
     description: z.string(),                // one sentence for search results and link previews
     order: z.number(),
     kinds: z.array(z.enum(["research", "games", "toys", "art", "tools"])).min(1),   // the filters on All work that show it
-    object: z.enum(["photograph-to-world", "swerve", "carcassonne", "claus-for-alarm", "photographs", "jelly", "feed-the-fish", "walk-the-planet", "stir-the-stars", "stitch-the-sky", "rattle-the-desk", "marble-run-music-box", "fake-sale-detector", "what-a-dollar-was", "museum-of-one-color", "wobbly-creatures", "pandemic", "catan", "north-pole", "cpu-scheduler", "word-tectonics", "street-names"]).optional(),   // which 3D object stands for it
+    object: z.enum(["photograph-to-world", "swerve", "carcassonne", "claus-for-alarm", "photographs", "jelly", "feed-the-fish", "walk-the-planet", "slow-motion-internet", "stir-the-stars", "stitch-the-sky", "rattle-the-desk", "marble-run-music-box", "fake-sale-detector", "what-a-dollar-was", "museum-of-one-color", "wobbly-creatures", "pandemic", "catan", "north-pole", "cpu-scheduler", "word-tectonics", "street-names"]).optional(),   // which 3D object stands for it
     paint: z.object({ sand: hex, accent: hex }).optional(),   // the color the whole scene turns
     glow: hex.optional(),                   // colors its block when it is centered in the gallery; without it, the paint color does
     links: z.array(z.object({ label: z.string(), href: z.url() })).default([]),   // the first is the main button

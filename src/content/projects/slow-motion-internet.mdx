@@ -1,0 +1,27 @@
+---
+name: Slow-Motion Internet
+note: A page load, 1,000 times slower
+description: "Load a web page and watch every request cross the globe as a drop of ink, up to 1,000 times slower than life."
+order: 8.5
+kinds: [toys, tools]
+object: slow-motion-internet
+paint: { sand: "#e8dcd0", accent: "#9c0c14" }
+glow: "#d3121f"
+links:
+  - { label: Play it, href: "https://quentin-drucker.github.io/slow-motion-internet/" }
+  - { label: Code, href: "https://github.com/quentin-drucker/slow-motion-internet" }
+made: "December 2026. Three.js and JavaScript. AI was leveraged to expedite my development process. Connection times from other cities were measured through Globalping. Coastlines and cities come from Natural Earth."
+---
+import Film from "../../components/Film.astro";
+
+<Film src="media/toys/internet.mp4" level={0.6} poster="media/toys/internet.jpg" label="Drops of black ink and white milk cross a red and white globe as web pages load from Tonga, London and Sydney" sections={[[0, "Tonga, forward and back"], [3.7, "Starting from London"], [7.4, "Starting from Sydney"]]}>Filmed in the toy itself. It starts silently. Click or tap it for sound.</Film>
+
+Opening a web page takes a second or so, and in that time the browser may ask computers around the world for dozens of pieces. Here each question leaves as a drop of black ink, each answer comes back as milk, and arriving data lands in a splash. You can slow it down up to 1,000 times, and drag time backward.
+
+The page loads are real. I recorded ten, from the first website, which is 2 files, to weather.com, which is 1,285. The University of Tokyo's page comes mostly from Chicago. The Government of Tonga's crosses the Pacific.
+
+The hard part was working out where the answers come from. A browser only knows how long a round trip took. So the program collects clues, such as the city a server names in its reply, and throws out any place that light in glass fiber could not have reached in that time. What is left without a believable place is labeled "Somewhere nearby."
+
+You can also start from about 1,250 other cities. Those loads are rebuilt, not recorded: for 16 cities I used connection times measured from computers there, and for the rest the time is worked out from the distance. The routes are the shortest paths over the globe, because the real ones are not public.
+
+The look comes from early strobe photography, where each flash freezes a drop in the air. Wide gaps mean a fast drop.

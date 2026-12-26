@@ -45,6 +45,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     // The web toys.
     "feed-the-fish": { w: 1.5, d: .95, h: .66, turn: .2, near: 4, top: 1.2, toy: 1.22 },
     "walk-the-planet": { w: 1.25, d: 0, h: .66, turn: 0, near: 4, top: 1.25, toy: 1.22 },
+    "slow-motion-internet": { w: 1.25, d: 0, h: .66, turn: 0, near: 4, top: 1.3, toy: 1.22 },
     "stir-the-stars": { w: 1.6, d: 0, h: .66, turn: 0, near: 4, top: .4, toy: 1.22 },
     "stitch-the-sky": { w: 1.45, d: 0, h: .66, turn: -.12, near: 4, top: .75, toy: 1.22 },
     "rattle-the-desk": { w: 1.5, d: 1.25, h: .66, turn: .35, near: 4, top: .9, toy: 1.22 },

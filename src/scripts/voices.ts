@@ -18,6 +18,7 @@ import heartFile from "../assets/sounds/heart.mp3?url";
 import shutterFile from "../assets/sounds/shutter.wav?url";
 import enamelFile from "../assets/sounds/enamel.mp3?url";
 import tickFile from "../assets/sounds/tick.wav?url";
+import dropsFile from "../assets/sounds/drops.mp3?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Noise through one band, running until stopped. */
@@ -124,6 +125,7 @@ export const voices: Record<string, [Voice, number, string]> = {
   "wobbly-creatures": [take(feetFile), LEVEL, "small wooden feet"],
   "walk-the-planet": [birds, .2, "birds and a breeze"],
   "catan": [take(diceFile), LEVEL, "dice rolling"],
+  "slow-motion-internet": [take(dropsFile), LEVEL, "drops falling into milk"],
   "stir-the-stars": [stars, .16, "a slow chord"],
   "north-pole": [sleigh, .42, "distant sleigh bells"],
   "stitch-the-sky": [take(clothFile), LEVEL, "thread drawn through cloth"],

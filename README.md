@@ -79,6 +79,8 @@ None open.
 
 `src/components/jelly/physics.js` and `shapes.js` are unchanged copies from the poke-the-jelly repository, so the figure runs the toy's real simulation. Copy them again if the toy changes. The film is the toy's own trailer.
 
+`node scripts/export-land.mjs <path to slow-motion-internet>` rebuilds `src/data/land.json`, the coastlines on the Slow-Motion Internet globe.
+
 `python -X utf8 scripts/import-photographs.py <folder with the edited photographs>` makes the site's copies in `src/assets/photographs`. To add one, name it in that script, run it, then place it in a row in `src/content/projects/photographs.mdx`.
 
 ## Credits and rights
