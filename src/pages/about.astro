@@ -6,14 +6,14 @@ import { about } from "../facts";
 const email = import.meta.env.CONTACT_EMAIL;   // set in .env, which stays out of git
 const work = (id: string) => at(`work/${id}/`);
 ---
-<Page title="About" facts={await about()} description="Quentin Drucker studies computer science and art at Connecticut College and works on graphics, computer vision, simulation and procedural worlds.">
+<Page title="About" more="More about me" facts={await about()} description="Quentin Drucker studies computer science and art at Connecticut College and works on graphics, computer vision, simulation and procedural worlds.">
   <Portrait />
   <p class="intro">I study computer science, with a minor in art, at Connecticut College, class of 2027. I am a scholar at the Ammerman Center for Arts and Technology.</p>
   <p>I like problems where an image and a system explain each other: graphics, computer vision, simulation, and worlds that build themselves.</p>
   <p>I have also been a teaching assistant for 3D animation and worldbuilding, where I helped students learn Maya and Unreal Engine.</p>
   <div class="links">{email ? <a class="go" href={`mailto:${email}`}>Email me</a> : null}<a class={email ? "block" : "go"} href={at("resume/")}>Résumé</a><a class="block" href="https://www.linkedin.com/in/quentin-drucker">LinkedIn</a><a class="block" href="https://github.com/quentin-drucker">GitHub</a></div>
 
-  <div class="study" slot="study">
+  <div id="study" class="study" slot="study">
     <h2>What I am looking for</h2>
     <p>I graduate in spring 2027 and plan to take a year before graduate school. For that year I am open to jobs, internships and research positions, especially where code meets something you can see: graphics, simulation, games or computer vision.</p>
     <p>I would also like to hear from graduate programs and labs working in those areas.</p>
@@ -37,6 +37,7 @@ const work = (id: string) => at(`work/${id}/`);
     </ul>
 
     <h2>Credits</h2>
-    <p>The car in the gallery is <a href="https://sketchfab.com/3d-models/tesla-m3-model-3a602469d7874d1397efa67182198705">Tesla M3 model</a> by wintrez, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, repainted, with badge and plates removed. This site is not affiliated with Tesla. The camera, asphalt, wood and studio light are from <a href="https://polyhaven.com/">Poly Haven</a>, CC0.</p>
+    <p>The car in the gallery is <a href="https://sketchfab.com/3d-models/tesla-m3-model-3a602469d7874d1397efa67182198705">Tesla M3 model</a> by wintrez, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, repainted, with badge and plates removed. This site is not affiliated with Tesla. The camera, asphalt, wood and studio light are from <a href="https://polyhaven.com/">Poly Haven</a>, CC0. The <a href="https://commons.wikimedia.org/wiki/File:Ausl%C3%B6seger%C3%A4usch_SLR_Serienaufnahme_bis_Puffer_voll.oga">camera shutter</a> was recorded by Smial and the <a href="https://commons.wikimedia.org/wiki/File:Tick2.ogg">clock</a> by Marble Toast, both CC0.</p>
+    <p>Most project sounds are mixed from real recordings. The dice, footsteps, wood, tiles and cloth are from <a href="https://kenney.nl/assets/impact-sounds">Kenney</a>, CC0. The <a href="https://commons.wikimedia.org/wiki/File:HROgg.ogg">heartbeat</a> was recorded by James Heilman, MD, CC0, the <a href="https://commons.wikimedia.org/wiki/File:Water_bubbles_chortling.ogg">bubbles</a> by stephan and the <a href="https://commons.wikimedia.org/wiki/File:Coin_dropped_on_wooden_floor.ogg">coin</a> by ezwa, both public domain. The <a href="https://archive.org/details/aporee_64797_74828">passing cars</a> are by Flavien Gillié, the <a href="https://archive.org/details/aporee_30712_35323">downtown street</a> is in Calgary, and the <a href="https://archive.org/details/aporee_45007_51137">wind in the trees</a> is by Yponomeutaneko, all public domain, from the radio aporee sound map. The <a href="https://commons.wikimedia.org/wiki/File:Rocks_hitting_together_(Gravity_Sound).wav">rocks</a> and the <a href="https://commons.wikimedia.org/wiki/File:Windy_day_(Gravity_Sound).wav">winter wind</a> are by Gravity Sound, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, edited.</p>
   </div>
 </Page>

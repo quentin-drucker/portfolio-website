@@ -2,8 +2,9 @@
 // A page beside the 3D scene: the object stands on the left (above, on a phone) and the text scrolls. `study` holds a full-width case study.
 import Base from "./Base.astro";
 import Switch from "../components/Switch.astro";
-interface Props { title: string; heading?: string; description: string; object?: string; paint?: { sand: string; accent: string }; preview?: string; facts?: object[] }
-const { title, heading = title, description, object, paint, preview, facts } = Astro.props;
+interface Props { title: string; heading?: string; description: string; object?: string; paint?: { sand: string; accent: string }; preview?: string; facts?: object[]; more?: string }
+const { title, heading = title, description, object, paint, preview, facts, more } = Astro.props;
+const Cue = more ? "a" : "button";   // `more` names the link down to `study`; a page without one gets a button that scrolls
 ---
 <Base title={title} description={description} view={object ? "project" : "page"} object={object} paint={paint} preview={preview} facts={facts}>
   <slot name="ways" />
@@ -17,4 +18,5 @@ const { title, heading = title, description, object, paint, preview, facts } = A
     </div>
     <slot name="study" />
   </article>
+  <Cue id="below" class="block" href={Cue === "a" ? "#study" : undefined}>{more ?? "More below"} <b>↓</b></Cue>
 </Base>

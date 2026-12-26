@@ -27,7 +27,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(
   <meta property="og:title" content={full}><meta property="og:description" content={description}><meta property="og:type" content="website"><meta property="og:url" content={canonical}><meta property="og:image" content={picture}><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content={title ? `${title}, in Quentin Drucker's gallery of 3D objects on raked sand` : "Quentin Drucker's gallery: projects as 3D objects on raked sand"}>
   <meta name="twitter:card" content="summary_large_image">
   {facts && <script is:inline type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@graph": facts }).replaceAll("<", "\\u003c")} />}
-  <ClientRouter />
+  <script is:inline>document.startViewTransition = undefined;   // the router swaps pages without it: nothing here animates, and Safari's engine crashed on it after the ring had turned</script>
+  <ClientRouter fallback="swap" />
 </head>
 <body class={view} data-object={object} data-sand={paint.sand} data-accent={paint.accent}>
   <a class="skip" href="#main">Skip to content</a>

@@ -150,9 +150,11 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
 
   const make: Record<string, (g: any, e: any) => Promise<void>> = {
     async "photograph-to-world"(g) {
-      const art = await image("sip-world"), W = 180, H = 120, c = Object.assign(document.createElement("canvas"), { width: W + 1, height: H + 1 }), x = c.getContext("2d")!; x.filter = "blur(1.6px)"; x.drawImage(art.image, 0, 0, W + 1, H + 1);
+      const art = await image("sip-world"), W = 180, H = 120, c = Object.assign(document.createElement("canvas"), { width: W + 1, height: H + 1 }), x = c.getContext("2d")!; x.drawImage(art.image, 0, 0, W + 1, H + 1);
       const d = x.getImageData(0, 0, W + 1, H + 1).data, geo = new T.PlaneGeometry(1.5, .85, W, H), q = geo.attributes.position; geo.rotateX(-Math.PI / 2);
-      for (let i = 0; i < q.count; i++) { const X = i % (W + 1), Y = i / (W + 1) | 0, e = clamp(Math.min(X, W - X, Y, H - Y) / 14, 0, 1); q.setY(i, .01 + e * e * (3 - 2 * e) * (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255 * .42); }
+      let l = Float32Array.from({ length: q.count }, (_, i) => (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255);
+      for (let n = 0; n < 5; n++) for (const [step, size, at] of [[1, W, i => i % (W + 1)], [W + 1, H, i => i / (W + 1) | 0]] as [number, number, (i: number) => number][]) l = l.map((v, i) => (l[at(i) ? i - step : i] + 2 * v + l[at(i) < size ? i + step : i]) / 4);   // smoothed by hand: Safari ignores a canvas blur
+      for (let i = 0; i < q.count; i++) { const X = i % (W + 1), Y = i / (W + 1) | 0, e = clamp(Math.min(X, W - X, Y, H - Y) / 14, 0, 1); q.setY(i, .01 + e * e * (3 - 2 * e) * l[i] * .42); }
       geo.computeVertexNormals(); add(g, geo, new T.MeshStandardMaterial({ map: art, roughness: .95 }), 0, 0, .2);
       const wood = pbr("wood", 1, { color: "#7d5c46" }), b = .05, h = .72, w = h * art.image.width / art.image.height, f = new T.Group; f.position.set(0, .02, -.46); f.rotation.x = -.13; g.add(f);
       add(f, new T.BoxGeometry(w + b * 2, b, .06), wood, 0, b / 2); add(f, new T.BoxGeometry(w + b * 2, b, .06), wood, 0, h + b * 1.5); for (const s of [-1, 1]) add(f, new T.BoxGeometry(b, h, .06), wood, s * (w + b) / 2, b + h / 2);
@@ -328,7 +330,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     const list = document.getElementById("labels");
     for (const e of all) {
       const l = e.label = list?.querySelector<HTMLElement>(`[data-object="${e.id}"]`) ?? null;
-      if (l?.dataset.glow) e.glow = new T.Color(l.dataset.glow);
+      l?.classList.toggle("front", e === (EX[view] ?? front)); if (l?.dataset.glow) e.glow = new T.Color(l.dataset.glow);
       if (l) { l.onpointerenter = () => heat(e.id); l.onfocus = () => { if (!l.matches(":focus-visible")) return; heat(e.id); if (e !== front) turnTo(e); }; l.onpointerleave = l.onblur = () => heat(null); }
       if (e.id !== view) e.yawTo = Math.round(e.yawTo / (Math.PI * 2)) * Math.PI * 2;
     }

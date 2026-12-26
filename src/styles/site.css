@@ -94,15 +94,29 @@ html{overscroll-behavior-y:none}.project .hero:last-child .lead{padding-bottom:1
 .todo{display:inline-block;padding:8px 12px;border:2px dashed;font-weight:600}   /* a gap to fill; never published */
 #switches{position:fixed;left:var(--pad);bottom:104px;z-index:1;display:flex;flex-wrap:wrap;gap:12px;max-width:calc(53vw - var(--pad) - 60px)}#switches>*{pointer-events:auto}
 
+/* "There is more below": a wide bar at the foot of the panel, gone once someone has scrolled */
+#below{position:fixed;z-index:3;right:var(--pad);bottom:24px;width:calc(min(47vw,680px) - var(--pad) - clamp(20px,3vw,48px));min-height:52px;justify-content:center;background:var(--ink);color:var(--bg);box-shadow:0 4px 0 #000,0 0 20px 16px var(--bg);transition:opacity .2s,visibility .2s}
+.project #below{bottom:98px}#below b{animation:nudge 1.3s ease-in-out 3}@keyframes nudge{50%{transform:translateY(5px)}}
+/* On a page with a named part below, ghosts of the bar rise from its top edge */
+a#below::before,a#below::after{content:"";position:absolute;inset:auto 0 100%;height:78px;pointer-events:none;transform-origin:50% 100%;opacity:0;filter:blur(2px);background:linear-gradient(to top,transparent,color-mix(in srgb,var(--ink) 25%,transparent) 55%,var(--ink) 90%,transparent);animation:ghost 3.4s cubic-bezier(.2,.6,.4,1) infinite}a#below::after{animation-delay:1.1s}
+@keyframes ghost{0%{opacity:0;transform:scaleY(.04)}14%{opacity:.42}75%,100%{opacity:0;transform:scaleY(1)}}
+#below.done{opacity:0;visibility:hidden}@media(scripting:none){#below{display:none}}
+
 /* A case study: headings on the left, text on the right, figures across */
 .study{position:relative;z-index:2;background:var(--bg);display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);column-gap:clamp(24px,4vw,72px);padding:clamp(56px,8vw,120px) var(--pad) 120px;scroll-margin-top:0}
 .study>*{grid-column:2;margin:0 0 16px;max-width:64ch}
 .study>h2{grid-column:1;grid-row:span 2;max-width:15ch;font-size:clamp(27px,2.7vw,40px);line-height:1.05;letter-spacing:-.03em}
 .study>.wide{grid-column:1/-1;max-width:none;margin:clamp(20px,3vw,44px) 0 clamp(56px,7vw,104px)}
-.study>:has(+h2){margin-bottom:clamp(56px,7vw,104px)}
+.study>:has(+h2),.study>.wide:has(+h2,+script+h2){margin-bottom:var(--gap)}
+/* The ground of a case study: raked grooves and grit that calm down behind the text, fans along both edges, a braided cord between sections, beads around each figure */
+.study{--gap:clamp(96px,9vw,136px);background:url(../assets/border/grit.webp),linear-gradient(90deg,transparent 26%,color-mix(in srgb,var(--bg) 88%,transparent) 37% 80%,transparent),url(../assets/border/rake.webp) 0 0/768px 576px,var(--bg)}
+.study>h2:not(:first-child)::before{content:"";position:absolute;inset-inline:0;height:60px;margin-top:calc(var(--gap)/-2 - 30px);background:url(../assets/border/rosette.svg) 50%/60px no-repeat,linear-gradient(90deg,var(--bg),var(--bg)) 50%/72px 60px no-repeat,url(../assets/border/braid.svg) 50%/48px 28px repeat-x,linear-gradient(var(--bg),var(--bg)) 50%/100% 26px no-repeat;pointer-events:none}
+.study>.wide{padding:clamp(14px,1.8vw,26px);background:url(../assets/border/grit.webp),var(--bg);border:16px solid;border-image:url(../assets/border/beads.svg) 16 round;box-shadow:0 5px 14px #3c1e0540}
+@media(min-width:761px){.study{padding-inline:calc(var(--pad) + 22px);background:url(../assets/border/side-lines-left.svg) 0 0/36px 56px repeat-y,url(../assets/border/side-lines.svg) 100% 0/36px 56px repeat-y,url(../assets/border/grit.webp),linear-gradient(90deg,transparent 26%,color-mix(in srgb,var(--bg) 88%,transparent) 37% 80%,transparent),url(../assets/border/rake.webp) 0 0/768px 576px,var(--bg)}.study>h2:not(:first-child)::before{inset-inline:36px}}
+.role{font-size:clamp(19px,1.55vw,22px);line-height:1.5}.role p{margin:0 0 18px}
 .facts{display:grid;gap:4px}.facts dt{font-weight:700}.facts dd{margin:0 0 14px}
 .contact{display:flex;flex-wrap:wrap;gap:4px 22px}
-.resume h3{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 24px;margin:0 0 4px;font-size:19px;line-height:1.3}.resume h3 span{font-weight:400;font-size:16px}.study.resume>:has(+h2){margin-bottom:clamp(24px,3vw,44px)}.resume section{max-width:72ch}.resume section p{margin:0 0 20px}.resume section p+p{margin-top:-10px}
+.resume h3{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 24px;margin:0 0 4px;font-size:19px;line-height:1.3}.resume h3 span{font-weight:400;font-size:16px}.study.resume{--gap:88px}.resume section{max-width:72ch}.resume section p{margin:0 0 20px}.resume section p+p{margin-top:-10px}
 .study ul{padding-left:1.1em}.study li{margin-bottom:8px}
 .study figure figcaption{max-width:64ch;margin-top:12px}
 video{display:block;width:100%;height:auto;background:#000}
@@ -118,19 +132,21 @@ video{display:block;width:100%;height:auto;background:#000}
   .study::before,.study::after,.page .lead::before,.lead::after{display:none}   /* here the panel already fills the width */
   .project .hero{padding-top:44svh}.page .lead{padding-top:92px;min-height:100svh}.page .hero:has(+.study) .lead{min-height:0;padding-bottom:0}
   #switches{position:absolute;left:auto;right:10px;top:calc(44svh - 94px);bottom:auto;flex-wrap:nowrap;gap:8px;max-width:none}#switches .block{position:static;padding:0 12px}
-  .study{display:block;padding-top:40px}.study>h2{max-width:none;margin:0 0 14px}
+  #below{right:10px;left:10px;width:auto;bottom:14px;min-height:44px}.project #below{bottom:78px}
+  a#below::before,a#below::after{content:none}   /* text sits right above the bar here */
+  .study{display:block;padding-top:40px;background:url(../assets/border/grit.webp),linear-gradient(color-mix(in srgb,var(--bg) 62%,transparent) 0 0),url(../assets/border/rake.webp) 0 0/768px 576px,var(--bg)}.study>.wide{margin-inline:calc(var(--pad)*-1);padding-inline:var(--pad);border-width:16px 0}.study>h2{max-width:none;margin:0 0 14px}
   .pair,.steps{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:760px) and (max-height:740px){#hello{gap:12px;padding-bottom:16px}#hello p{font-size:14px;line-height:1.3;text-wrap:wrap}#hello .ways{gap:8px}#hello .ways a{min-height:44px;padding:0 13px}}   /* short phones: the words stay below the name */
 @media(max-width:340px) and (max-height:740px){#hello p{font-size:13px;line-height:1.25}#hello .ways a{padding:0 9px;font-size:14px}}
 @media(max-width:360px){#switches svg{display:none}#switches #sound svg{display:block}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#below b,a#below::before,a#below::after{animation:none}html{scroll-behavior:auto}*{transition:none!important}}
 @media(scripting:none){   /* controls that cannot work; the results they sit beside stay */
   swerve-encounters :is(fieldset,.axis,.picks,.replay .bar,.lanes),claus-plans [data-round],photo-reader .say{display:none}
   :is(claus-plans,carc-duels,photo-reader) button{pointer-events:none}
 }
 @media(pointer:coarse),(max-width:760px){#ways kbd{display:none}}
-@media print{
+@media print{.study{background:none}.study>h2::before{display:none!important}#below{display:none}
   @page{size:letter;margin:.55in .65in}
   #stage,header,#ways,#switches,.skip,.screen,:is(.lead,.study)::before,:is(.lead,.study)::after{display:none!important}html,.lead,.study{background:none!important;box-shadow:none!important}body{font-size:9.6pt;line-height:1.36;color:#000}
   .lead{margin:0;width:auto;min-height:0;padding:0}.lead h1{font-size:24pt;margin:0 0 4pt}.lead .intro{font-size:11pt}.lead p{margin:0 0 5pt;max-width:none}

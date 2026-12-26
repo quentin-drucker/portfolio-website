@@ -49,15 +49,25 @@ function arrive() {
   if (wire) wire.onclick = () => { const on = wire.getAttribute("aria-checked") !== "true"; wire.setAttribute("aria-checked", String(on)); scene?.wire(on); };
 }
 
+document.addEventListener("astro:before-preparation", e => sound.heading(Object.entries<string>(JSON.parse(stage().dataset.pages!)).find(([, path]) => path === (e as any).to.pathname)?.[0]));
 document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); });   // keep the current color; the scene eases to the new one
 document.addEventListener("astro:page-load", () => {
   const here = where();
   if (first) { first = false; from = here.object; begin(); return; }
   begin();
   arrive();
-  if (!location.hash && !scrollY) document.querySelector<HTMLElement>(here.view === "gallery" && from ? `#labels [data-object="${from}"]` : here.view === "opening" ? "#enter" : here.view === "gallery" ? "#labels a" : "h1")?.focus({ preventScroll: true });
+  if (!location.hash && !scrollY) (document.querySelector<HTMLElement>("#labels .front") ?? document.querySelector<HTMLElement>(here.view === "gallery" && from ? `#labels [data-object="${from}"]` : here.view === "opening" ? "#enter" : here.view === "gallery" ? "#labels a" : "h1"))?.focus({ preventScroll: true });   // the project in front keeps its place
   if (here.object) from = here.object;
 });
+/** The bar that says a page goes on: shown at the top of any page with more below, and gone after the first scroll. */
+function cue() {
+  const bar = document.getElementById("below"); if (!bar) return;
+  bar.classList.toggle("done", scrollY > 60 || document.documentElement.scrollHeight - innerHeight < 120);
+  if (bar.matches("button")) bar.onclick = () => scrollBy({ top: innerHeight * .7, behavior: calm ? "auto" : "smooth" });
+}
+for (const e of ["scroll", "resize"]) addEventListener(e, cue, { passive: true });
+document.addEventListener("astro:page-load", cue);
+
 // Escape steps back: project, gallery, opening. The left and right arrows change project, or choose an object in the gallery.
 addEventListener("keydown", e => {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.fullscreenElement || document.querySelector("dialog[open]")) return;
