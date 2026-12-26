@@ -102,13 +102,13 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
       float gr=(grain(w*95.)-.5)*.1*(1.-smoothstep(.006,.02,px))+(grain(w*31.)-.5)*.035*(1.-smoothstep(.02,.05,px))+(grain(w*.9)-.5)*.05;
       float d=F.x,t=X,ao=min(smoothstep(-.05,.42,O),mix(.62,1.,smoothstep(-.42,.1,Q)));vec3 deep=bg/max(bg.r,max(bg.g,bg.b));deep*=deep;
       
-      // nearest the visitor the sand pales to parchment, keeping a little of its color
-      float D=length(w-cameraPosition.xz);vec3 base=mix(bg,mix(vec3(.965,.92,.8),bg/max(bg.r,max(bg.g,bg.b)),.22),(1.-smoothstep(.5,.98,D/length(cameraPosition.xz-vec2(0.,-${R}.))))*.95*(1.-nm));
+      // nearest the visitor the sand pales to parchment, keeping a little of its color. Seen from above, that is the bottom of the screen, and the top is far away
+      float D=length(w-cameraPosition.xz),V=(w.y-cameraPosition.z)/(cameraPosition.y*${TAN / 2});vec3 base=mix(bg,mix(vec3(.965,.92,.8),bg/max(bg.r,max(bg.g,bg.b)),.22),.95*mix(1.-smoothstep(.5,.98,D/length(cameraPosition.xz-vec2(0.,-${R}.))),smoothstep(-.35,.95,V),nm));
       vec3 c=base*(1.+s+gr);c=mix(c,c*c*.62,clamp(-s*1.1,0.,1.));c*=mix(vec3(1.),deep*.36+.04,t*.9);c*=mix(deep*.52,vec3(1.),ao);
       float f=1.-smoothstep(far*.5,far,length((w-ctr)*vec2(.8,1.)));f=mix(1.,f,nm);
       // farther off the sand takes on the color of the hills, then disappears in their mist; lanterns warm it at night
       vec3 lamp=vec3(0.);for(int i=0;i<${STONES};i++){float q=length(w-st[i].xy);lamp+=st[i].w*exp(-q*1.25);}
-      vec3 g3=mix(base,c,f)*mix(lit,vec3(1.),nm);g3=mix(g3,g3*mix(vec3(1.),hills/max(max(hills.r,max(hills.g,hills.b)),.01),.42)*.86,smoothstep(11.,30.,D)*(1.-nm));g3*=1.+(.13*(grain(w*vec2(.12,.5))-.5)+.1*(grain(w*vec2(.5,1.9)+9.)-.5))*smoothstep(14.,30.,D)*(1.-nm);g3+=min(lamp,1.)*vec3(1.,.62,.26)*(.3+c*.5)*(1.-nm)*.62;
+      vec3 g3=mix(base,c,f)*mix(lit,vec3(1.),nm);g3=mix(g3,g3*mix(vec3(1.),hills/max(max(hills.r,max(hills.g,hills.b)),.01),.42)*.86,smoothstep(11.,30.,D)*(1.-nm));g3*=mix(vec3(1.),deep*.34+.42,(1.-smoothstep(-1.15,.05,V))*nm);g3*=1.+(.13*(grain(w*vec2(.12,.5))-.5)+.1*(grain(w*vec2(.5,1.9)+9.)-.5))*smoothstep(14.,30.,D)*(1.-nm);g3+=min(lamp,1.)*vec3(1.,.62,.26)*(.3+c*.5)*(1.-nm)*.62;
       gl_FragColor=vec4(mix(g3,low,(1.-exp(-pow(max(D-16.,0.)/58.,1.35)))*(1.-nm)),1.);}` }));
   sand.frustumCulled = false; scene.add(sand);
   const shade = new T.Mesh(new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new T.ShadowMaterial({ color: "#2a1408", opacity: .5 })); shade.position.y = .004; shade.receiveShadow = true; scene.add(shade);
