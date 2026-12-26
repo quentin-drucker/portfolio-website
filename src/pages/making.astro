@@ -1,7 +1,6 @@
 ---
 import { Image } from "astro:assets";
 import Page from "../layouts/Page.astro";
-import Review from "../components/Review.astro";
 import Sand from "../components/making/Sand.astro";
 import { at, projects } from "../lib";
 import photograph from "../assets/making/photograph.webp";
@@ -17,7 +16,6 @@ const small = { widths: [360, 640, 960], sizes: "(max-width: 760px) 92vw, 30vw" 
 <Page title="How this site was made" more="Read the story" description="How Quentin Drucker's portfolio was made: four first drafts, sand drawn by a formula, a ring that can keep growing, and who did what.">
   <p class="intro">I wanted one place for a driving study, a board game experiment, a wobbling jelly and thirty photographs, without it turning into a list.</p>
   <p>This is how it became a ring of objects on raked sand, including the ideas I gave up on the way.</p>
-  <Review>Open note: this is a first draft that I have not finished reviewing. I will come back later to polish the wording.</Review>
   <div class="links"><a class="go" href={at("gallery/")}>Open the gallery</a><a class="block" href="https://github.com/quentin-drucker/portfolio-website">Code</a></div>
 
   <div id="study" class="study" slot="study">

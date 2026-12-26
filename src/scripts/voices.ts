@@ -1,6 +1,8 @@
 // The faint sound of a project while it stands in front in the gallery, and on its own page. To give another project one, add its `object` name here.
-// A voice builds into `out` and returns how to stop it. Before each act it asks `more` whether to go on. All are made in code from sines and the site's own soft noise.
+// A voice builds into `out` and returns how to stop it. Before each act it asks `more` whether to go on. Most are made in code from sines and the site's own soft noise; two are short recordings.
 export type Voice = (c: AudioContext, noise: AudioBuffer, out: AudioNode, more: () => boolean) => () => void;
+import shutterFile from "../assets/sounds/shutter.wav?url";
+import tickFile from "../assets/sounds/tick.wav?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Noise through one band, running until stopped. */
@@ -12,6 +14,12 @@ function band(c: AudioContext, noise: AudioBuffer, out: AudioNode, hz: number, q
 /** Call `act` again and again, after as many seconds as it returns, until there should be no more. Nothing piles up while the tab is hidden. */
 function again(c: AudioContext, more: () => boolean, act: () => number) {
   let timer = 0; const step = () => { const awake = c.state === "running"; if (awake && !more()) return; timer = window.setTimeout(step, (awake ? act() : .5) * 1000); }; step(); return () => clearTimeout(timer);
+}
+
+/** A short recording, fetched when its project first sounds. Plays it `wait` seconds from now and says whether it could: not until it has loaded. */
+function clip(c: AudioContext, url: string) {
+  let b: AudioBuffer | null = null; fetch(url).then(r => r.arrayBuffer()).then(d => c.decodeAudioData(d)).then(d => { b = d; }, () => { /* offline: this project stays silent */ });
+  return (out: AudioNode, wait: number, speed = 1) => { if (!b) return false; const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = speed; s.connect(out); s.start(c.currentTime + wait); return true; };
 }
 
 /** Water: a low flow, with a few narrow bands that ripple over it. */
@@ -74,11 +82,8 @@ const car: Voice = (c, noise, out, more) => { let side = 1; return again(c, more
   swell(c, noise, pan, t, long, 620, 430, .6, 1); swell(c, noise, pan, t, long, 210, 150, 1, .8); return long + between(2.5, 5);
 }); };
 
-/** A camera: the shutter opens and closes, felt more than clicked. */
-const shutter: Voice = (c, noise, out, more) => again(c, more, () => {
-  for (const [at, hz, level] of [[.18, 1500, 1], [.27, 1050, .75]]) { const t = c.currentTime + at; swell(c, noise, out, t, .055, hz, hz, 1.1, 2.4 * level, .15); strike(c, out, t, [[190, .22 * level, .12]], .004); }
-  return between(3.2, 6);
-});
+/** A camera taking a picture: one shot of a real SLR. */
+const shutter: Voice = (c, _, out, more) => { const shot = clip(c, shutterFile); return again(c, more, () => shot(out, .15) ? 2.2 : .1); };
 
 /** Stars: a high, slow chord whose notes swell and fade by themselves. */
 const stars: Voice = (c, _, out, more) => {
@@ -87,10 +92,12 @@ const stars: Voice = (c, _, out, more) => {
   return () => { stop(); for (const { o } of all) o.stop(); };
 };
 
-/** The North Pole: the wind over snow, with sleigh bells passing far off. */
+/** The North Pole: a strap of sleigh bells at a steady trot, coming near and passing on, over a little wind. The bells are always the same six, so each shake rings as one. */
 const sleigh: Voice = (c, noise, out, more) => {
-  const low = c.createGain(), stopSnow = snow(c, noise, low, () => true); low.gain.value = .8; low.connect(out);
-  const stop = again(c, more, () => { const t = c.currentTime + .3, many = 5 + Math.floor(Math.random() * 4), beat = between(.27, .31); for (let i = 0; i < many; i++) { const k = Math.sin(Math.PI * (i + .7) / (many + .4)); for (let j = 0; j < 3; j++) strike(c, out, t + i * beat + between(0, .035), [[between(1750, 2150), .055 * k, .4], [between(2550, 3000), .03 * k, .28]]); } return many * beat + between(3, 5.5); });
+  const rate = c.sampleRate, b = c.createBuffer(1, Math.ceil(rate * .9), rate), d = b.getChannelData(0);
+  [2093, 2349, 2637, 3136, 3520, 4186].forEach((hz, k) => { for (const [times, level, long] of [[1, 1, .13], [1.004, .6, .11], [2.41, .16, .045]]) for (let i = 0, from = Math.round(k * .0016 * rate); from + i < d.length; i++) d[from + i] += .09 * level * (2093 / hz) ** .8 * Math.min(1, i / rate / .0015) * Math.exp(-i / rate / long) * Math.sin(2 * Math.PI * hz * times * i / rate); });
+  const low = c.createGain(), stopSnow = snow(c, noise, low, () => true); low.gain.value = .4; low.connect(out);
+  const stop = again(c, more, () => { const t = c.currentTime + .25, many = 14, beat = .29; for (let i = 0; i < many; i++) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = (i % 2 ? .5 : 1) * (.35 + .65 * Math.sin(Math.PI * (i + 1) / (many + 1))); s.connect(g).connect(out); s.start(t + i * beat); } return many * beat + 2; });
   return () => { stop(); stopSnow(); };
 };
 
@@ -143,8 +150,8 @@ const dice: Voice = (c, _, out, more) => again(c, more, () => { let t = c.curren
 /** Thread drawn through cloth: in, and out again. */
 const thread: Voice = (c, noise, out, more) => again(c, more, () => { const t = c.currentTime + .1; swell(c, noise, out, t, .75, 620, 1050, .9, 1.4, .6); swell(c, noise, out, t + 1.05, .95, 980, 560, .9, 1.2, .4); return between(3, 4.4); });
 
-/** A clock that gives each job its turn. */
-const clock: Voice = (c, _, out, more) => { let n = 0; return again(c, more, () => { wood(c, out, c.currentTime + .1, n++ % 2 ? 760 : 940, .8); return .75; }); };
+/** A clock that gives each job its turn: a real tick, and the same one a little lower for the tock. */
+const clock: Voice = (c, _, out, more) => { const tick = clip(c, tickFile); let n = 0; return again(c, more, () => tick(out, .1, n % 2 ? .84 : 1) ? (n++, 1) : .1); };
 
 /** The bell over a shop door. */
 const doorbell: Voice = (c, _, out, more) => again(c, more, () => { const t = c.currentTime + .15; for (const [at, hz, k] of [[0, 880, 1], [.34, 698.5, .85]]) strike(c, out, t + at, [[hz, .5 * k, 1.7], [hz * 2, .12 * k, .9], [hz * 3.01, .05 * k, .4]], .008); return between(4.5, 7); });
@@ -158,7 +165,7 @@ export const voices: Record<string, [Voice, number, string]> = {
   "swerve": [car, .34, "a car passing"],
   "carcassonne": [tiles, .27, "tiles laid on a table"],
   "claus-for-alarm": [snow, 1.1, "wind over snow"],
-  "photographs": [shutter, .52, "a camera shutter"],
+  "photographs": [shutter, .68, "a camera shutter"],
   "jelly": [wobble, .5, "a wobble"],
   "museum-of-one-color": [steps, .39, "footsteps in a quiet hall"],
   "word-tectonics": [stone, .4, "shifting rock"],
@@ -168,9 +175,9 @@ export const voices: Record<string, [Voice, number, string]> = {
   "walk-the-planet": [birds, .2, "birds and a breeze"],
   "catan": [dice, .1, "dice rolling"],
   "stir-the-stars": [stars, .16, "a slow chord"],
-  "north-pole": [sleigh, .7, "distant sleigh bells"],
+  "north-pole": [sleigh, .42, "distant sleigh bells"],
   "stitch-the-sky": [thread, .32, "thread drawn through cloth"],
-  "cpu-scheduler": [clock, .17, "a steady clock"],
+  "cpu-scheduler": [clock, .36, "a steady clock"],
   "marble-run-music-box": [notes, .16, "soft notes"],
   "fake-sale-detector": [doorbell, .11, "a shop bell"],
   "rattle-the-desk": [blocks, .2, "toy blocks toppling"],
