@@ -9,7 +9,7 @@ export async function getStaticPaths() {
   const own = (await projects()).filter(p => !p.data.external);
   return own.map((p, i) => ({ params: { id: p.id }, props: { project: p, next: own[(i + 1) % own.length], previous: own.at(i - 1)! } }));
 }
-const { project, next, previous } = Astro.props, { name, headline, description, object, paint, links, made, more } = project.data;
+const { project, next, previous } = Astro.props, { name, headline, description, object, paint, links, made, ai, more } = project.data;
 const { Content, headings } = await render(project);
 const preview = existsSync(`public/previews/${project.id}.jpg`) ? `previews/${project.id}.jpg` : undefined;   // made by scripts/make-previews.mjs
 const study = headings.length > 0;   // a page with sections is a case study and gets the full width below its opening
@@ -18,7 +18,7 @@ const study = headings.length > 0;   // a page with sections is a case study and
   {study && <p class="intro">{description}</p>}
   {!study && <Content />}
   {links.length > 0 && <div class="links">{links.map((l, i) => <a class={i ? "block" : "go"} href={l.href}>{l.label}</a>)}</div>}
-  {made && <p class="made">{made}</p>}
+  {made && <p class="made">{made}{ai && " I used AI to speed up development."}</p>}
   {study && <div id="study" class="study" slot="study"><Content /></div>}
   <nav id="ways" slot="ways" aria-label="Projects">
     <a class="block" data-way="back" href={at("gallery/")} aria-keyshortcuts="Escape"><kbd>Esc</kbd><span>Back<span class="long"> to gallery</span></span></a>

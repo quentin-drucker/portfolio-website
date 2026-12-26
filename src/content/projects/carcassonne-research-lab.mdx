@@ -12,9 +12,11 @@ links:
   - { label: Play against it, href: "https://quentin-drucker.github.io/carcassonne-research-lab/replay/?play" }
   - { label: All results, href: "https://quentin-drucker.github.io/carcassonne-research-lab/results/" }
   - { label: Code, href: "https://github.com/quentin-drucker/carcassonne-research-lab" }
+ai: true
 made: Independent project, 2026. TypeScript, Python, three.js. Unofficial, and not affiliated with the game's designer or publishers.
 ---
 import Embed from "../../components/Embed.astro";
+import Film from "../../components/Film.astro";
 import Lines from "../../components/Lines.astro";
 import Duels from "../../components/carcassonne/Duels.astro";
 import Seats from "../../components/carcassonne/Seats.astro";
@@ -71,6 +73,8 @@ On its turn, the full player picks its eight best-looking moves. It shuffles the
 The main questions, tests and predictions were written down before the games were played, on shuffles kept apart from the ones used for tuning. The results are corrected for the number of comparisons, and one shuffle counts as one sample however many games were played on it.
 
 The same engine runs in the browser. You can [play against it](https://quentin-drucker.github.io/carcassonne-research-lab/replay/?play), or [photograph a real board](https://quentin-drucker.github.io/carcassonne-research-lab/follow/) and see who is likely to win.
+
+<Film src="https://quentin-drucker.github.io/carcassonne-research-lab/trailer.mp4" level={0.7} poster="media/carcassonne/film.jpg" label="A game of Carcassonne unfolds in 3D, a photograph of a real board is turned into a 3D one, and a table of results fills in" small="media/small/carcassonne-research-lab.mp4" sections={[[0, "The question"], [4.3, "Watch a game"], [12.1, "Play the computer"], [15.3, "Photograph a real board"], [30, "The results"]]}>The project's trailer. It starts silently. Click or tap it for sound.</Film>
 
 ## What it cannot claim
 

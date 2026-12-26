@@ -1,0 +1,40 @@
+---
+// Twelve real boards from the experiment. The same eight spots are taken in either order; only their owners change.
+import { board, table, verdict } from "./draft";
+---
+<catan-draft class="wide">
+  <figure><svg viewBox="-46 -43 92 86" role="img" aria-label="A Catan board with number tokens and the eight settlements placed so far" set:html={board(0, "snake", 8)} /></figure>
+  <div class="side">
+    <div class="pick" role="group" aria-label="Order of picks">
+      <button data-order="snake" aria-pressed="true"><strong>Snake order</strong><small>A B C D, then D C B A</small></button>
+      <button data-order="standard" aria-pressed="false"><strong>Plain order</strong><small>A B C D, then A B C D</small></button>
+    </div>
+    <ol set:html={table(0, "snake", 8)} />
+    <p data-text aria-live="polite">{verdict(0, "snake", 8)}</p>
+    <div class="do"><button class="block" data-play>Pick one by one</button><button class="block" data-next>Another board</button></div>
+    <p class="cap">Each bar adds a seat's first and second settlement. A settlement is worth the number of ways, out of 36, that two dice can hit the tiles it touches: the dots under each number.</p>
+  </div>
+</catan-draft>
+
+<script>
+  import { Draft } from "./draft";
+  if (!customElements.get("catan-draft")) customElements.define("catan-draft", Draft);
+</script>
+
+<style is:global>
+  catan-draft{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:20px clamp(24px,4vw,64px);align-items:center}
+  catan-draft figure{margin:0}catan-draft svg{display:block;width:100%;height:auto;max-height:76vh}
+  catan-draft .tile{fill:color-mix(in srgb,var(--bg) 45%,#fff);stroke:var(--ink);stroke-width:.35}catan-draft .desert{fill:color-mix(in srgb,var(--bg) 82%,#8a6a2c)}
+  catan-draft svg text{text-anchor:middle;font-weight:600;font-size:5.6px;fill:var(--ink)}catan-draft svg .hot{fill:var(--ac);font-weight:700}catan-draft .pips{fill:none;stroke:var(--ink);stroke-width:1.05;stroke-linecap:round}
+  catan-draft .home path{stroke:#1c140c;stroke-width:.6;stroke-linejoin:round}catan-draft svg .home text{font-size:4.6px;font-weight:700}
+  catan-draft .A{--seat:#ad2a1f;--on-seat:#fff}catan-draft .B{--seat:#235398;--on-seat:#fff}catan-draft .C{--seat:#fffdf6;--on-seat:#1c140c}catan-draft .D{--seat:#ee9a33;--on-seat:#1c140c}
+  catan-draft .home path{fill:var(--seat)}catan-draft svg .home text{fill:var(--on-seat)}
+  catan-draft .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}catan-draft .pick button{text-align:left;padding:11px 14px;border:1.5px solid var(--ink)}catan-draft .pick strong,catan-draft .pick small{display:block;line-height:1.3}
+  catan-draft .pick [aria-pressed=true]{background:var(--ac);color:var(--on)}catan-draft .pick button:hover strong{text-decoration:underline}
+  catan-draft ol{list-style:none;margin:22px 0 14px;padding:0}catan-draft li{display:grid;grid-template-columns:32px 1fr 38px;gap:10px;align-items:center;margin:0 0 7px}
+  catan-draft .tag{display:grid;place-items:center;height:32px;background:var(--seat);color:var(--on-seat);border:1.5px solid #1c140c}
+  catan-draft .bar{display:flex;gap:2px;height:32px}catan-draft .bar i{display:grid;place-items:center;font-style:normal;font-weight:600;background:var(--ac);color:var(--on)}catan-draft .bar .second{background:none;color:var(--ink);border:2px solid var(--ac)}
+  catan-draft li strong{font-size:22px;text-align:right;font-variant-numeric:tabular-nums}catan-draft [data-text]{min-height:3em;margin:0 0 12px;font-weight:600}
+  catan-draft .do{display:flex;flex-wrap:wrap;gap:12px}catan-draft .cap{margin:18px 0 0;font-size:16px;line-height:1.45}
+  @media(max-width:760px){catan-draft{grid-template-columns:minmax(0,1fr)}}
+</style>

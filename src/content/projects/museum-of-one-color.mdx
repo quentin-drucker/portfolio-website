@@ -1,7 +1,7 @@
 ---
 name: Museum of One Color
 note: A gallery hung by color
-description: Pick a color and walk through a gallery hung only with public-domain art that matches it.
+description: Pick a color and walk through a gallery hung only with famous art that matches it, from 476 museums.
 order: 7
 kinds: [art, toys]
 object: museum-of-one-color
@@ -11,7 +11,8 @@ links:
   - { label: Walk in, href: "https://quentin-drucker.github.io/museum-of-one-color/" }
   - { label: Trailer, href: "https://quentin-drucker.github.io/museum-of-one-color/trailer.mp4" }
   - { label: Code, href: "https://github.com/quentin-drucker/museum-of-one-color" }
-made: "December 2026. Three.js and JavaScript. Pictures from the Art Institute of Chicago (public domain, CC0). This is not an official museum project."
+ai: true
+made: "December 2026. Three.js and JavaScript. Public-domain works, pictured through Wikimedia Commons, the Art Institute of Chicago and the Cleveland Museum of Art, with facts from Wikidata. This is not an official museum project."
 ---
 import Film from "../../components/Film.astro";
 
@@ -19,6 +20,8 @@ import Film from "../../components/Film.astro";
 
 Choose a paint and the whole museum turns that color: walls, floor and furniture. Only the pictures keep their own colors, and all of them match the room. Click any spot in a painting to repaint the museum from it, or walk through a doorway into a neighboring color.
 
-The hard part was choosing the art. The Art Institute lists about 44,000 public-domain works, too many to download just to look at their colors. Its records include a tiny blurred preview of each one, so I used those to find the best works for 366 colors, then downloaded only the 635 that made it onto the walls.
+Or search for something. Type an artist, a museum, a period or a style, spelled roughly right, and what you find is hung in the room around you. "Van goh" works.
+
+The hard part was choosing the art: 2,968 works from 476 museums. To judge what is famous, I counted how many languages have a Wikipedia article about the work itself. The best known are always in, and the rest were picked paint by paint. Bright green and violet are rare in famous art, so there the nearest matches fill the walls, and the label says so.
 
 The look comes from Matisse's *The Red Studio*: flat paint, with furniture drawn in bare lines.

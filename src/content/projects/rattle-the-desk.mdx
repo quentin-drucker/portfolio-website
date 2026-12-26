@@ -10,11 +10,12 @@ glow: "#ff8a5c"
 links:
   - { label: Play it, href: "https://quentin-drucker.github.io/rattle-the-desk/" }
   - { label: Code, href: "https://github.com/quentin-drucker/rattle-the-desk" }
+ai: true
 made: "December 2026. Three.js and JavaScript, with Rapier for the physics. There are no model, texture or sound files."
 ---
 import Film from "../../components/Film.astro";
 
-<Film src="media/toys/desk.mp4" poster="media/toys/desk.jpg" label="Wooden blocks bursting apart across a desk">Filmed in the app. No sound here.</Film>
+<Film src="media/toys/desk.mp4" level={0.58} poster="media/toys/desk.jpg" label="Marbles run down a xylophone ramp, dominoes fall, bombs scatter toys, and blocks fly together to spell Rattle the Desk" sections={[[0, "Marble run"], [4.4, "Dominoes"], [9.15, "Bombs"], [15.92, "Rattle and tidy up"]]}>Filmed in the app. It starts silently. Click or tap it for sound.</Film>
 
 Knock over the dominoes, fire the cannon, or drop in any of 18 toys and see what breaks. *Tidy up* mends everything. You can also turn gravity off, or make every toy bouncy.
 

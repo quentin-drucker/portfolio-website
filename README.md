@@ -35,6 +35,8 @@ Add one `.mdx` file to `src/content/projects/`. The top of the file holds the na
 - **Name and mist on the opening page:** `python scripts/make-opening.py` (needs numpy and Pillow) draws both. After changing the letters, update the two heights in the `writeName` calls in `src/scripts/scene.ts` if the picture sizes it prints have changed.
 - **Stones:** `scripts/make-stones.py` sculpts and bakes them in Blender. Then save `tone.npy` and `normal.npy` as 1536 x 1152 WebP (quality 70) in `public/textures/stones-Diffuse.webp` and `stones-nor_gl.webp`, and pack the model with `npx @gltf-transform/cli meshopt stones.glb public/models/stones.glb`.
 - **The garden:** `src/scripts/garden.ts` holds the hours of the day (`HOURS`), the mountains and what grows where (`grow`); `src/scripts/plinths.ts` carves the pedestals.
+- **How much to write:** match the work. Research, class projects with results, and anything that took weeks get a case study with a figure drawn from its real data, like Catan and Pandemic. A small toy gets a short page.
+- **AI:** `ai: true` adds the line "I used AI to speed up development." to the side panel. Leave it out where the page already says more.
 - **A short page:** write a few paragraphs, with a picture from `src/assets/toys` or a `<Film>` at the top. `feed-the-fish.mdx` is the model. Films start silently when a visitor reaches them. `sections` marks parts of a film on its time bar, as `[seconds, title]`. If the file is over about 15 MB, add a 540p copy in `public/media/small` and name it in `small`, for phones and slow connections. If the film has sound, `level` (0 to 1) sets its starting volume: aim for about -20 LUFS overall, with no moment above -13. Set `course: true` if it was made for a class.
 - **A case study:** use `##` headings. The page then gets the full-width layout. `learning-to-swerve.mdx` and `carcassonne-research-lab.mdx` are the models.
 - **Only a link:** set `external`, and it appears in All work.
@@ -67,11 +69,13 @@ None open.
 
 `python -X utf8 scripts/export-carcassonne.py <path to the Carcassonne project>` rebuilds `src/data/carcassonne.json`. It stops if the raw games or win shares differ from the published ones.
 
+`python -B scripts/export-studies.py <Catan project> <Pandemic project>` rebuilds `src/data/catan.json` and `src/data/pandemic.json`. It stops if the averages, wins or win rates differ from the published ones.
+
 `<senior project>/.venv/Scripts/python.exe -X utf8 scripts/export-worlds.py <senior project>` rebuilds `src/data/worlds.json` and the pictures in `public/media/worlds`. It stops if the analyzer's measurements differ from the ones each world was built with. The seven sample photographs there are by unknown photographers.
 
 `python -X utf8 scripts/export-claus.py <path to the game>` rebuilds `src/data/claus.json` from the recorded bot matches. It stops if they differ from the game's own balance record. The film and pictures in `public/media/claus` were captured from the game while the same bots played.
 
-`src/components/jelly/physics.js` and `shapes.js` are unchanged copies from the poke-the-jelly repository, so the figure runs the toy's real simulation. Copy them again if the toy changes. The film is cut from the toy's trailer.
+`src/components/jelly/physics.js` and `shapes.js` are unchanged copies from the poke-the-jelly repository, so the figure runs the toy's real simulation. Copy them again if the toy changes. The film is the toy's own trailer.
 
 `python -X utf8 scripts/import-photographs.py <folder with the edited photographs>` makes the site's copies in `src/assets/photographs`. To add one, name it in that script, run it, then place it in a row in `src/content/projects/photographs.mdx`.
 

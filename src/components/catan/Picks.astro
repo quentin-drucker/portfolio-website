@@ -1,0 +1,22 @@
+---
+// What each seat's two picks are worth on average, in both orders, over 100,000 games each.
+import data from "../../data/catan.json";
+const orders = [["snake", "Snake order"], ["standard", "Plain order"]] as const;
+---
+<div class="wide picks">
+  {orders.map(([id, name]) => <figure>
+    <table>
+      <caption>{name}</caption>
+      <thead><tr><th scope="col">Seat</th><th scope="col">First pick + second pick</th><th scope="col">Points</th><th scope="col">Wins</th></tr></thead>
+      <tbody>{data.seats[id].map(s => <tr><th scope="row">{s.seat}</th><td><span class="bar"><i style={`width:${s.first / 23 * 100}%`}>{s.first.toFixed(2)}</i><i class="second" style={`width:${s.second / 23 * 100}%`}>{s.second.toFixed(2)}</i></span></td><td>{s.total.toFixed(2)}</td><td>{Math.round(s.wins)}%</td></tr>)}</tbody>
+    </table>
+  </figure>)}
+  <p>Averages of 100,000 games in each order, on the same boards, with the 6s and 8s kept apart. A tie for first is split between the winners.</p>
+</div>
+<style>
+  .picks{display:grid;grid-template-columns:1fr 1fr;gap:20px clamp(24px,4vw,64px)}figure{margin:0}.picks p{grid-column:1/-1;margin:0;max-width:64ch;font-size:16px;line-height:1.45}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}caption{text-align:left;font-weight:700;font-size:21px;margin-bottom:8px}thead th{font-size:14.5px;font-weight:400;text-align:left;padding:0 0 6px}
+  tbody th{width:44px;text-align:left;font-size:20px}td:nth-child(n+3),thead th:nth-child(n+3){width:62px;text-align:right}td{padding:4px 0}td:last-child{font-weight:700}
+  .bar{display:flex;gap:2px;height:32px}.bar i{display:grid;place-items:center;font-style:normal;font-size:15px;background:var(--ac);color:var(--on);min-width:0}.bar .second{background:none;color:var(--ink);border:2px solid var(--ac)}
+  @media(max-width:900px){.picks{grid-template-columns:minmax(0,1fr)}}@media(max-width:760px){tbody th{width:42px}td:nth-child(n+3),thead th:nth-child(n+3){width:50px}.bar i{font-size:14px}}
+</style>
