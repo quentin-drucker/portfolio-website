@@ -17,13 +17,13 @@ const study = headings.length > 0;   // a page with sections is a case study and
 <Page title={name} heading={headline} description={description} object={object} paint={paint} preview={preview} facts={work(project, preview ?? "preview.jpg")}>
   {study && <p class="intro">{description}</p>}
   {!study && <Content />}
-  {links.length > 0 && <div class="links">{links.map((l, i) => <a class={i ? undefined : "go"} href={l.href}>{l.label}</a>)}</div>}
+  {links.length > 0 && <div class="links">{links.map((l, i) => <a class={i ? "block" : "go"} href={l.href}>{l.label}</a>)}</div>}
   {made && <p class="made">{made}</p>}
-  {study && <a class="more" href="#study">{more}</a>}
+  {study && <a class="block more" href="#study">{more} <b>↓</b></a>}
   {study && <div id="study" class="study" slot="study"><Content /></div>}
   <nav id="ways" slot="ways" aria-label="Projects">
-    <a data-way="back" href={at("gallery/")} aria-keyshortcuts="Escape"><kbd>Esc</kbd><span>Back<span class="long"> to gallery</span></span></a>
-    <a data-way="previous" href={at(`work/${previous.id}/`)} aria-label={`Previous project: ${previous.data.name}`} aria-keyshortcuts="ArrowLeft"><kbd>←</kbd><span>Previous<span class="long">: {previous.data.name}</span></span></a>
-    <a data-way="next" href={at(`work/${next.id}/`)} aria-label={`Next project: ${next.data.name}`} aria-keyshortcuts="ArrowRight"><span>Next<span class="long">: {next.data.name}</span></span><kbd>→</kbd></a>
+    <a class="block" data-way="back" href={at("gallery/")} aria-keyshortcuts="Escape"><kbd>Esc</kbd><span>Back<span class="long"> to gallery</span></span></a>
+    <a class="block" data-way="previous" href={at(`work/${previous.id}/`)} aria-label={`Previous project: ${previous.data.name}`} aria-keyshortcuts="ArrowLeft"><b>←</b><span><small>Previous</small><span class="long">{previous.data.name}</span></span></a>
+    <a class="block" data-way="next" href={at(`work/${next.id}/`)} aria-label={`Next project: ${next.data.name}`} aria-keyshortcuts="ArrowRight"><span><small>Next</small><span class="long">{next.data.name}</span></span><b>→</b></a>
   </nav>
 </Page>

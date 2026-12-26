@@ -11,7 +11,7 @@ const work = (id: string) => at(`work/${id}/`);
   <p class="intro">I study computer science, with a minor in art, at Connecticut College, class of 2027. I am a scholar at the Ammerman Center for Arts and Technology.</p>
   <p>I like problems where an image and a system explain each other: graphics, computer vision, simulation, and worlds that build themselves.</p>
   <p>I am also a teaching assistant for 3D animation and worldbuilding, where I help students learn Maya and Unreal Engine.</p>
-  <div class="links">{email ? <a class="go" href={`mailto:${email}`}>Email me</a> : null}<a class={email ? undefined : "go"} href={at("resume/")}>Résumé</a><a href="https://www.linkedin.com/in/quentin-drucker">LinkedIn</a><a href="https://github.com/quentin-drucker">GitHub</a></div>
+  <div class="links">{email ? <a class="go" href={`mailto:${email}`}>Email me</a> : null}<a class={email ? "block" : "go"} href={at("resume/")}>Résumé</a><a class="block" href="https://www.linkedin.com/in/quentin-drucker">LinkedIn</a><a class="block" href="https://github.com/quentin-drucker">GitHub</a></div>
 
   <div class="study" slot="study">
     <h2>What I am looking for</h2>

@@ -2,6 +2,7 @@
 import Page from "../../layouts/Page.astro";
 import { at, projects } from "../../lib";
 const all = await projects();
+const kinds = [["research", "Research"], ["games", "Games"], ["toys", "Web toys"], ["art", "Art and pictures"], ["tools", "Tools and data"]];
 const groups = [
   { title: "Senior research projects", list: all.filter(p => p.data.senior) },
   { title: "Made for fun and out of curiosity", list: all.filter(p => !p.data.senior && !p.data.course) },
@@ -9,6 +10,36 @@ const groups = [
 ];
 ---
 <Page title="All work" description="Every project by Quentin Drucker in one plain list: research, games, generative worlds and web toys.">
-  {groups.map(g => <h2>{g.title}</h2><ul class="all">{g.list.map(p => <li><a href={p.data.external ?? at(`work/${p.id}/`)}><strong>{p.data.name}</strong><small>{p.data.note}{p.data.external && " (opens the project)"}</small></a></li>)}</ul>)}
+  <work-filter>
+    <div role="group" aria-label="Show"><button class="block" data-kind="" aria-pressed="true">Everything</button>{kinds.map(([kind, label]) => <button class="block" data-kind={kind} aria-pressed="false">{label}</button>)}</div>
+    <p role="status">{all.length} projects</p>
+  </work-filter>
+  {groups.map(g => <h2>{g.title}</h2><ul class="all">{g.list.map(p => <li data-kinds={p.data.kinds.join(" ")}><a href={p.data.external ?? at(`work/${p.id}/`)}><strong>{p.data.name}</strong><small>{p.data.note}{p.data.external && " (opens the project)"}</small></a></li>)}</ul>)}
   <p>This site is a project too: <a href={at("making/")}>how it was made</a>.</p>
 </Page>
+
+<script>
+  // The choice is kept in the address, so going back or sharing the link shows the same list.
+  class WorkFilter extends HTMLElement {
+    connectedCallback() {
+      const buttons = [...this.querySelectorAll<HTMLButtonElement>("button")], lists = [...this.parentElement!.querySelectorAll<HTMLElement>(".all")], status = this.querySelector("p")!;
+      const show = (kind: string) => {
+        let count = 0;
+        for (const list of lists) {
+          const items = [...list.children] as HTMLElement[]; for (const li of items) { li.hidden = !!kind && !li.dataset.kinds!.split(" ").includes(kind); if (!li.hidden) count++; }
+          list.hidden = (list.previousElementSibling as HTMLElement).hidden = items.every(li => li.hidden);
+        }
+        for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.kind === kind));
+        status.textContent = `${count} projects`;
+      };
+      for (const b of buttons) b.onclick = () => { show(b.dataset.kind!); history.replaceState(history.state, "", b.dataset.kind ? `#${b.dataset.kind}` : location.pathname + location.search); };
+      const kind = location.hash.slice(1); if (buttons.some(b => b.dataset.kind === kind)) show(kind);
+    }
+  }
+  if (!customElements.get("work-filter")) customElements.define("work-filter", WorkFilter);
+</script>
+
+<style>
+  work-filter{display:block;margin:0 0 34px}work-filter div{display:flex;flex-wrap:wrap;gap:12px 8px}work-filter button{padding:0 13px}work-filter p{margin:18px 0 0;font-weight:600}
+  @media(scripting:none){work-filter{display:none}}
+</style>

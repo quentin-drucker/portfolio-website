@@ -8,6 +8,7 @@ Every project is an object standing on raked sand, in an endless ring that turns
 
 - **The ring never gets heavier.** Only the objects near the front are loaded, so it can hold any number of projects. Most objects are built from code and have no model file to download.
 - **The sand is a shader.** Its grooves bend around whatever stands in it, and your strokes are drawn into the same pattern.
+- **It can be heard.** Sand hisses under the rake and drags as the ring turns, a light wind comes and goes, and buttons press softly into the sand, once a visitor switches the sound on. All of it is made in code and follows the speed of what moves (`src/scripts/sound.ts`).
 - **It works without 3D.** Every page is plain HTML first. Without WebGL, the gallery is a list of links. It can be used with a keyboard, and it respects reduced motion.
 - **The figures run on real results.** The charts and replays come from each project's recorded data, and the export scripts stop if the numbers do not match.
 
@@ -34,6 +35,7 @@ Add one `.mdx` file to `src/content/projects/`. The top of the file holds the na
 - **Only a link:** set `external`, and it appears in All work.
 - **An object in the gallery:** every project gets one. Add its name to the `object` list in `src/content.config.ts` and its size to `EX` in `src/scripts/scene.ts`. Build a small one from simple shapes in `src/scripts/toys.ts`, which costs no download; load a model in `make` only for a major project, and compress it first (`npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt`). Set `glow` in its text file to the color its block takes when it is centered. The gallery is an endless ring: only the objects near the front are loaded, so it can hold any number.
 
+- **The filter on All work:** set `kinds` to one or more of research, games, toys, art and tools.
 - **Search engines:** the hidden labels come from the same fields (`src/facts.ts`). If you made it with someone, put their name in `partner` as well as `made`.
 - **A link preview:** after a build, `node scripts/make-previews.mjs <file name without .mdx>` photographs the object for shared links. Until then the page uses the gallery picture. With no name it redoes them all.
 

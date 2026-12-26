@@ -1,6 +1,7 @@
 ---
 // A page beside the 3D scene: the object stands on the left (above, on a phone) and the text scrolls. `study` holds a full-width case study.
 import Base from "./Base.astro";
+import Switch from "../components/Switch.astro";
 interface Props { title: string; heading?: string; description: string; object?: string; paint?: { sand: string; accent: string }; preview?: string; facts?: object[] }
 const { title, heading = title, description, object, paint, preview, facts } = Astro.props;
 ---
@@ -12,7 +13,7 @@ const { title, heading = title, description, object, paint, preview, facts } = A
         <h1 tabindex="-1">{heading}</h1>
         <slot />
       </div>
-      {object && <button id="wire" class="plain" aria-pressed="false">Show wireframe</button>}
+      {object && <Switch id="wire" icon="wire">See how it’s built</Switch>}
     </div>
     <slot name="study" />
   </article>

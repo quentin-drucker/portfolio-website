@@ -9,15 +9,16 @@ import { toys } from "./toys";
 type Vec2 = [number, number];
 interface Exhibit { w: number; d: number; h: number; turn: number; near: number; top: number; [k: string]: any }
 export interface Where { view: string; object: string | null; colors: string[] }
-interface Options { root: string; order: string[]; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void }
+interface Options { root: string; order: string[]; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void; raked(pixels: number, x: number): void; moving(ring: number, view: number): void; settled(): void; fronted(id: string): void }
 
 // The visitor stands in the middle of a ring this wide. Its circumference is not the limit: objects wait in an endless queue, and only those near the front exist.
+const RAKE = { w: 32, h: 20, z: -6.5, px: 64 };   // the sand that can be raked: everything a visitor can see, at this many pixels to the unit
 const R = 9, GAP = 1.25, SLOTS = 9, TAN = .6115;   // SLOTS: the most objects the sand can be raked around at once; TAN: the height the camera sees at distance 1
 const narrow = () => innerWidth <= 760;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
-export async function createScene(stage: HTMLElement, { root, order, calm, first, open, enter, paint, lost }: Options) {
+export async function createScene(stage: HTMLElement, { root, order, calm, first, open, enter, paint, lost, raked: scratched, moving, settled: landed, fronted }: Options) {
   await document.fonts.load("700 200px 'Familjen Grotesk'").catch(() => 0);
   let view = first.object ?? first.view, pal = first.colors.map(hex), palTo = pal.map(c => [...c]);
   const css = (c: number[]) => `rgb(${c.map(Math.round)})`;
@@ -72,7 +73,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     const float K=6.28318/.17;
     float line(float x){float s=sin(x*K);return s*.75+s*s*.45;}
     float txt(vec2 p){vec2 u=(p-nr.xy)/nr.zw+.5;return any(greaterThan(abs(u-.5),vec2(.5)))?0.:texture2D(name,vec2(u.x,1.-u.y)).r*nm;}
-    float soft(vec2 u){vec2 e=vec2(5./1280.,0.),f=vec2(0.,5./800.);u.y=1.-u.y;return (texture2D(rake,u+e).a+texture2D(rake,u-e).a+texture2D(rake,u+f).a+texture2D(rake,u-f).a)*.25;}
+    float soft(vec2 u){vec2 e=vec2(${(5 / RAKE.w / RAKE.px).toFixed(6)},0.),f=vec2(0.,${(5 / RAKE.h / RAKE.px).toFixed(6)});u.y=1.-u.y;return (texture2D(rake,u+e).a+texture2D(rake,u-e).a+texture2D(rake,u+f).a+texture2D(rake,u-f).a)*.25;}
     vec2 F;float X,M;   // what height() last found; M is how much of it the visitor raked
     float height(vec2 p,float fade){vec2 f=field(p);float t=txt(p);F=f;X=t;M=0.;float ring=1.-smoothstep(-.02,.02,f.y);
       float h=mix(line(length(p)+.1*smoothstep(2.,5.,length(p))*sin(5.*atan(p.x,-p.y))),line(f.x),ring)*fade*smoothstep(.0,.09,f.x)+.9*exp(-pow(f.y/.05,2.))*fade;
@@ -100,18 +101,18 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     const h = w * nameC.height / 2048; U.nr.value.set(x, z + h / 2, w, h); nameT.dispose(); nameT.needsUpdate = true; return z + h;
   }
   // The visitor's own raking. It settles again a few seconds after the last stroke.
-  const RW = 1280, RH = 800, rakeC = Object.assign(document.createElement("canvas"), { width: RW, height: RH }), rx = rakeC.getContext("2d")!, rakeT = new T.CanvasTexture(rakeC); rakeT.colorSpace = T.NoColorSpace; rakeT.generateMipmaps = false; rakeT.minFilter = T.LinearFilter; rakeT.premultiplyAlpha = true; U.rake.value = rakeT; U.rr.value.set(0, -4.5, 16, 10);
+  const RW = RAKE.w * RAKE.px, RH = RAKE.h * RAKE.px, rakeC = Object.assign(document.createElement("canvas"), { width: RW, height: RH }), rx = rakeC.getContext("2d")!, rakeT = new T.CanvasTexture(rakeC); rakeT.colorSpace = T.NoColorSpace; rakeT.generateMipmaps = false; rakeT.minFilter = T.LinearFilter; rakeT.premultiplyAlpha = true; U.rake.value = rakeT; U.rr.value.set(0, RAKE.z, RAKE.w, RAKE.h);
   // A flat head of seven teeth is pulled along behind the pointer, as on a string, so it turns smoothly. Its grooves have the same shape as the rest of the sand.
-  const TOOTH = .17 * RW / 16, HALF = 3.5 * TOOTH, REACH = 30;
+  const TOOTH = .17 * RAKE.px, HALF = 3.5 * TOOTH, REACH = 24;
   const one = Object.assign(document.createElement("canvas"), { width: 32, height: 1 }), line = one.getContext("2d")!;   // one groove, repeated across the head
   for (let k = 0; k < 32; k++) { const s = Math.sin((k / 32 - .25) * Math.PI * 2), g = Math.round(((s * .75 + s * s * .45) / 2.7 + .5) * 255); line.fillStyle = `rgb(${g},${g},${g})`; line.fillRect(k, 0, 1, 1); }
   const grooves = rx.createPattern(one, "repeat")!;
   // Strokes ease in and out of the sand over FADE. The part still fading out is redrawn each frame; the rest is kept in `done`.
   interface Pull { q: number[]; m: number[]; far: number }
-  const FADE = 80, done = Object.assign(document.createElement("canvas"), { width: RW, height: RH }).getContext("2d")!;
+  const FADE = 64, done = Object.assign(document.createElement("canvas"), { width: RW, height: RH }).getContext("2d")!;
   let raked = 0, tip: Vec2 | null = null, head: { x: number; y: number; dx: number; dy: number } | null = null, pulls: Pull[] = [], length = 0, fresh = false;
   function rake(p) {
-    const x = (p.x / 16 + .5) * RW, y = ((p.z + 4.5) / 10 + .5) * RH, from = tip ?? [x, y], n = Math.ceil(Math.hypot(x - from[0], y - from[1]) / 7); tip = [x, y]; head ??= { x, y, dx: 0, dy: 0 };
+    const x = (p.x / RAKE.w + .5) * RW, y = ((p.z - RAKE.z) / RAKE.h + .5) * RH, from = tip ?? [x, y], n = Math.ceil(Math.hypot(x - from[0], y - from[1]) / 7); tip = [x, y]; head ??= { x, y, dx: 0, dy: 0 };
     for (let i = 1; i <= n; i++) {
       const vx = from[0] + (x - from[0]) * i / n - head.x, vy = from[1] + (y - from[1]) * i / n - head.y, l = Math.hypot(vx, vy); if (l <= REACH) continue;
       const dx = vx / l, dy = vy / l, hx = head.x + dx * (l - REACH), hy = head.y + dy * (l - REACH), turned = head.dx * dx + head.dy * dy < .8, ox = turned ? dx : head.dx, oy = turned ? dy : head.dy;
@@ -208,17 +209,17 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
 
   /* Camera and layout */
   const cur = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 }, to = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 };
-  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false;
+  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false, turning = false;
   function layout() {
     const nr = narrow(); if (nr === was) return; was = nr;
     U.flat0.value = nr ? writeName(["Quentin", "Drucker"], 0, -5.6, 5.6) + .1 : writeName(["Quentin Drucker"], 0, -4.9, 9.6) + .1;
     key.position.set(-6, 9.5, -4.4).add(key.target.position.set(0, 0, -6)); Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 28 }); key.shadow.camera.updateProjectionMatrix();
     U.ctr.value.set(0, 0); U.far.value = nr ? 24 : 21;
-    hint = nr ? "Swipe to turn" : "Scroll to turn, drag the sand to rake it"; r.shadowMap.needsUpdate = true; tellHint();
+    hint = nr ? "Swipe to turn" : "Scroll or drag to turn. Drag the sand to rake it."; r.shadowMap.needsUpdate = true; tellHint();
   }
   let hint = ""; const tellHint = () => { const p = document.getElementById("hint"); if (p) p.textContent = hint; };
   /** Bring an object to the front, the short way around. */
-  function turnTo(e) { goal += off(e.s, goal); front = e; aim(); }
+  function turnTo(e) { goal += off(e.s, goal); front = e; fronted(e.id); aim(); }
   const nearest = () => all.reduce((a, b) => Math.abs(off(b.s, goal)) < Math.abs(off(a.s, goal)) ? b : a);
   const turn = (step: number): HTMLElement | null => { const e = all[(front.i + step + all.length) % all.length]; turnTo(e); return e.label; };
   // How far the gallery steps back. Wide screens show the front object and both neighbors whole, and cut through the next one on each side.
@@ -243,13 +244,14 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
   function frame(n) {
     if (gone) return;
     const dt = Math.min(.05, (n - last) / 1e3); last = n; const k = calm ? 1 : 1 - Math.exp(-dt * 3), q9 = calm ? 1 : 1 - Math.exp(-dt * 9); let busy = false;
-    cur.p.lerp(to.p, k); cur.t.lerp(to.t, k); for (const q of ["ox", "oy"]) cur[q] += (to[q] - cur[q]) * k;
+    const went = cur.p.distanceTo(to.p); cur.p.lerp(to.p, k); cur.t.lerp(to.t, k); for (const q of ["ox", "oy"]) cur[q] += (to[q] - cur[q]) * k;
     cam.position.copy(cur.p); cam.lookAt(cur.t); cam.setViewOffset(W, H, cur.ox, cur.oy, W, H); cam.updateMatrixWorld();
     const n0 = U.nm.value; U.nm.value += ((view === "opening" ? 1 : 0) - n0) * k; if (Math.abs(U.nm.value - n0) > 1e-3) busy = true;
     let d = 0; pal = pal.map((c, i) => c.map((x, j) => { d += Math.abs(palTo[i][j] - x); return x + (palTo[i][j] - x) * k; })); if (d > .3) { paint(css(pal[0]), css(pal[1])); busy = true; }
     const [cr, cg, cb] = pal[0].map(x => x / 255); U.bg.value.set(cr, cg, cb); plaster.color.setRGB(cr, cg, cb, T.SRGBColorSpace);
     const p0 = pos, q0 = lean; pos += (goal - pos) * (calm ? 1 : grab ? 1 : 1 - Math.exp(-dt * 5)); if (Math.abs(goal - pos) < 1e-3) pos = goal; lean += ((view === "gallery" ? 1.3 : 0) - lean) * k;
     if (pos !== p0 || Math.abs(lean - q0) > 1e-3) { r.shadowMap.needsUpdate = true; busy = true; stock(); }
+    if (dt && !calm) { moving((pos - p0) / dt, (went - cur.p.distanceTo(to.p)) / dt); if (Math.abs(goal - pos) > .5) turning = true; else if (turning && !grab && Math.abs(goal - pos) < .45) { turning = false; if (view === "gallery") landed(); } }
     const far = reach() + 1.5; let slot = 0;
     for (const e of all) { e.off = off(e.s, pos); const a = e.off / R, q = R - lean * Math.exp(-e.off * e.off / 3); e.x = Math.sin(a) * q; e.z = -Math.cos(a) * q; e.root.position.x = e.x; e.root.position.z = e.z; e.root.visible = e.up > 0 || e.ready; }
     for (const e of [...all].sort((a, b) => a.off - b.off)) if (e.up > .01 && slot < SLOTS) { e.slot = slot; U.ex.value[slot++].set(e.x, e.z, e.w / 2 * e.up, (e.d || e.w) / 2 * e.up); }   // the sand gives way as an object rises
@@ -292,7 +294,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
       const dx = e.clientX - down[0], dy = e.clientY - down[1]; moved += Math.abs(dx) + Math.abs(dy); down = [e.clientX, e.clientY];
       if (EX[view]) { EX[view].yawTo += dx * .01; wake(); }
       else if (grab) { const by = -dx * TAN * away() / H; goal += by; flick = flick * .6 + by * .4; stock(); wake(); }
-      else if (e.pointerType === "mouse") { cast(e); const p = ray.ray.intersectPlane(ground, v); if (p) rake(p); }
+      else if (e.pointerType === "mouse") { cast(e); const p = ray.ray.intersectPlane(ground, v); if (p) { rake(p); scratched(Math.hypot(dx, dy), e.clientX / W * 2 - 1); } }
       return;
     }
     if (e.pointerType !== "mouse") return;
@@ -324,7 +326,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     }
     if (list) swipes(list); tellHint(); wire(false); heat(null); el.style.cursor = "";
     el.style.touchAction = view === "opening" || view === "gallery" ? "none" : "pan-y"; down = null;   // on a page a vertical swipe scrolls it
-    if (EX[view]) turnTo(EX[view]); else aim(); if (view === "jelly") wob = .8; wake(3200);
+    if (EX[view]) turnTo(EX[view]); else { fronted(front.id); aim(); } if (view === "jelly") wob = .8; wake(3200);
   }
   if (ahead) { await light; await prepare(scene).catch(() => 0); } warm = true; wake(3200);   // the sand, ready before it is first drawn
   return { go, wire, turn, repaint: () => paint(css(pal[0]), css(pal[1])) };

@@ -1,12 +1,19 @@
 // Starts the 3D scene once, then tells it where the visitor is after every page change. The pages work without it.
 import { navigate } from "astro:transitions/client";
 import type { createScene, Where } from "./scene";
+import * as sound from "./sound";
 
 const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const stage = () => document.getElementById("stage")!;
 const where = (): Where => { const b = document.body; return { view: b.classList[0], object: b.dataset.object ?? null, colors: [b.dataset.sand!, b.dataset.accent!] }; };
 const paint = (sand: string, accent: string) => { root.style.setProperty("--bg", sand); root.style.setProperty("--ac", accent); };
 const home = () => stage().dataset.root!, to = (path: string) => navigate(home() + path);
+
+/** The button under the ring opens whatever stands in front. */
+function fronted(id: string) {
+  const a = document.getElementById("open"), name = document.querySelector(`#labels [data-object="${id}"]`)?.firstChild?.textContent; if (!a || !name) return;
+  a.setAttribute("href", JSON.parse(stage().dataset.pages!)[id]); a.setAttribute("aria-label", `Open project: ${name}`);
+}
 
 let scene: Awaited<ReturnType<typeof createScene>> | null = null, mode = "", from: string | null = null, first = true, begun = false, arrived = 0, rolled = 0, lastTurn = 0;
 const phone = matchMedia("(max-width:760px)");
@@ -23,7 +30,7 @@ async function start() {
   const quiet = (navigator as any).connection?.saveData;
   try {
     if (quiet || new URLSearchParams(location.search).has("no3d")) throw Error("3D switched off");
-    const made = await (await import("./scene")).createScene(stage(), { root: home(), order: Object.keys(JSON.parse(stage().dataset.pages!)), calm, first: where(), paint, open: id => navigate(JSON.parse(stage().dataset.pages!)[id]), enter: () => to("gallery/"), lost: flat });
+    const made = await (await import("./scene")).createScene(stage(), { root: home(), order: Object.keys(JSON.parse(stage().dataset.pages!)), calm, first: where(), paint, open: id => navigate(JSON.parse(stage().dataset.pages!)[id]), enter: () => to("gallery/"), lost: flat, raked: sound.rake, moving: sound.move, settled: sound.settle, fronted });
     scene = made; mode = "live"; document.body.classList.add(mode); arrive();
   } catch (e) {
     console.warn("Showing the version without 3D:", (e as Error).message);
@@ -35,7 +42,10 @@ function arrive() {
   const here = where(), wire = document.getElementById("wire");
   scene?.go(here); arrived = performance.now();
   document.querySelectorAll<HTMLElement>("[data-turn]").forEach(b => b.onclick = () => scene?.turn(+b.dataset.turn!));
-  if (wire) wire.onclick = () => { const on = wire.getAttribute("aria-pressed") !== "true"; wire.setAttribute("aria-pressed", String(on)); wire.textContent = on ? "Show finished" : "Show wireframe"; scene?.wire(on); };
+  const quiet = document.getElementById("sound"), say = (on: boolean) => quiet!.setAttribute("aria-checked", String(on));
+  sound.arrive(!!quiet);   // sounds play only where the switch for them is in reach
+  if (quiet) { say(sound.isOn()); quiet.onclick = () => say(sound.toggle()); }
+  if (wire) wire.onclick = () => { const on = wire.getAttribute("aria-checked") !== "true"; wire.setAttribute("aria-checked", String(on)); scene?.wire(on); };
 }
 
 document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); });   // keep the current color; the scene eases to the new one
