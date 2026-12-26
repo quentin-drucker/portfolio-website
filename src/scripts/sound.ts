@@ -86,24 +86,28 @@ export const settle = () => puff(.07, 600, 1.8, .35);
 // Every block sinks into sand when it is pressed, by mouse, finger or key.
 document.addEventListener("click", e => { if ((e.target as Element).closest?.(".block, .go")) puff(.24, 480, .3, .15); }, true);
 
-let facing = "", close = false, waiting = 0, voice: { id: string; out: GainNode; stop(): void } | null = null;
+let facing = "", close = false, once = false, spent = false, heard = 0, waiting = 0, voice: { id: string; out: GainNode; stop(): void } | null = null;
 /** This project now stands in front. */
 export function face(id: string) { facing = id; if (voice && voice.id !== id) hushVoice(); speakSoon(); }
 /** A short wait, so that projects passing by in a fast turn stay silent. */
 function speakSoon() { clearTimeout(waiting); waiting = window.setTimeout(speak, 220); }
 function speak() {
-  if (!close || voice || !voices[facing]) return; const c = ready(); if (!c) return;
-  const [make, level] = voices[facing], out = c.createGain(); out.gain.value = 0; out.connect(c.destination); ease(out.gain, level, .12); voice = { id: facing, out, stop: make(c, noise, out) };
+  if (!close || voice || spent || !voices[facing]) return; const c = ready(); if (!c) return;
+  const [make, level, , acts = 1] = voices[facing], out = c.createGain(); out.gain.value = 0; out.connect(c.destination); ease(out.gain, level, .12); heard = 0;
+  const more = () => { if (voice && voice.out !== out) return false; if (once && heard >= acts * 2) { spent = true; hushVoice(); return false; } heard++; return true; };   // on its own page: one play and one repeat
+  voice = { id: facing, out, stop: () => {} }; voice.stop = make(c, noise, out, more);
 }
 function hushVoice() { if (!voice) return; const { out, stop } = voice; voice = null; ease(out.gain, 0, .3); window.setTimeout(() => { stop(); out.disconnect(); }, 2000); }
 
-/** Whether this page has the switch, and whether a project is close enough to hear: in the gallery, or on its own page. Without the switch nothing may sound, so the wind dies down. */
-export function arrive(hasSwitch: boolean, near: boolean) { here = hasSwitch; close = near; if (here) ready(); if (ctx) breathe(); if (near) speakSoon(); else hushVoice(); }
+/** Whether this page has the switch, and whether a project is close enough to hear: in the gallery, or on its own page. Without the switch nothing may sound, so the wind dies down. `opened`: on its own page, where it plays twice at most. */
+export function arrive(hasSwitch: boolean, near: boolean, opened: boolean) {
+  here = hasSwitch; close = near; once = opened; spent = false; heard = Math.min(heard, voices[facing]?.[3] ?? 1);   // what was heard in the gallery counts as the first play
+  if (here) ready(); if (ctx) breathe(); if (near) speakSoon(); else hushVoice(); }
 
 export function toggle() {
   on = !on; try { localStorage.setItem("sound", on ? "on" : "off"); } catch { /* not remembered */ }
   clearTimeout(stopping);
-  if (on) { ready(); breathe(); speakSoon(); }
+  if (on) { spent = false; ready(); breathe(); speakSoon(); }
   else if (ctx) { hushVoice(); for (const l of Object.values(layers)) ease(l.gain.gain, 0, .08); stopping = window.setTimeout(() => ctx?.suspend(), 500); }
   return on;
 }
