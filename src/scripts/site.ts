@@ -9,8 +9,9 @@ const where = (): Where => { const b = document.body; return { view: b.classList
 const paint = (sand: string, accent: string) => { root.style.setProperty("--bg", sand); root.style.setProperty("--ac", accent); };
 const home = () => stage().dataset.root!, to = (path: string) => navigate(home() + path);
 
-/** The button under the ring opens whatever stands in front. */
+/** The button under the ring opens whatever stands in front, and its sound begins. */
 function fronted(id: string) {
+  sound.face(id);
   const a = document.getElementById("open"), name = document.querySelector(`#labels [data-object="${id}"]`)?.firstChild?.textContent; if (!a || !name) return;
   a.setAttribute("href", JSON.parse(stage().dataset.pages!)[id]); a.setAttribute("aria-label", `Open project: ${name}`);
 }
@@ -43,7 +44,7 @@ function arrive() {
   scene?.go(here); arrived = performance.now();
   document.querySelectorAll<HTMLElement>("[data-turn]").forEach(b => b.onclick = () => scene?.turn(+b.dataset.turn!));
   const quiet = document.getElementById("sound"), say = (on: boolean) => quiet!.setAttribute("aria-checked", String(on));
-  sound.arrive(!!quiet);   // sounds play only where the switch for them is in reach
+  sound.arrive(!!quiet, here.view === "gallery");   // sounds play only where the switch for them is in reach
   if (quiet) { say(sound.isOn()); quiet.onclick = () => say(sound.toggle()); }
   if (wire) wire.onclick = () => { const on = wire.getAttribute("aria-checked") !== "true"; wire.setAttribute("aria-checked", String(on)); scene?.wire(on); };
 }
