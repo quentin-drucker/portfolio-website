@@ -1,6 +1,10 @@
 ---
 import { at } from "../lib";
-interface Props { src: string; poster: string; label: string }
-const { src, poster, label } = Astro.props;
+/** `level`: where the volume starts, 0 to 1, so that every film with sound is about equally loud and none is harsh. */
+interface Props { src: string; poster: string; label: string; level?: number }
+const { src, poster, label, level } = Astro.props;
 ---
-<figure class="wide"><video controls muted playsinline preload="none" width="1280" height="720" poster={at(poster)} aria-label={label}><source src={/^https:/.test(src) ? src : at(src)} type="video/mp4"></video><figcaption><slot /></figcaption></figure>
+<figure class="wide"><video controls muted playsinline preload="none" width="1280" height="720" poster={at(poster)} aria-label={label} data-level={level}><source src={/^https:/.test(src) ? src : at(src)} type="video/mp4"></video><figcaption><slot /></figcaption></figure>
+<script>
+  document.addEventListener("astro:page-load", () => document.querySelectorAll<HTMLVideoElement>("video[data-level]").forEach(v => v.volume = +v.dataset.level!));
+</script>

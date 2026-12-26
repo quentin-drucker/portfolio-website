@@ -148,7 +148,8 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     const price = (big: string, was: string) => new T.MeshStandardMaterial({ roughness: .6, map: drawn(256, x => { x.fillStyle = "#ffd60a"; x.fillRect(0, 0, 256, 256); x.fillStyle = x.strokeStyle = "#141a2c"; x.textAlign = "center"; x.font = "700 104px 'Familjen Grotesk',sans-serif"; x.fillText(big, 128, 128); x.font = "600 54px 'Familjen Grotesk',sans-serif"; x.fillText(was, 128, 212); x.lineWidth = 7; x.beginPath(); x.moveTo(62, 206); x.lineTo(194, 186); x.stroke(); }) });
     ([[-.34, "#e2572c", "#ffe2a8", 0, "$4"], [0, "#17705f", "#c9f2d4", 1, "$18"], [.34, "#5b3fa8", "#ffc4e4", 2, "$35"]] as [number, string, string, number, string][]).forEach(([x, a, b, kind, cost]) => {
       const side = paint(a, .4); add(g, new T.BoxGeometry(.26, .37, .06), [side, side, side, side, art(a, b, kind), side] as any, x, .6, -.12);
-      const tag = add(g, new T.PlaneGeometry(.22, .13), price(cost, "$60"), x, .338, -.03); tag.castShadow = false;
+      const tag = add(g, new T.PlaneGeometry(.22, .13), price(cost, "$60"), x, .338, -.024);   // just clear of the shelf edge: at the same depth the two flicker
+      tag.castShadow = false;
     });
     const tag = g.userData.alive = new T.Group; tag.position.set(.36, .06, .2); tag.scale.setScalar(.72); g.add(tag);
     const shape = new T.Shape([[-.21, 0], [.21, 0], [.21, .27], [.13, .35], [-.13, .35], [-.21, .27]].map(([x, y]) => new T.Vector2(x, y))), hole = new T.Path; hole.absarc(0, .305, .022, 0, 7); shape.holes.push(hole);

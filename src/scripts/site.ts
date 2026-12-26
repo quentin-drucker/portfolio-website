@@ -50,7 +50,33 @@ function arrive() {
 }
 
 document.addEventListener("astro:before-preparation", e => sound.heading(Object.entries<string>(JSON.parse(stage().dataset.pages!)).find(([, path]) => path === (e as any).to.pathname)?.[0]));
-document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); });   // keep the current color; the scene eases to the new one
+/** The buttons that pages share, by what they do. */
+const BAR = { back: "[data-way=back]", previous: "[data-way=previous],[data-turn='-1']", next: "[data-way=next],[data-turn='1']", open: "#open,#enter", sound: "#sound", wire: "#wire", below: "#below" };
+let bar: Partial<Record<keyof typeof BAR, { box: DOMRect; look: HTMLElement }>> = {};
+const each = (f: (name: keyof typeof BAR, e: HTMLElement) => void) => (Object.keys(BAR) as (keyof typeof BAR)[]).forEach(name => { const e = document.querySelector<HTMLElement>(`:is(${BAR[name]}):not(.moving)`); if (e?.offsetWidth) f(name, e); });
+/** Move the shared buttons from where they were on the last page, growing or shrinking on the way; new ones grow in. A stand-in moves, the real button waits underneath, already usable. */
+function glide() {
+  if (calm) return;
+  const time = { duration: 420, easing: "cubic-bezier(.3,.7,.2,1)" }, px = (b: DOMRect) => ({ left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" });
+  const standIn = (e: HTMLElement, into: Element) => { const c = e.cloneNode(true) as HTMLElement; c.removeAttribute("id"); c.classList.add("moving"); c.inert = true; c.ariaHidden = "true"; into.append(c); return c; };
+  const had = bar; bar = {};
+  each((name, e) => {
+    const old = had[name]?.box, now = e.getBoundingClientRect(); delete had[name];
+    if (!old) { e.animate([{ opacity: 0, scale: .7, offset: 0 }, { opacity: 0, scale: .7, offset: .3 }], time); return; }
+    if (Math.abs(old.left - now.left) + Math.abs(old.top - now.top) + Math.abs(old.width - now.width) + Math.abs(old.height - now.height) < 2) return;
+    const c = standIn(e, e.parentElement!); e.animate([{ opacity: 0 }, { opacity: 0 }], time); c.animate([px(old), px(now)], time).finished.finally(() => c.remove());
+  });
+  if (had.open && document.querySelector(BAR.previous)) { const c = standIn(had.open.look, document.body); Object.assign(c.style, px(had.open.box)); c.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .7 }], { ...time, duration: 220, fill: "forwards" }).finished.finally(() => c.remove()); }
+}
+/** In the top bar the button of the page just left rises, and the new one sinks. */
+function press() {
+  const all = [...document.querySelectorAll<HTMLElement>("header nav .block")], now = all.findIndex(b => b.ariaCurrent); if (calm || now === place) return;
+  const as = (b?: HTMLElement) => { const { transform, boxShadow, backgroundColor } = getComputedStyle(b ?? all[0]); return { transform, boxShadow, backgroundColor }; }, up = as(all.find((_, i) => i !== now)), down = now < 0 ? null : as(all[now]);
+  if (down) { all[now].animate([up, down], 260); all[place]?.animate([down, up], 260); }
+}
+let place = -1;
+document.addEventListener("astro:before-swap", () => { place = [...document.querySelectorAll("header nav .block")].findIndex(b => b.ariaCurrent); bar = {}; each((name, e) => bar[name] = { box: (e.parentElement!.querySelector(`.moving:is(${BAR[name]})`) ?? e).getBoundingClientRect(), look: e }); });
+document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); glide(); press(); });   // keep the current color; the scene eases to the new one
 document.addEventListener("astro:page-load", () => {
   const here = where();
   if (first) { first = false; from = here.object; begin(); return; }
