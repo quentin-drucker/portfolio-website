@@ -14,20 +14,15 @@ import ring from "../assets/making/ring.webp";
 const count = (await projects()).length;
 const half = { widths: [480, 800, 1200], sizes: "(max-width: 760px) 92vw, 45vw" };
 ---
-<Page title="How this site was made" description="How Quentin Drucker's portfolio was made: sand drawn by one formula, a ring that never fills up, and the drafts that were given up on the way.">
-  <p class="intro">This site is one of my projects too. Everything stands on raked sand, and the sand rakes itself around whatever I put there.</p>
-  <p>It took several drafts to get here. These are the ideas that stayed, the ones I gave up, and what went wrong on the way.</p>
+<Page title="How this site was made" description="How Quentin Drucker's portfolio was made: four first drafts, sand drawn by a formula, a ring that never fills up, and what broke on the way.">
+  <p class="intro">I wanted one place for a driving study, a board game experiment, a wobbling jelly and thirty photographs, without it turning into a list.</p>
+  <p>This is how it became a ring of objects on raked sand, including the ideas I gave up on the way.</p>
   <Review>Open note: this is a first draft that I have not finished reviewing. I will come back later to polish the wording.</Review>
   <div class="links"><a class="go" href={at("gallery/")}>Open the gallery</a><a class="block" href="https://github.com/quentin-drucker/portfolio-website">Code</a></div>
 
   <div class="study" slot="study">
-    <h2>The sand is a formula</h2>
-    <p>There is no picture of sand. For every point on the floor, a small program on the graphics card works out the distance to the nearest block. A wave runs along that distance, so each groove is a line of points equally far from something.</p>
-    <p>That is why the grooves bend around a block, and why they flow together when two blocks come close. A new project changes the pattern without anyone drawing it.</p>
-    <Sand />
-
     <h2>Four ways to begin</h2>
-    <p>The first drafts were four different sites: one built from my photographs, one with a toy for every project, one that was a walk through a landscape from day to night, and one that opened on a research result.</p>
+    <p>I started by comparing four different sites: one built from my photographs, one with an object for every project, one that was a walk through a landscape, and one that opened on a research result.</p>
     <div class="pair wide">
       <figure><Image src={photograph} alt="A dark photograph of an oystercatcher behind the name Quentin Drucker" {...half} /><figcaption>Photographs</figcaption></figure>
       <figure><Image src={objects} alt="A large glossy red jelly on pink, under the word Jelly" {...half} /><figcaption>Objects</figcaption></figure>
@@ -36,31 +31,40 @@ const half = { widths: [480, 800, 1200], sizes: "(max-width: 760px) 92vw, 45vw" 
     </div>
 
     <h2>The photograph I gave up</h2>
-    <p>I first combined the photographs and the objects. The opening photograph broke into points, lay down and became the ground the projects stood on.</p>
-    <p>I liked walking into it, but I could not choose one photograph to stand for everything I do. The objects were the better half, so they stayed. The sand replaced the photograph, because it takes its shape from the projects.</p>
-    <figure class="wide"><Image src={floor} alt="Six projects on dark blocks, standing on hills made of white points" widths={[640, 1200]} sizes="100vw" /><figcaption>The draft with the photograph as its floor. It also had the wrong car: my research uses an ordinary sedan, so a sports car made no sense.</figcaption></figure>
+    <p>I tried combining the first two. An opening photograph broke into points, lay down and became the ground the projects stood on. I liked walking into it, but I could not choose one photograph to stand for everything I do.</p>
+    <p>The objects were the stronger half, so I kept them and looked for a different floor.</p>
+    <figure class="wide"><Image src={floor} alt="Six projects on dark blocks, standing on hills made of white points" widths={[640, 1200]} sizes="100vw" /><figcaption>The draft with the photograph as its floor. The car was wrong too: my research uses an ordinary sedan, not a sports car.</figcaption></figure>
+
+    <h2>Sand that answers the projects</h2>
+    <p>Raked sand worked because it takes its shape from whatever stands on it. There is no picture of sand here. For every point on the floor, a small program works out the distance to the nearest block and runs a wave along it, so the grooves bend around each project and flow together between them.</p>
+    <p>Move the blocks to see it happen.</p>
+    <Sand />
 
     <h2>From a crowd to a ring</h2>
-    <p>Every project gets an object. With six that looked calm, and with twelve it was cluttered. I did not want to stop adding projects, so I put the visitor in the middle of a circle and let the projects turn around them.</p>
-    <p>The circle is an illusion. The projects wait in a queue, and only the ones near the front exist. They load just before they come into view and are removed after they leave. With twelve projects standing together, the gallery came to 3.2 MB. With 21 in the ring, it opens with 3.0 MB.</p>
+    <p>Six projects looked calm on the sand. Twelve looked cluttered, and I did not want to stop adding more. So I put the visitor in the middle of a circle and let the projects turn around them.</p>
+    <p>The circle is an illusion. Only the projects near the front exist; the others wait in a queue, load just before they come into view, and are removed after they leave. The ring can grow without getting more crowded.</p>
     <div class="pair wide">
       <figure><Image src={crowd} alt="Twelve projects crowded together on the sand" {...half} /><figcaption>Twelve projects in one view</figcaption></figure>
       <figure><Image src={ring} alt="Three projects in view, with two more cut off by the edges" {...half} /><figcaption>The ring, now with {count} projects</figcaption></figure>
     </div>
 
-    <h2>What went wrong</h2>
+    <h2>What I sent back</h2>
     <ul>
-      <li><strong>The page froze.</strong> After five new objects went in, a first visit could stop for two to three seconds while the graphics card prepared them. The test had missed it, because it ran without a real graphics card. The preparation now happens in the background. Firefox can still pause, though less often.</li>
-      <li><strong>The rake left a circle.</strong> Dragging the sand used to press a round patch into it, with grooves only through the middle. Now a flat head with seven teeth follows the pointer, and each stroke fades in and out.</li>
-      <li><strong>The color was in the wrong place.</strong> The centered project first tinted the sand around it. The sand looked better left alone, so now the block under the project takes the color.</li>
+      <li><strong>The highlight.</strong> The centered project first tinted the sand around it. The sand looked better left alone, so now the block under the project takes the color.</li>
+      <li><strong>The sound.</strong> Turning the ring first made a small knock that felt like a cartoon. I wanted it to sound like the place it shows, so now you hear sand and wind, and each project has a short sound of its own.</li>
+      <li><strong>The rake.</strong> Dragging the sand pressed a round patch into it. Now a flat head with seven teeth follows the pointer, and each stroke fades in and out.</li>
     </ul>
 
-    <h2>Without 3D</h2>
-    <p>Every page is ordinary text and pictures first, and the 3D arrives afterwards. If a device cannot show it, the gallery becomes a list of links. Everything works with a keyboard, and the motion settles down for people who ask their device for less of it.</p>
+    <h2>What broke</h2>
+    <ul>
+      <li><strong>The page froze.</strong> A first visit could stop for two to three seconds while the graphics card prepared new objects. The test had missed it, because it ran without a real graphics card. That work now happens in the background, though Firefox can still pause.</li>
+      <li><strong>A landscape turned to spikes.</strong> The small terrain for Photograph to World is smoothed before it is drawn. Safari skipped that step without an error, so the hills came out as needles until the site was tested there.</li>
+    </ul>
+    <p>The 3D is also optional. Every page is ordinary text and pictures first, and everything works with a keyboard.</p>
 
     <h2>Who did what</h2>
-    <p>I worked as the designer and director. I chose between the drafts, said what was wrong with each one, and decided what the next should try. The ring, an object for every project and the color on the blocks came from me. Claude wrote the code, built the smaller objects, and drafted much of the text from my project files.</p>
-    <p>It is made with Astro, TypeScript and three.js. The models I did not make are credited on the <a href={at("about/")}>About page</a>.</p>
+    <p>I set the direction and made the decisions: what the site should feel like, which drafts to drop, which projects belong here, and what to fix next. The ring, an object for every project and the color on the blocks were my ideas.</p>
+    <p>I built it with Claude, an AI assistant, which wrote the site's code, made the smaller objects and drafted much of the text from my project files. It uses Astro, TypeScript and three.js. The models made by other people are credited on the <a href={at("about/")}>About page</a>.</p>
   </div>
 </Page>
 
