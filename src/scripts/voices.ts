@@ -152,26 +152,26 @@ const doorbell: Voice = (c, _, out, more) => again(c, more, () => { const t = c.
 /** Toy blocks toppling: one leans, the others follow. */
 const blocks: Voice = (c, _, out, more) => again(c, more, () => { let t = c.currentTime + .15; const many = 6 + Math.floor(Math.random() * 3); for (let i = 0; i < many; i++) { wood(c, out, t, between(250, 520), between(.55, 1) * (i ? .85 : .6)); t += i ? between(.05, .19) : .38; } return between(3.4, 5.6); });
 
-/** Each voice, how loud it is, what the gallery calls it, and how many acts make one play of it (1 if not given). The levels were evened out by measurement, weighted to human hearing. */
-export const voices: Record<string, [Voice, number, string, number?]> = {
-  "photograph-to-world": [leaves, .5, "wind in the leaves", 3],
+/** Each voice, how loud it is, and what the gallery calls it. How long it plays is the same for all (`PLAYS` in sound.ts). The levels were evened out by measurement, weighted to human hearing. */
+export const voices: Record<string, [Voice, number, string]> = {
+  "photograph-to-world": [leaves, .5, "wind in the leaves"],
   "swerve": [car, .34, "a car passing"],
   "carcassonne": [tiles, .27, "tiles laid on a table"],
-  "claus-for-alarm": [snow, 1.1, "wind over snow", 3],
+  "claus-for-alarm": [snow, 1.1, "wind over snow"],
   "photographs": [shutter, .52, "a camera shutter"],
   "jelly": [wobble, .5, "a wobble"],
-  "museum-of-one-color": [steps, .39, "footsteps in a quiet hall", 7],
+  "museum-of-one-color": [steps, .39, "footsteps in a quiet hall"],
   "word-tectonics": [stone, .4, "shifting rock"],
-  "feed-the-fish": [water, .75, "running water", 30],
-  "pandemic": [heart, .34, "a slow heartbeat", 5],
+  "feed-the-fish": [water, .75, "running water"],
+  "pandemic": [heart, .34, "a slow heartbeat"],
   "wobbly-creatures": [patter, .16, "small wooden feet"],
-  "walk-the-planet": [birds, .2, "birds and a breeze", 2],
+  "walk-the-planet": [birds, .2, "birds and a breeze"],
   "catan": [dice, .1, "dice rolling"],
-  "stir-the-stars": [stars, .16, "a slow chord", 7],
+  "stir-the-stars": [stars, .16, "a slow chord"],
   "north-pole": [sleigh, .7, "distant sleigh bells"],
   "stitch-the-sky": [thread, .32, "thread drawn through cloth"],
-  "cpu-scheduler": [clock, .17, "a steady clock", 8],
-  "marble-run-music-box": [notes, .16, "soft notes", 8],
+  "cpu-scheduler": [clock, .17, "a steady clock"],
+  "marble-run-music-box": [notes, .16, "soft notes"],
   "fake-sale-detector": [doorbell, .11, "a shop bell"],
   "rattle-the-desk": [blocks, .2, "toy blocks toppling"],
   "what-a-dollar-was": [coin, .13, "a ringing coin"],
