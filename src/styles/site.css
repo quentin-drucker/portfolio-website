@@ -77,10 +77,10 @@ html{overscroll-behavior-y:none}.project .hero:last-child .lead{padding-bottom:1
 /* A page beside its object */
 .lead{position:relative;z-index:1;margin-left:auto;width:min(47vw,680px);min-height:100vh;min-height:100svh;background:var(--bg);padding:104px var(--pad) 60px clamp(20px,3vw,48px)}
 /* Where a panel meets the sand its edge is carved into fans of raked ripples. ::before is the carving, ::after its shadow on the sand. */
-:where(.lead,.project .study)::before,:where(.lead,.project .study)::after{content:"";position:absolute;pointer-events:none;background:var(--bg);-webkit-mask:var(--shape);mask:var(--shape)}
+:where(.lead,.study)::before,:where(.lead,.study)::after{content:"";position:absolute;pointer-events:none;background:var(--bg);-webkit-mask:var(--shape);mask:var(--shape)}
 :is(.lead,.study){--shape:url(../assets/border/top-shape.svg) 50% 0/72px 46px repeat-x;--lines:url(../assets/border/top-lines.svg) 50% 0/72px 46px repeat-x}
-:where(.lead,.project .study)::before{inset:-36px 0 auto;height:46px;z-index:-1;background:var(--lines),var(--bg)}
-:where(.lead,.project .study)::after{inset:-43px 0 auto;height:46px;z-index:-2;background:#3c1e05;opacity:.28}
+:where(.lead,.study)::before{inset:-36px 0 auto;height:46px;z-index:-1;background:var(--lines),var(--bg)}
+:where(.lead,.study)::after{inset:-43px 0 auto;height:46px;z-index:-2;background:#3c1e05;opacity:.28}
 @media(min-width:761px){
   .lead{--shape:url(../assets/border/side-shape.svg) 0 0/46px 72px repeat-y;--lines:url(../assets/border/side-lines.svg) 0 0/46px 72px repeat-y}
   .lead::before,.lead::after{position:fixed;inset:0 calc(min(47vw,680px) - 10px) auto auto;width:46px;height:100vh}.lead::after{margin-right:7px}   /* fixed: it reaches both ends of the window at any scroll position */
@@ -114,7 +114,7 @@ video{display:block;width:100%;height:auto;background:#000}
   :is(#ways,#turn) .long{display:none}#ways{grid-template-columns:auto 1fr 1fr;gap:8px;padding:20px 10px 12px}#ways small{font-size:16px;font-weight:700}#ways a:is([data-way]){width:auto;justify-content:center;padding:0 10px;gap:7px}
   .gallery #ways{padding-bottom:12px}.live #turn{inset:auto 10px 0 auto;margin:0;gap:8px;padding-bottom:12px}#turn .block{padding:0 14px}#turn .go{padding:0 15px}
   .lead{width:100%;min-height:56svh;padding:26px var(--pad) 40px}
-  .project .study::before,.project .study::after,.page .lead::before,.lead::after{display:none}   /* here the panel already fills the width */
+  .study::before,.study::after,.page .lead::before,.lead::after{display:none}   /* here the panel already fills the width */
   .project .hero{padding-top:44svh}.page .lead{padding-top:92px;min-height:100svh}.page .hero:has(+.study) .lead{min-height:0;padding-bottom:0}
   #wire{position:absolute;left:auto;right:10px;top:calc(44svh - 94px);bottom:auto;padding:0 12px}
   .study{display:block;padding-top:40px}.study>h2{max-width:none;margin:0 0 14px}
