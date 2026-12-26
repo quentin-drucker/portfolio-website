@@ -330,7 +330,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     const list = document.getElementById("labels");
     for (const e of all) {
       const l = e.label = list?.querySelector<HTMLElement>(`[data-object="${e.id}"]`) ?? null;
-      if (l?.dataset.glow) e.glow = new T.Color(l.dataset.glow);
+      l?.classList.toggle("front", e === (EX[view] ?? front)); if (l?.dataset.glow) e.glow = new T.Color(l.dataset.glow);
       if (l) { l.onpointerenter = () => heat(e.id); l.onfocus = () => { if (!l.matches(":focus-visible")) return; heat(e.id); if (e !== front) turnTo(e); }; l.onpointerleave = l.onblur = () => heat(null); }
       if (e.id !== view) e.yawTo = Math.round(e.yawTo / (Math.PI * 2)) * Math.PI * 2;
     }

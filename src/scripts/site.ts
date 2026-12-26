@@ -55,7 +55,7 @@ document.addEventListener("astro:page-load", () => {
   if (first) { first = false; from = here.object; begin(); return; }
   begin();
   arrive();
-  if (!location.hash && !scrollY) document.querySelector<HTMLElement>(here.view === "gallery" && from ? `#labels [data-object="${from}"]` : here.view === "opening" ? "#enter" : here.view === "gallery" ? "#labels a" : "h1")?.focus({ preventScroll: true });
+  if (!location.hash && !scrollY) (document.querySelector<HTMLElement>("#labels .front") ?? document.querySelector<HTMLElement>(here.view === "gallery" && from ? `#labels [data-object="${from}"]` : here.view === "opening" ? "#enter" : here.view === "gallery" ? "#labels a" : "h1"))?.focus({ preventScroll: true });   // the project in front keeps its place
   if (here.object) from = here.object;
 });
 // Escape steps back: project, gallery, opening. The left and right arrows change project, or choose an object in the gallery.
