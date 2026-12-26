@@ -1,6 +1,7 @@
 ---
 name: Catan Settlement Strategy
 note: Is the snake draft fair?
+headline: The snake draft almost makes up for going first
 description: "An experiment with 400,000 simulated Catan openings: does the snake draft make up for going first?"
 order: 12
 kinds: [research, games]
@@ -15,14 +16,55 @@ course: true
 partner: Emmett Manning
 made: "October 2026, with Emmett Manning. COM 313, Algorithmic Game Theory, with Professor Christine Chung. Python, running in the browser through Pyodide. Unofficial: not affiliated with the publisher of Catan."
 ---
-![The same board drafted in snake order, where three players tie, and in standard order, where player A wins](../../assets/toys/catan.webp)
+import Embed from "../../components/Embed.astro";
+import Draft from "../../components/catan/Draft.astro";
+import Picks from "../../components/catan/Picks.astro";
+import board from "../../assets/toys/catan.webp";
 
-A game of Catan starts with everyone placing two settlements. The order runs forward, then backward, so whoever picks first also picks last. Emmett Manning and I tested whether that really makes it fair.
+## The question
 
-Four computer players each took the best open spot, over and over: 100,000 games for each combination of draft order and board type.
+A game of Catan starts before anyone rolls for resources. Each player places two settlements, and the good spots run out fast. Going first is a clear advantage, so the official rules use a snake draft: the order runs A, B, C, D and then back again, D, C, B, A. Whoever picks first also picks last.
 
-**The snake draft nearly closes the gap.** When the high numbers were kept apart on the board, the best and worst seats averaged 0.19 points apart. In a plain repeating order, on the same boards, the gap was 3.64 points, and the first player never finished behind anyone.
+Emmett Manning and I wanted to know whether that really makes the opening fair, and by how much.
 
-Going first still helps a little. The first seat won 34 percent of the snake drafts, where an even split would be 25.
+<Draft />
 
-Our players were greedy. People who plan ahead or block each other could change the picture.
+## What we built
+
+We wrote a small Catan engine in Python for the opening only: 19 tiles, 54 corners, and the rule that settlements may not touch. A spot is worth the number of ways, out of 36, that two dice can hit its tiles. That stands in for how much it will earn.
+
+Four computer players then draft. Each one is greedy: it takes the most valuable open spot, and ties are broken at random. We ran every combination of two draft orders and two kinds of board, 100,000 games each. Game 57 uses the same board in both orders, so the order is the only thing that changes.
+
+The same engine runs on the project's website, where you can watch a draft or take a seat yourself.
+
+<Embed src="https://quentin-drucker.github.io/catan-settlement-strategy/play.html" image={board} title="Play the opening of Catan against three computer players" label="Take a seat">Draft against three greedy players, on the project's own page. It downloads Python into your browser first, so give it a moment.</Embed>
+
+## What it shows
+
+The snake draft nearly closes the gap. In plain order the best seat averages 3.64 points more than the worst. In snake order, on the same boards, the difference is 0.19.
+
+It works because two effects almost cancel. The first seat's opening pick beats the last seat's by 1.92 points. On the way back, the last seat picks twice in a row and gains 1.73.
+
+<Picks />
+
+Almost fair is not fair. That leftover 0.19 looks tiny, but the first seat still wins 34 percent of the games, where an equal share would be 25.
+
+## Two things we did not expect
+
+Both orders take exactly the same eight spots, in the same sequence. With greedy players, the draft order never changes *which* corners are taken, only *who* gets them. Switch the order above and watch the houses stay put while their owners change.
+
+That also means the first seat can never finish behind in plain order. Each of its picks comes before everyone else's matching pick, and the spots only get worse. In 100,000 games it came first or tied for first every time.
+
+## The board matters too
+
+Catan's strongest numbers are 6 and 8, and players usually keep them apart when they set up. On boards where they may touch, the snake draft's gap grows from 0.19 to 0.88, and the first seat wins 49 percent of the games.
+
+The likely reason is that a 6 beside an 8 creates one outstanding spot, and only one player can have it. So keeping them apart is worth the trouble: it makes the opening about four times more even.
+
+## What it cannot claim
+
+- Our players are greedy. They never plan ahead or take a spot just to block someone, and people do both.
+- We count dice odds, not resources. Wood, wheat, ports, roads and trading are all left out.
+- A fair opening is not the same as a fair game. We stop once the eighth settlement is down.
+
+The engine has 162 automated tests, and every game can be replayed from its number. The [full results](https://quentin-drucker.github.io/catan-settlement-strategy/results.html) cover all four setups, with a map of where players settle.

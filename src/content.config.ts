@@ -22,6 +22,7 @@ const projects = defineCollection({
     more: z.string().default("Read the study"),   // the link down to a case study
     partner: z.string().optional(),         // who it was made with, for search engines; say so in `made` too
     made: z.string().optional(),            // tools, credits, advisor
+    ai: z.boolean().default(false),         // adds one line saying AI sped up the work; leave it out where `made` or the text says more
     external: z.url().optional(),           // no page here: the list links straight out
   }).refine(p => p.external || p.paint, "A project with its own page needs a paint color"),
 });

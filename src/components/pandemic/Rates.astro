@@ -1,0 +1,20 @@
+---
+// Win rates by team size, each with its 95 percent interval.
+import data from "../../data/pandemic.json";
+import { TEAMS } from "./deals";
+const sizes = ["2", "3", "4"] as const, y = (v: number) => 250 - v * 5.6, x = (g: number, i: number) => 116 + g * 200 + (i - 1) * 50;
+---
+<figure class="rates">
+  <svg viewBox="0 0 620 300" role="img" aria-label={sizes.map((n, g) => `${n} players: ${data[n].rates.map(([r, lo, hi], i) => `${TEAMS[i]} ${r}% (${lo} to ${hi})`).join(", ")}`).join("; ")}>
+    {[0, 10, 20, 30, 40].map(v => <><path class="grid" d={`M34 ${y(v)}H614`} /><text x="28" y={y(v) + 5} text-anchor="end">{v}</text></>)}
+    {sizes.map((n, g) => <>{data[n].rates.map(([r, lo, hi], i) => <g class={`t${i}`}><path d={`M${x(g, i)} ${y(lo)}V${y(hi)}`} /><circle cx={x(g, i)} cy={y(r)} r="7.5" /><text x={x(g, i)} y={y(hi) - 8} text-anchor="middle">{r}%</text></g>)}<text class="size" x={x(g, 1)} y="284" text-anchor="middle">{n} players</text></>)}
+  </svg>
+  <ul>{TEAMS.map((t, i) => <li><svg viewBox="0 0 18 18" aria-hidden="true"><g class={`t${i}`}><circle cx="9" cy="9" r="7" /></g></svg>{t}</li>)}</ul>
+  <figcaption><slot /></figcaption>
+</figure>
+<style>
+  .rates{margin:0;max-width:860px}svg{display:block;width:100%;height:auto;overflow:visible}text{font-size:15px;fill:var(--ink);font-variant-numeric:tabular-nums}.size{font-size:17px;font-weight:700}.grid{stroke:var(--ink);opacity:.22}
+  g path{stroke:var(--ink);stroke-width:2}g circle{stroke:var(--ink);stroke-width:2;fill:var(--bg)}.t1 circle{fill:color-mix(in srgb,var(--ink) 55%,var(--bg))}.t2 circle{fill:var(--ac)}.t2 text{font-weight:700}
+  ul{display:flex;flex-wrap:wrap;gap:4px 24px;list-style:none;margin:8px 0 0;padding:0}li{display:flex;align-items:center;gap:8px;margin:0}li svg{width:18px}
+  @media(max-width:760px){text{font-size:23px}.size{font-size:25px}g circle{r:9px}}
+</style>

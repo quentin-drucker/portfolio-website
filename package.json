@@ -10,6 +10,7 @@
     "build": "astro check && astro build && node scripts/check-links.mjs --internal",
     "preview": "astro preview",
     "check:links": "node scripts/check-links.mjs",
+    "check:gallery": "node scripts/check-gallery.mjs",
     "deploy": "node scripts/deploy.mjs",
     "test": "node scripts/verify-swerve.mjs"
   },

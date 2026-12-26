@@ -1,6 +1,7 @@
 ---
 name: Strategic Cooperation in Pandemic
 note: How much does a shared plan help a team?
+headline: A team needs a plan more as it grows
 description: "An experiment with 1,800 simulated games of Pandemic: how much does planning together help a team of computer players?"
 order: 9
 kinds: [research, games]
@@ -15,16 +16,56 @@ course: true
 partner: Emmett Manning
 made: "December 2026, with Emmett Manning. Final project for COM 313, Algorithmic Game Theory. Python, built on the PAIndemic engine by Pablo Sauma-Chacón. Unofficial: not affiliated with the publisher of Pandemic."
 ---
-![A recorded game on a world map, with each player's cards and a timeline of outbreaks and cures](../../assets/toys/pandemic.webp)
+import Embed from "../../components/Embed.astro";
+import Deals from "../../components/pandemic/Deals.astro";
+import Rates from "../../components/pandemic/Rates.astro";
+import game from "../../assets/toys/pandemic.webp";
 
-In Pandemic, everyone wins or loses together. Emmett Manning and I asked how much that team gains from planning together, and tested it with three kinds of computer team:
+## The question
 
-- **Independent:** each player plans only their own moves.
-- **Imagined plan:** each player plans for the whole team, but never shares the plan. This is PAIndemic's original player.
-- **Centralized:** one planner moves everyone.
+In Pandemic, two to four players fight four diseases together. Everyone wins or everyone loses. Nobody has a reason to work against the team, so it sounds easy: just play the best moves.
 
-Each team played the same 200 shuffled games with two, three and four players: 1,800 games in all.
+But each player still has to guess what the others will do. Emmett Manning and I asked how much of a team's success comes from the skill of each player, and how much from planning together.
 
-**Planning alone gets worse as the team grows.** With four players, the independent team won 6 percent of its games, the imagined plan 14 percent and the central planner 17.5 percent. We could not tell those last two apart. Imagining the team's plan did about as well as having one.
+<Embed src="https://quentin-drucker.github.io/strategic-cooperation-in-pandemic/watch.html" image={game} title="Recorded games of Pandemic, played step by step on a world map" label="Watch a recorded game">Real games from the experiment, one move at a time, on the project's own page. Every step is explained in plain words.</Embed>
 
-These results cover one difficulty level, and 200 games per team still leaves each win rate uncertain by about five points.
+## Three teams, one kind of brain
+
+Every computer player uses the same planner. It searches ahead for a good series of moves, then tests the best ones against imagined shuffles of the cards. Only the way the players work together changes.
+
+- **Independent:** each player plans only their own moves, as if the others will do nothing.
+- **Imagined plan:** each player plans for the whole team, but plays only their own part and never shares the plan. This is PAIndemic, a published computer player by Pablo Sauma-Chacón and Markus Eger, unchanged.
+- **One planner:** a single plan covers everyone, and the whole team follows it until something breaks it.
+
+We built the first and the last on top of PAIndemic's planner. Then every team played the same 200 shuffled deals with two, three and four players: 1,800 games in all.
+
+<Deals />
+
+## What it shows
+
+Planning alone gets worse as the team grows. The independent team wins 23 percent of its games with two players and only 6 percent with four. Each player assumes the others will do nothing. With one teammate that is wrong about one person; with three, it is wrong about three.
+
+With four players, one planner won 30 deals that the independent team lost, and lost only 7 that it won. A split that lopsided would almost never happen by luck.
+
+<div class="wide"><Rates>Share of 200 games won, at the introductory difficulty. The lines show the range the true rate plausibly lies in (95 percent intervals).</Rates></div>
+
+The surprise is the team in the middle. Its players never share anything, yet we could not tell its results apart from the central planner's at any team size. That is despite a handicap: the central planner pools everyone's thinking time, so with four players it searches four times as widely.
+
+Players who reason the same way from the same open board tend to arrive at the same plan without a word. Game theorists call something similar a focal point.
+
+## How we kept it fair
+
+- **Same deals.** Decks, starting cities and roles are identical for every team, so we compare game by game instead of only comparing totals.
+- **No peeking.** Planners see the board, all hands and the discards, as real players would. They never see the order of the cards.
+- **An independent referee.** We wrote a separate rules checker that replays every step of every game. It found no violations in all 1,800.
+
+## What it cannot claim
+
+- It covers one difficulty level, the easiest. Harder games could change the picture.
+- With 200 games per team, each win rate is uncertain by about five points either way. Small differences are not settled.
+- With two and three players, most of the gaps between teams could still be chance.
+- Every player is equally skilled. Weaker players might gain more from a shared plan, or less.
+
+## What we would try next
+
+The same three teams on harder settings, and a weaker kind of player, to see who needs a plan the most. The [project's own site](https://quentin-drucker.github.io/strategic-cooperation-in-pandemic/) explains the game, the method and every comparison in full.

@@ -1,4 +1,4 @@
-// What marks the areas of the gallery: a sign and a fence of its own for each, a small plate on every pedestal, and velvet ropes with a brass plaque for the senior research.
+// What marks the areas of the gallery: a sign and a fence of its own for each, a small plate on every pedestal, and a brass plaque for each senior project.
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -82,9 +82,10 @@ export function signs(wood: (color: string) => T.MeshPhysicalMaterial) {
     }
   };
 
-  /** One length of an area's fence, `w` wide. The senior projects have their ropes instead. */
+  /** One length of an area's fence, `w` wide. It stands still while the projects come forward in front of it. */
   function fence(area: Area, w: number, k: number) {
     const bits: Bit[] = [], r = (i: number) => rnd(k * 13.7 + i);
+    if (area === "senior") return group(mesh(post(-w / 2, 0), brass), mesh(new T.TubeGeometry(new Sag(new T.Vector3(-w / 2, .645, 0), new T.Vector3(w / 2, .645, 0), .17), 26, .026, 10), velvet));
     if (area === "games") {   // split rails
       bits.push([box(.1, .74 + r(1) * .06, .09, -w / 2, .3, 0, .02), "#7d6450"]); for (const [i, y] of [.24, .5].entries()) bits.push([new T.CylinderGeometry(.032 + r(i + 3) * .008, .036, w + .1, 7, 5).rotateZ(Math.PI / 2 + (r(i + 5) - .5) * .05).translate(0, y, .03 - i * .05), i ? "#94785f" : "#866b55"]); return group(mesh(weld(bits), paint));
     }
@@ -112,11 +113,12 @@ export function signs(wood: (color: string) => T.MeshPhysicalMaterial) {
     const g = new T.BoxGeometry(wide, tall, .022, d ? 1 : 16, 1, 1), p = g.attributes.position, edge = plates.get(area)!; if (!d) { const R = w / 2 - .066; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / R, q = R + p.getZ(i); p.setX(i, Math.sin(a) * q); p.setZ(i, Math.cos(a) * q - R); } g.computeVertexNormals(); }
     const side = new T.MeshStandardMaterial({ color: look[0], roughness: .5 }), o = mesh(g, [side, side, side, side, edge, side]); o.position.set(0, low + (h - .401 * m) / 2, (d || w) / 2 - .066); return o;
   }
-  /** Ropes on three sides of a senior project, open to the visitor, and a brass plaque at the entrance. */
-  function court(name: string, wide: number, deep: number) {
-    const x = wide / 2 + .3, front = deep / 2 + .1, back = -deep / 2 - .42, y = .645, spots = [[-x, front], [-x, back], [0, back - .06], [x, back], [x, front]], ropes = spots.slice(1).map(([bx, bz], i) => { const [ax, az] = spots[i]; return new T.TubeGeometry(new Sag(new T.Vector3(ax, y, az), new T.Vector3(bx, y, bz), .17), 26, .026, 10); });
+  /** The velvet rope at one end of the senior projects, from the fence behind them toward the visitor. It ends behind the sign. */
+  const ropeEnd = () => { const y = .645, z = 1.5; return group(mesh(mergeGeometries([post(0, 0), post(0, z)]), brass), mesh(new T.TubeGeometry(new Sag(new T.Vector3(0, y, 0), new T.Vector3(0, y, z), .17), 26, .026, 10), velvet)); };
+  /** The brass plaque in front of a senior project. It comes forward with the project, so it stays within the project's own width. */
+  function plaque(name: string, wide: number, deep: number) {
     const lead = [[.7, .36]].map(([w, h]) => at(group(mesh(box(w + .07, h + .07, .03, 0, 0, 0, .012), walnut), at(board(w, h, .012, brass, face(w, h, "#e9c074", "#2a1604", [[name, .27, .38], ["Senior project", .19, .68]], { metal: .45, rough: .36, border: .035, deep: .8 })), 0, 0, .02)), 0, .62, 0, 0, -.62))[0];
-    return group(mesh(mergeGeometries(spots.map(([a, b]) => post(a, b))), brass), mesh(mergeGeometries(ropes), velvet), at(group(mesh(post(0, 0, .56), brass), lead), -x + .42, 0, front + .22));
+    return at(group(mesh(post(0, 0, .56), brass), lead), -wide / 2 + .12, 0, deep / 2 + .32);
   }
-  return { sign: (area: Area, more = false) => area === "toys" ? kit.toys(more) : kit[area](), fence, plate, court };
+  return { sign: (area: Area, more = false) => area === "toys" ? kit.toys(more) : kit[area](), fence, ropeEnd, plate, plaque };
 }

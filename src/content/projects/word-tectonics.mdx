@@ -10,13 +10,14 @@ glow: "#fbab63"
 links:
   - { label: Play it, href: "https://quentin-drucker.github.io/word-tectonics/" }
   - { label: Code, href: "https://github.com/quentin-drucker/word-tectonics" }
+ai: true
 made: "December 2026. Three.js and JavaScript. The word list comes from SCOWL and an-array-of-english-words."
 ---
 import Film from "../../components/Film.astro";
 
 <Film src="media/toys/tectonics.mp4" poster="media/toys/tectonics.jpg" label="A letter is pushed up into TON to make TORN, then THORN, then THORNY, while a mountain rises behind and gets a flag" sections={[[0, "TON"], [1.7, "TORN"], [5.6, "THORN"], [9.1, "THORNY"]]}>From TON to the top of Mount Thorny. No sound.</Film>
 
-Start with a small word on the surface. Slide the layer of rock beneath it, then push one letter up through a crack to make a longer word. Each new word raises the mountain, and only one word reaches the summit. A new puzzle comes out every day, and 573 more are in the catalog.
+Start with a small word on the surface. Slide the layer of rock beneath it, then push one letter up through a crack to make a longer word. Each new word raises the mountain, and only one word reaches the summit. A new puzzle comes out every day, you can go back to any earlier one, and 573 more are in the catalog.
 
 The hard part was making sure there is only one answer. The generator takes a common word apart one letter at a time, so that every step down is also a common word. It hides each letter among four others, then follows every word a player could make from a dictionary of about 14,000. It keeps a puzzle only if exactly one of them reaches the top.
 

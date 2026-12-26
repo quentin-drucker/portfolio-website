@@ -219,16 +219,17 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     const e = EX[id], base = new T.Group, spin = new T.Group; base.rotation.y = e.turn; scene.add(base);
     e.foot = add(base, blank, e.block = stone(plaster.clone(), .8)); e.style = (e.d ? ["panels", "flutes", "courses"] : ["flutes", "twist", "reeds"])[i % 3]; spin.position.y = e.h; spin.scale.setScalar(e.toy ?? 1); base.add(spin);
     const hit = new T.Mesh(new T.BoxGeometry(e.w, e.h + e.top, e.d || e.w), new T.MeshBasicMaterial); hit.position.y = (e.h + e.top) / 2; hit.visible = false; hit.userData.id = id; base.add(hit); hits.push(hit);
-    Object.assign(e, { i, id, root: base, spin, label: null, yaw: 0, yawTo: 0, off: 99, x: 0, z: -R, run: 0, asked: false, up: 0, ready: false, ring: .62 });
+    base.name = id; Object.assign(e, { i, id, root: base, spin, label: null, yaw: 0, yawTo: 0, off: 99, x: 0, z: -R, run: 0, asked: false, up: 0, ready: false, ring: .62 });
   });
   // A sign stands before each area and its fence runs behind it.
-  const fixed: (Fixed & { hedge?: boolean; make(): T.Object3D | null })[] = [];
+  const fixed: (Fixed & { area: Area; hedge?: boolean; make(): T.Object3D | null })[] = [];
   all.forEach((e, i) => {
     const next = all[(i + 1) % all.length]; if (e.gap === GAP) return; const group: Exhibit[] = []; for (let k = 1; k <= all.length; k++) { const n = all[(i + k) % all.length]; if (n.area !== next.area) break; group.push(n); }
-    fixed.push({ s: e.s + e.wide / 2 + BREAK / 2, far: R + .25, r: .34, make: () => marks.sign(next.area) }); if (next.area === "senior") return;
-    const last = group[group.length - 1], from = next.s - next.wide / 2 - .3, long = last.s + last.wide / 2 + .3 - from, far = R + 2.15, n = Math.max(1, Math.round(long * far / R / 1.35)), w = 2 * far * Math.tan(long / n / R / 2);
-    for (let k = 0; k < n; k++) fixed.push({ s: from + long * (k + .5) / n, far, r: 0, hedge: next.area === "art", make: () => next.area === "art" ? land.hedge(w, k) : marks.fence(next.area, w, k) });
-    if (group.length > 5) { const m = group[group.length / 2 - 1 | 0]; m.taken = true; fixed.push({ s: m.s + m.wide / 2 + GAP / 2, far: R + .95, r: .3, make: () => marks.sign(next.area, true) }); }   // a reminder halfway through a long area
+    fixed.push({ area: next.area, s: e.s + e.wide / 2 + BREAK / 2, far: R + .25, r: .34, make: () => marks.sign(next.area) });
+    const last = group[group.length - 1], side = next.area === "senior" ? .55 : .3, from = next.s - next.wide / 2 - side, long = last.s + last.wide / 2 + side - from, far = R + 2.15, n = Math.max(1, Math.round(long * far / R / 1.35)), w = 2 * far * Math.tan(long / n / R / 2);
+    for (let k = 0; k < n; k++) fixed.push({ area: next.area, s: from + long * (k + .5) / n, far, r: 0, hedge: next.area === "art", make: () => next.area === "art" ? land.hedge(w, k) : marks.fence(next.area, w, k) });
+    if (next.area === "senior") for (const s of [from, from + long]) fixed.push({ area: next.area, s, far, r: 0, make: marks.ropeEnd });
+    if (group.length > 5) { const m = group[group.length / 2 - 1 | 0]; m.taken = true; fixed.push({ area: next.area, s: m.s + m.wide / 2 + GAP / 2, far: R + .95, r: .3, make: () => marks.sign(next.area, true) }); }   // a reminder halfway through a long area
   });
   const light = new HDRLoader().loadAsync(`${root}textures/studio.hdr`).then(h => { h.mapping = T.EquirectangularReflectionMapping; const pm = new T.PMREMGenerator(r); scene.environment = pm.fromEquirectangular(h).texture; pm.dispose(); h.dispose(); wake(); }).catch(e => console.warn("Studio light did not load", e));
   // Compile in the background, twice: for the screen, and for the hidden picture that see-through materials look into. Without the extension (Firefox) it would only hold the page up.
@@ -238,8 +239,8 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   const scrap = (g: T.Object3D) => g.traverse((o: any) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if ((t as any)?.isTexture) (t as T.Texture).dispose(); m.dispose(); } });
   const fill = async (id: string) => {
     const e = EX[id], g = new T.Group, run = e.run; e.asked = true; if (e.foot.geometry === blank) e.foot.geometry = plinth(e.w, e.d, e.h, e.style);   // carved when it is first needed
-    if (!e.marked) {   // its plate, or its ropes and plaque
-      e.marked = true; const m = e.area === "senior" ? marks.court(about[id].name, e.wide, Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w) : marks.plate(e.area, e.w, e.d, e.h); light.then(() => prepare(m)).then(() => { if (e.area === "senior") { e.court = m; scene.add(m); } else e.root.add(m); wake(); });
+    if (!e.marked) {   // its plate, or its plaque
+      e.marked = true; const m = e.area === "senior" ? marks.plaque(about[id].name, e.wide, Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w) : marks.plate(e.area, e.w, e.d, e.h); light.then(() => prepare(m)).then(() => { if (e.area === "senior") { const g = new T.Group; g.name = id; g.add(m); scene.add(g); e.plaque = g; } else e.root.add(m); wake(); });
     }
     await make[id](g, e).then(() => light).then(() => prepare(g)).catch((err: unknown) => console.warn(`Object ${id} did not load`, err));
     for (const f in files) delete files[f];   // the parsed files are only shared within one object
@@ -328,7 +329,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
       e.root.position.y = -(1 - e.up) * (e.h + e.top + .4);
       const yw = e.yaw; e.yaw += (e.yawTo - e.yaw) * q9; const tr = U.tr.value[e.slot] ?? spareTr, a = e.root.rotation.y = e.turn + e.yaw - e.off / R; tr.x = Math.sin(a); tr.y = Math.cos(a); tr.w = e.d ? 0 : 1;
       const rr = e.ring; e.ring += ((hot === e.id || view === e.id ? 1.3 : .62) - e.ring) * (calm ? 1 : 1 - Math.exp(-dt * 5)); tr.z = e.ring * e.up;
-      if (e.court) { e.court.visible = e.up > .01; e.court.position.set(e.x, -(1 - e.up) * .8, e.z); e.court.rotation.y = -e.off / R; }
+      if (e.plaque) { e.plaque.visible = e.up > .01; e.plaque.position.set(e.x, -(1 - e.up) * .8, e.z); e.plaque.rotation.y = -e.off / R; }
       if (y0 !== e.up || Math.abs(yw - e.yaw) > 1e-4) { r.shadowMap.needsUpdate = true; busy = true; } if (Math.abs(rr - e.ring) > 1e-3) busy = true;
       if (view === "gallery" && e.label) {
         const q = 1 - ((e.d ? Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w : e.w) / 2 + .15) / Math.hypot(e.x, e.z); v.set(e.x * q, 0, e.z * q).project(cam); const lx = (v.x + 1) / 2 * W, hw = e.label.offsetWidth / 2, own = e === front;
@@ -380,7 +381,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   let seen = () => {}; const nearby = new Promise<void>(done => seen = done);
   mine.then(async () => {
     const queue = [...fixed].sort((a, b) => Math.abs(off(a.s, pos)) - Math.abs(off(b.s, pos))), inView = queue.filter(f => Math.abs(off(f.s, pos)) < 9).length; if (!inView) seen();
-    for (const [i, f] of queue.entries()) { if (f.hedge) await land.planted; const o = f.make(); if (o) { await prepare(o); f.body = o; stocked = false; wake(300); } if (i + 1 >= inView) seen(); await new Promise(r => setTimeout(r, 15)); }
+    for (const [i, f] of queue.entries()) { if (f.hedge) await land.planted; const o = f.make(); if (o) { o.name = `${f.r ? "sign" : "fence"}: ${f.area}`; await prepare(o); f.body = o; stocked = false; wake(300); } if (i + 1 >= inView) seen(); await new Promise(r => setTimeout(r, 15)); }
   }).catch(e => { console.warn("A sign did not load", e); seen(); });
   (EX[view] ? mine : Promise.resolve()).then(() => { ownFirst = false; stock(); });
   cur.p.copy(to.p); cur.t.copy(to.t); cur.ox = to.ox; cur.oy = to.oy; U.nm.value = view === "opening" ? 1 : 0;
@@ -401,5 +402,6 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     if (EX[view]) turnTo(EX[view]); else { fronted(front.id); aim(); } if (view === "jelly") wob = .8; wake(3200);
   }
   if (view === "opening") await named; if (ahead) { await light; await prepare(scene).catch(() => 0); } warm = true; wake(3200); setTimeout(land.begin, 60);   // the sand, ready before it is first drawn
+  Object.assign(el, { scene });   // for scripts/check-gallery.mjs
   return { go, wire, turn, repaint: () => paint(css(pal[0]), css(pal[1])) };
 }
