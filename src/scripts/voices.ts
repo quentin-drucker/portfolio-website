@@ -89,19 +89,90 @@ const stars: Voice = (c, _, out) => {
 
 /** The North Pole: the wind over snow, with sleigh bells passing far off. */
 const sleigh: Voice = (c, noise, out) => {
-  const low = c.createGain(), stopSnow = snow(c, noise, low); low.gain.value = .55; low.connect(out);
+  const low = c.createGain(), stopSnow = snow(c, noise, low); low.gain.value = .8; low.connect(out);
   const stop = again(c, () => { const t = c.currentTime + .3, many = 5 + Math.floor(Math.random() * 4), beat = between(.27, .31); for (let i = 0; i < many; i++) { const k = Math.sin(Math.PI * (i + .7) / (many + .4)); for (let j = 0; j < 3; j++) strike(c, out, t + i * beat + between(0, .035), [[between(1750, 2150), .055 * k, .4], [between(2550, 3000), .03 * k, .28]]); } return many * beat + between(3, 5.5); });
   return () => { stop(); stopSnow(); };
 };
 
 /** Rock layers shifting: a long, low rumble. */
-const stone: Voice = (c, noise, out) => again(c, () => { const t = c.currentTime + .05, long = between(2.6, 3.6); swell(c, noise, out, t, long, 130, 100, .8, 1.5, .35); swell(c, noise, out, t + .1, long * .85, 260, 190, 1.2, 1.1, .4); return long + between(1.6, 3.4); });
+const stone: Voice = (c, noise, out) => again(c, () => { const t = c.currentTime + .05, long = between(2.6, 3.6); swell(c, noise, out, t, long, 130, 100, .8, 1.5, .35); swell(c, noise, out, t + .1, long * .85, 340, 240, 1, 2, .4); return long + between(1.6, 3.4); });
 
 /** A silver coin set ringing. */
 const coin: Voice = (c, _, out) => again(c, () => { const k = between(.98, 1.02); strike(c, out, c.currentTime + .15, [[1180 * k, .34, 1.7], [1187 * k, .2, 1.5], [2010 * k, .16, 1.1], [3130 * k, .05, .6]], .005); return between(3.8, 6.5); });
 
-/** Each voice, how loud it is, and what the gallery calls it. */
+/** A piece of wood touched down: a short, warm knock with a little of the table in it. */
+const wood = (c: AudioContext, out: AudioNode, t: number, hz: number, level: number) => strike(c, out, t, [[hz, level, .16], [hz * 2.7, level * .28, .07], [hz * .5, level * .4, .12]], .004);
+
+/** Leaves: a breeze that rises and falls through them. */
+const leaves: Voice = (c, noise, out) => {
+  const air = band(c, noise, out, 520, .5, .2), leaf = band(c, noise, out, 1500, .6, .1);
+  const stop = again(c, () => { const strong = Math.random(); air.gain.gain.setTargetAtTime(.15 + strong * .45, c.currentTime, .8); leaf.gain.gain.setTargetAtTime(.05 + strong ** 1.6 * .5, c.currentTime, .6); leaf.tone.frequency.setTargetAtTime(1250 + strong * 500, c.currentTime, .9); return between(1.3, 2.8); });
+  return () => { stop(); air.s.stop(); leaf.s.stop(); };
+};
+
+/** Tiles laid on a table, one and then its neighbor. */
+const tiles: Voice = (c, _, out) => again(c, () => { const t = c.currentTime + .15, hz = between(330, 380); wood(c, out, t, hz, 1); wood(c, out, t + between(.5, .8), hz * 1.12, .75); return between(2.6, 4.4); });
+
+/** Someone walking slowly through a quiet hall. */
+const steps: Voice = (c, noise, out) => {
+  const hall = c.createDelay(1), back = c.createGain(), dull = c.createBiquadFilter(); hall.delayTime.value = .13; back.gain.value = .55; dull.type = "lowpass"; dull.frequency.value = 1100; hall.connect(dull).connect(back).connect(hall); dull.connect(out); let foot = 0;
+  return again(c, () => { const t = c.currentTime + .1, k = foot++ % 2 ? .8 : 1; for (const to of [out, hall]) { strike(c, to, t, [[178 * k, .7, .14], [356 * k, .3, .08]], .008); swell(c, noise, to, t, .11, 640, 480, .7, 1.1, .2); } return foot % 7 ? between(.78, .9) : between(2, 3); });
+};
+
+/** A slow heartbeat. */
+const heart: Voice = (c, _, out) => again(c, () => { const t = c.currentTime + .1; strike(c, out, t, [[92, .6, .3], [184, .8, .2], [276, .5, .13]], .025); strike(c, out, t + .31, [[108, .42, .26], [216, .56, .17], [324, .35, .11]], .025); return 1.25; });
+
+/** Small wooden feet, not quite in step. */
+const patter: Voice = (c, _, out) => again(c, () => { let t = c.currentTime + .1; const many = 6 + Math.floor(Math.random() * 5); for (let i = 0; i < many; i++) { wood(c, out, t, i % 2 ? between(690, 740) : between(590, 630), between(.45, .8)); t += i % 2 ? between(.2, .3) : between(.11, .16); } return t - c.currentTime + between(1, 2.2); });
+
+/** Birds a little way off, over a light breeze. */
+const birds: Voice = (c, noise, out) => {
+  const air = band(c, noise, out, 420, .6, .16), far = c.createDelay(1), back = c.createGain(); far.delayTime.value = .19; back.gain.value = .3; far.connect(back).connect(far); back.connect(out);
+  const stop = again(c, () => {
+    let t = c.currentTime + .1; const many = 2 + Math.floor(Math.random() * 3), top = between(1900, 2700), pan = c.createStereoPanner(); pan.pan.value = between(-.7, .7); pan.connect(out); pan.connect(far);
+    for (let i = 0; i < many; i++) { const long = between(.11, .2), o = c.createOscillator(), g = c.createGain(), hz = top * between(.9, 1.08); o.frequency.setValueAtTime(hz, t); o.frequency.linearRampToValueAtTime(hz * between(1.08, 1.2), t + long * .4); o.frequency.linearRampToValueAtTime(hz * between(.84, .95), t + long);
+      g.gain.value = 0; g.gain.setValueCurveAtTime(Float32Array.from({ length: 24 }, (_, k) => .4 * Math.sin(Math.PI * k / 23) ** 2), t, long); o.connect(g).connect(pan); o.start(t); o.stop(t + long + .02); t += long + between(.05, .14); }
+    return between(1.4, 3.2);
+  });
+  return () => { stop(); air.s.stop(); };
+};
+
+/** Two dice rolled across a board: quick at first, then settling. */
+const dice: Voice = (c, _, out) => again(c, () => { let t = c.currentTime + .15; for (let i = 0; i < 11; i++) { wood(c, out, t, between(820, 1080), (1 - i / 14) * between(.6, 1)); t += (.045 + i * .013) * between(.7, 1.3); } return between(3.2, 5.2); });
+
+/** Thread drawn through cloth: in, and out again. */
+const thread: Voice = (c, noise, out) => again(c, () => { const t = c.currentTime + .1; swell(c, noise, out, t, .75, 620, 1050, .9, 1.4, .6); swell(c, noise, out, t + 1.05, .95, 980, 560, .9, 1.2, .4); return between(3, 4.4); });
+
+/** A clock that gives each job its turn. */
+const clock: Voice = (c, _, out) => { let n = 0; return again(c, () => { wood(c, out, c.currentTime + .1, n++ % 2 ? 760 : 940, .8); return .75; }); };
+
+/** The bell over a shop door. */
+const doorbell: Voice = (c, _, out) => again(c, () => { const t = c.currentTime + .15; for (const [at, hz, k] of [[0, 880, 1], [.34, 698.5, .85]]) strike(c, out, t + at, [[hz, .5 * k, 1.7], [hz * 2, .12 * k, .9], [hz * 3.01, .05 * k, .4]], .008); return between(4.5, 7); });
+
+/** Toy blocks toppling: one leans, the others follow. */
+const blocks: Voice = (c, _, out) => again(c, () => { let t = c.currentTime + .15; const many = 6 + Math.floor(Math.random() * 3); for (let i = 0; i < many; i++) { wood(c, out, t, between(250, 520), between(.55, 1) * (i ? .85 : .6)); t += i ? between(.05, .19) : .38; } return between(3.4, 5.6); });
+
+/** Each voice, how loud it is, and what the gallery calls it. The levels were evened out by measurement, weighted to human hearing. */
 export const voices: Record<string, [Voice, number, string]> = {
-  "swerve": [car, .17, "a car passing"], "claus-for-alarm": [snow, .22, "wind over snow"], "photographs": [shutter, .22, "a camera shutter"], "jelly": [wobble, .24, "a wobble"], "word-tectonics": [stone, .2, "shifting rock"], "feed-the-fish": [water, .4, "running water"],
-  "stir-the-stars": [stars, .07, "a slow chord"], "north-pole": [sleigh, .3, "distant sleigh bells"], "marble-run-music-box": [notes, .11, "soft notes"], "what-a-dollar-was": [coin, .1, "a ringing coin"],
+  "photograph-to-world": [leaves, .5, "wind in the leaves"],
+  "swerve": [car, .34, "a car passing"],
+  "carcassonne": [tiles, .27, "tiles laid on a table"],
+  "claus-for-alarm": [snow, 1.1, "wind over snow"],
+  "photographs": [shutter, .52, "a camera shutter"],
+  "jelly": [wobble, .5, "a wobble"],
+  "museum-of-one-color": [steps, .39, "footsteps in a quiet hall"],
+  "word-tectonics": [stone, .4, "shifting rock"],
+  "feed-the-fish": [water, .75, "running water"],
+  "pandemic": [heart, .34, "a slow heartbeat"],
+  "wobbly-creatures": [patter, .16, "small wooden feet"],
+  "walk-the-planet": [birds, .2, "birds and a breeze"],
+  "catan": [dice, .1, "dice rolling"],
+  "stir-the-stars": [stars, .16, "a slow chord"],
+  "north-pole": [sleigh, .7, "distant sleigh bells"],
+  "stitch-the-sky": [thread, .32, "thread drawn through cloth"],
+  "cpu-scheduler": [clock, .17, "a steady clock"],
+  "marble-run-music-box": [notes, .16, "soft notes"],
+  "fake-sale-detector": [doorbell, .11, "a shop bell"],
+  "rattle-the-desk": [blocks, .2, "toy blocks toppling"],
+  "what-a-dollar-was": [coin, .13, "a ringing coin"],
 };

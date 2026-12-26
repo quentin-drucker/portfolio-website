@@ -8,7 +8,7 @@ Every project is an object standing on raked sand, in an endless ring that turns
 
 - **The ring never gets heavier.** Only the objects near the front are loaded, so it can hold any number of projects. Most objects are built from code and have no model file to download.
 - **The sand is a shader.** Its grooves bend around whatever stands in it, and your strokes are drawn into the same pattern.
-- **It can be heard.** Sand hisses under the rake and drags as the ring turns, a light wind comes and goes, and buttons press softly into the sand, once a visitor switches the sound on. All of it is made in code and follows the speed of what moves (`src/scripts/sound.ts`). Ten projects have a sound of their own while they stand in front in the gallery and on their own pages, such as water for the fish tank (`src/scripts/voices.ts`), and the gallery says what is heard.
+- **It can be heard.** Sand hisses under the rake and drags as the ring turns, a light wind comes and goes, and buttons press softly into the sand, once a visitor switches the sound on. All of it is made in code and follows the speed of what moves (`src/scripts/sound.ts`). Every project has a sound of its own while it stands in front in the gallery and on its own page, such as water for the fish tank (`src/scripts/voices.ts`), and the gallery says what is heard.
 - **It works without 3D.** Every page is plain HTML first. Without WebGL, the gallery is a list of links. It can be used with a keyboard, and it respects reduced motion.
 - **The figures run on real results.** The charts and replays come from each project's recorded data, and the export scripts stop if the numbers do not match.
 
