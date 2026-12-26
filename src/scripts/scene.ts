@@ -79,7 +79,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
       O=d;Q=9.;for(int i=0;i<${STONES};i++){float m=length(p-st[i].xy)-st[i].z;Q=min(Q,m);e=min(e,m-min(.62,st[i].z*.55+.12));float h=clamp(.5+.5*(d-m)/.4,0.,1.);d=mix(d,m,h)-.4*h*(1.-h);}return vec2(d,e);}
     const float K=6.28318/.17;
     float line(float x){float s=sin(x*K);return s*.75+s*s*.45;}
-    float txt(vec2 p){vec2 u=(p-nr.xy)/nr.zw+.5;return any(greaterThan(abs(u-.5),vec2(.5)))?0.:texture2D(name,vec2(u.x,1.-u.y)).r*nm;}
+    float Y;float txt(vec2 p){vec2 u=(p-nr.xy)/nr.zw+.5;vec2 k=nm<.01||any(greaterThan(abs(u-.5),vec2(.5)))?vec2(0.,.5):texture2D(name,vec2(u.x,1.-u.y)).rg;Y=k.y;return k.x;}   // 1 in a letter, .5 on the smooth band around it; Y is the light there
     float soft(vec2 u){vec2 e=vec2(${(5 / RAKE.w / RAKE.px).toFixed(6)},0.),f=vec2(0.,${(5 / RAKE.h / RAKE.px).toFixed(6)});u.y=1.-u.y;return (texture2D(rake,u+e).a+texture2D(rake,u-e).a+texture2D(rake,u+f).a+texture2D(rake,u-f).a)*.25;}
     // Where the raked sand ends on the opening page it is closed by a carved border: two cords braided around pearls between rails, and a rosette under the name.
     float cord(float d,float r){float k=1.-d*d/(r*r);return max(k,0.);}
@@ -92,8 +92,8 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     vec2 F;float X,M;   // what height() last found; M is how much of it the visitor raked
     float height(vec2 p,float fade){vec2 f=field(p);float t=txt(p);F=f;X=t;M=0.;float ring=1.-smoothstep(-.02,.02,f.y);
       float h=mix(line(length(p)+.1*smoothstep(2.,5.,length(p))*sin(5.*atan(p.x,-p.y))),line(f.x),ring)*fade*smoothstep(.0,.09,f.x)*smoothstep(.0,.08,abs(f.y))+.95*exp(-pow(f.y/.045,2.))*fade;   // the seam between two patterns is one clean ridge
-      h*=1.-smoothstep(flat0-.12,flat0+.12,p.y)*nm;if(nm>.01)h+=braid(p)*nm*fade;h=mix(h,-3.2,t);
-      vec2 u=(vec2(p.x*rs.x-p.y*rs.y,p.y*rs.x+p.x*rs.y)-rr.xy)/rr.zw+.5;if(rk>0.&&all(lessThan(abs(u-.5),vec2(.5)))){vec4 k=texture2D(rake,vec2(u.x,1.-u.y));M=smoothstep(0.,1.,min(2.*soft(u)-k.a,k.a))*rk*(1.-t);h=mix(h,(k.r/max(k.a,.01)-.5)*2.7*fade,M);}
+      h*=1.-smoothstep(flat0-.12,flat0+.12,p.y)*nm;if(nm>.01)h+=braid(p)*nm*fade;h*=1.-smoothstep(.06,.42,t)*nm;
+      vec2 u=(vec2(p.x*rs.x-p.y*rs.y,p.y*rs.x+p.x*rs.y)-rr.xy)/rr.zw+.5;if(rk>0.&&all(lessThan(abs(u-.5),vec2(.5)))){vec4 k=texture2D(rake,vec2(u.x,1.-u.y));M=smoothstep(0.,1.,min(2.*soft(u)-k.a,k.a))*rk*(1.-smoothstep(.06,.42,t)*nm);h=mix(h,(k.r/max(k.a,.01)-.5)*2.7*fade,M);}
       return h;}
     void main(){float px=max(length(dFdx(w)),length(dFdy(w))),fade=1.-smoothstep(.045,.11,px),e=max(.008,px*.6);
       vec2 g=vec2(height(w+vec2(e,0.),fade),height(w+vec2(0.,e),fade));float h=height(w,fade);g=(g-h)/e;
@@ -104,7 +104,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
       
       // nearest the visitor the sand pales to parchment, keeping a little of its color. Seen from above, that is the bottom of the screen, and the top is far away
       float D=length(w-cameraPosition.xz),V=(w.y-cameraPosition.z)/(cameraPosition.y*${TAN / 2});vec3 base=mix(bg,mix(vec3(.965,.92,.8),bg/max(bg.r,max(bg.g,bg.b)),.22),.95*mix(1.-smoothstep(.5,.98,D/length(cameraPosition.xz-vec2(0.,-${R}.))),smoothstep(-.35,.95,V),nm));
-      vec3 c=base*(1.+s+gr);c=mix(c,c*c*.62,clamp(-s*1.1,0.,1.));c*=mix(vec3(1.),deep*.36+.04,t*.9);c*=mix(deep*.52,vec3(1.),ao);
+      vec3 c=base*(1.+s+gr);c=mix(c,c*c*.62,clamp(-s*1.1,0.,1.));c=mix(c,base*(1.+gr+(Y-.5)*.62),smoothstep(.06,.42,t)*nm);c=mix(c,(deep*.86+.08)*(.07+.8*Y)*(1.+gr*1.6),smoothstep(.58,.88,t)*nm);c*=mix(deep*.52,vec3(1.),ao);
       float f=1.-smoothstep(far*.5,far,length((w-ctr)*vec2(.8,1.)));f=mix(1.,f,nm);
       // farther off the sand takes on the color of the hills, then disappears in their mist; lanterns warm it at night
       vec3 lamp=vec3(0.);for(int i=0;i<${STONES};i++){float q=length(w-st[i].xy);lamp+=st[i].w*exp(-q*1.25);}
@@ -113,13 +113,13 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   sand.frustumCulled = false; scene.add(sand);
   const shade = new T.Mesh(new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new T.ShadowMaterial({ color: "#2a1408", opacity: .5 })); shade.position.y = .004; shade.receiveShadow = true; scene.add(shade);
 
-  // The name, pressed into the sand.
-  const nameC = document.createElement("canvas"), nameT = new T.CanvasTexture(nameC); nameT.colorSpace = T.NoColorSpace; nameT.generateMipmaps = true; nameT.minFilter = T.LinearMipmapLinearFilter; nameT.anisotropy = 8; U.name.value = nameT;
-  function writeName(lines, x, z, w) {
-    const f = 300, c = nameC.getContext("2d")!; nameC.width = 2048; const font = s => `700 ${s}px "Familjen Grotesk",sans-serif`;
-    c.font = font(f); c.letterSpacing = "-9px"; const s = f * 2000 / Math.max(...lines.map(l => c.measureText(l).width)), lh = s * .86; nameC.height = Math.ceil(lh * lines.length + s * .2);
-    c.fillStyle = "#000"; c.fillRect(0, 0, 2048, nameC.height); c.fillStyle = "#fff"; c.font = font(s); c.letterSpacing = -.03 * s + "px"; c.filter = "blur(2.5px)"; lines.forEach((l, i) => c.fillText(l, 20, s * .8 + i * lh));
-    const h = w * nameC.height / 2048; U.nr.value.set(x, z + h / 2, w, h); nameT.dispose(); nameT.needsUpdate = true; return z + h;
+  // The name, cut into the ground.
+  const tl = new T.TextureLoader;
+  // Its letters and the light on them are baked (scripts/make-opening.py): one line on wide screens, two on narrow ones.
+  let named: Promise<unknown> = Promise.resolve();
+  function writeName(file: string, z: number, w: number, h: number) {
+    named = new Promise<void>(done => { const t = tl.load(`${root}textures/${file}.webp`, () => { U.name.value?.dispose(); U.name.value = t; wake(300); done(); }, undefined, () => done()); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; });
+    U.nr.value.set(0, z + h / 2, w, h); return z + h;
   }
   // The visitor's own raking. It settles again a few seconds after the last stroke.
   const RW = RAKE.w * RAKE.px, RH = RAKE.h * RAKE.px, rakeC = Object.assign(document.createElement("canvas"), { width: RW, height: RH }), rx = rakeC.getContext("2d")!, rakeT = new T.CanvasTexture(rakeC); rakeT.colorSpace = T.NoColorSpace; rakeT.generateMipmaps = false; rakeT.minFilter = T.LinearFilter; rakeT.premultiplyAlpha = true; U.rake.value = rakeT; U.rr.value.set(0, RAKE.z, RAKE.w, RAKE.h);
@@ -162,13 +162,15 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   }
 
   /* Materials and models */
-  const tl = new T.TextureLoader, tex = (n, srgb, rep = 1) => { const t = tl.load(`${root}textures/${n}.webp`, () => wake()); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const tex = (n, srgb, rep = 1) => { const t = tl.load(`${root}textures/${n}.webp`, () => wake()); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   const pbr = (n, rep, o = {}) => new T.MeshPhysicalMaterial({ map: tex(n + "-Diffuse", true, rep), normalMap: tex(n + "-nor_gl", false, rep), roughnessMap: tex(n + "-arm", false, rep), roughness: 1, ...o });
   const plaster = new T.MeshStandardMaterial({ roughness: .92, envMapIntensity: .8 });
   const ivory = new T.Color("#f4ecdc"), land = garden(small, R, root, n => glb(n), async o => { await prepare(o); await nearby; }, () => wake(2500)); scene.add(land.group); scene.fog = new T.Fog("#ffffff", 14, 62);
   const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {}, glb = async n => (await (files[n] ??= gl.loadAsync(`${root}models/${n}.glb`).catch(() => gl.loadAsync(`${root}models/${n}.glb`)))).scene.clone();
-  const place = async (g, n, s, x = 0, y = 0, z = 0, ry = 0, tint = "") => { const o = await glb(n); o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry; o.traverse((m: any) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } } }); g.add(o); return o; };
+  const place = async (g, n, s, x = 0, y = 0, z = 0, ry = 0, tint = "") => { const o = await glb(n); o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry; o.traverse((m: any) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true;
+    if (m.material.transmission) Object.assign(m.material, { transmission: 0, color: new T.Color("#10151c"), transparent: true, opacity: .55, depthWrite: false });   // see-through glass draws the whole scene twice, too much for a lens
+    if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } } }); g.add(o); return o; };
   const image = async n => { const t = await tl.loadAsync(`${root}textures/${n}.webp`); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 
   const marks = signs(color => pbr("wood", 1, { color }));
@@ -206,7 +208,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     async "jelly"(g) {
       const pts = [new T.Vector2(0, 0), new T.Vector2(.36, 0)]; for (let i = 32; i >= 0; i--) { const a = i / 32 * Math.PI / 2; pts.push(new T.Vector2(Math.sin(a) ** .6 * .39, .01 + Math.cos(a) ** .72 * .56)); }
       const flute = new T.LatheGeometry(pts, 96), q = flute.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = 1 + .035 * Math.cos(Math.atan2(z, x) * 12) * clamp((.5 - y) * 4, 0, 1); q.setX(i, x * k); q.setZ(i, z * k); } flute.computeVertexNormals();
-      const m = add(g, flute, small ? new T.MeshPhysicalMaterial({ color: "#c3122a", roughness: .06, clearcoat: 1 }) : new T.MeshPhysicalMaterial({ color: "#ff5a63", roughness: .05, transmission: 1, thickness: .55, ior: 1.36, attenuationColor: new T.Color("#d00a22"), attenuationDistance: .28, clearcoat: 1 }), 0, .03);
+      const m = add(g, flute, small || !ahead ? new T.MeshPhysicalMaterial({ color: "#c3122a", roughness: .06, clearcoat: 1 }) : new T.MeshPhysicalMaterial({ color: "#ff5a63", roughness: .05, transmission: 1, thickness: .55, ior: 1.36, attenuationColor: new T.Color("#d00a22"), attenuationDistance: .28, clearcoat: 1 }), 0, .03);
       add(g, new T.CylinderGeometry(.47, .42, .03, 64), new T.MeshPhysicalMaterial({ color: "#f3eee6", roughness: .25, clearcoat: 1 }), 0, .015); g.userData.jelly = m;
     }
   };
@@ -231,6 +233,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   const light = new HDRLoader().loadAsync(`${root}textures/studio.hdr`).then(h => { h.mapping = T.EquirectangularReflectionMapping; const pm = new T.PMREMGenerator(r); scene.environment = pm.fromEquirectangular(h).texture; pm.dispose(); h.dispose(); wake(); }).catch(e => console.warn("Studio light did not load", e));
   // Compile in the background, twice: for the screen, and for the hidden picture that see-through materials look into. Without the extension (Firefox) it would only hold the page up.
   const spare = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType });
+  // Without this extension (Firefox) every shader is made while the page waits, so nothing there may use `transmission`, which needs a second version of them all.
   const ahead = r.extensions.has("KHR_parallel_shader_compile"), prepare = async (o: T.Object3D) => { if (!ahead) return; const shown = r.compileAsync(o, cam, scene); r.setRenderTarget(spare); const seen = r.compileAsync(o, cam, scene); r.setRenderTarget(null); await Promise.all([shown, seen]); };
   const scrap = (g: T.Object3D) => g.traverse((o: any) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if ((t as any)?.isTexture) (t as T.Texture).dispose(); m.dispose(); } });
   const fill = async (id: string) => {
@@ -258,8 +261,8 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false, turning = false, stocked = false, inked = 0, going = false;
   function layout() {
     const nr = narrow(); if (nr === was) return; was = nr;
-    U.flat0.value = nr ? writeName(["Quentin", "Drucker"], 0, -5.6, 5.6) + .1 : writeName(["Quentin Drucker"], 0, -4.9, 9.6) + .1;
-    key.position.set(-6, 9.5, -4.4).add(key.target.position.set(0, 0, -6)); Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 28 }); key.shadow.camera.updateProjectionMatrix();
+    U.flat0.value = nr ? writeName("name-narrow", -5.7, 5.7, 2.756) + .1 : writeName("name", -5, 12.4, 1.362) + .1;
+    key.position.set(-6, 9.5, -4.4).add(key.target.position.set(0, 0, -6)); Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 28 });
     U.ctr.value.set(0, 0); U.far.value = nr ? 24 : 21;
     hint = nr ? "Swipe to turn" : "Scroll or drag to turn. Drag the sand to rake it."; r.shadowMap.needsUpdate = true; tellHint();
   }
@@ -305,6 +308,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     if (pos !== p0 || Math.abs(lean - q0) > 1e-3) { r.shadowMap.needsUpdate = true; busy = true; stock(); }
     if (dt && !calm) { moving((pos - p0) / dt, (went - cur.p.distanceTo(to.p)) / dt); if (Math.abs(goal - pos) > .5) turning = true; else if (turning && !grab && Math.abs(goal - pos) < .45) { turning = false; if (view === "gallery") landed(); } }
     const far = reach() + 1.5; let slot = 0;
+    if (mist.style.opacity !== String(U.nm.value)) mist.style.opacity = String(U.nm.value);
     U.rs.value.set(Math.cos((pos - laid) / R), Math.sin((pos - laid) / R));
     for (const e of all) { e.off = off(e.s, pos); const a = e.off / R, q = R - lean * Math.exp(-e.off * e.off / 3); e.x = Math.sin(a) * q; e.z = -Math.cos(a) * q; e.root.position.x = e.x; e.root.position.z = e.z; e.root.visible = e.up > 0 || e.ready; }
     for (const e of [...all].sort((a, b) => a.off - b.off)) if (e.up > .01 && slot < SLOTS) { e.slot = slot; U.ex.value[slot++].set(e.x, e.z, (e.w / 2 + .07) * e.up, ((e.d || e.w) / 2 + .07) * e.up); }   // the sand gives way as an object rises
@@ -370,7 +374,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   el.addEventListener("pointercancel", settle);
 
   let gone = false; el.addEventListener("webglcontextlost", () => { gone = true; lost(); });
-  front = EX[view] ?? front; pos = goal = front.s; lean = view === "gallery" ? 1.3 : 0; size(); stage.append(el);
+  front = EX[view] ?? front; pos = goal = front.s; lean = view === "gallery" ? 1.3 : 0; size(); stage.append(el); const mist = Object.assign(document.createElement("div"), { id: "mist" }); mist.style.setProperty("--mist", `url(${root}textures/mist.webp)`); stage.append(mist);
   const mine = fill(front.id);   // the object someone came for loads first
   // Then the signs and fences, nearest first and one at a time. The garden rises once those in view are ready.
   let seen = () => {}; const nearby = new Promise<void>(done => seen = done);
@@ -390,10 +394,12 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
       if (l) { l.onpointerenter = () => heat(e.id); l.onfocus = () => { if (!l.matches(":focus-visible")) return; heat(e.id); if (e !== front) turnTo(e); }; l.onpointerleave = l.onblur = () => heat(null); }
       if (e.id !== view) e.yawTo = Math.round(e.yawTo / (Math.PI * 2)) * Math.PI * 2;
     }
+    // From overhead more of the ground is in view, so shadows have to reach farther or they end in a straight line.
+    const wide = view === "opening" ? clamp(6.3 * W / H + 4, 11, 19) : 11, deep = view === "opening" ? 12 : 9; Object.assign(key.shadow.camera, { left: -wide, right: wide, top: deep, bottom: -deep }); key.shadow.camera.updateProjectionMatrix();
     if (list) swipes(list); tellHint(); wire(false); heat(null); el.style.cursor = "";
     el.style.touchAction = view === "opening" || view === "gallery" ? "none" : "pan-y"; down = null;   // on a page a vertical swipe scrolls it
     if (EX[view]) turnTo(EX[view]); else { fronted(front.id); aim(); } if (view === "jelly") wob = .8; wake(3200);
   }
-  if (ahead) { await light; await prepare(scene).catch(() => 0); } warm = true; wake(3200); setTimeout(land.begin, 60);   // the sand, ready before it is first drawn
+  if (view === "opening") await named; if (ahead) { await light; await prepare(scene).catch(() => 0); } warm = true; wake(3200); setTimeout(land.begin, 60);   // the sand, ready before it is first drawn
   return { go, wire, turn, repaint: () => paint(css(pal[0]), css(pal[1])) };
 }

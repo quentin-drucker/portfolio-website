@@ -12,6 +12,7 @@ const home = () => stage().dataset.root!, to = (path: string) => navigate(home()
 /** The button under the ring opens whatever stands in front, and its sound begins. */
 function fronted(id: string) {
   sound.face(id);
+  const held = document.activeElement as HTMLElement | null; if (held?.matches("#labels a") && held.dataset.object !== id) held.blur();   // a label that is no longer in front does not stay selected
   const a = document.getElementById("open"), name = document.querySelector(`#labels [data-object="${id}"]`)?.firstChild?.textContent; if (!a || !name) return;
   const page = JSON.parse(stage().dataset.pages!)[id]; a.setAttribute("href", page); a.toggleAttribute("target", false); if (/^https?:/.test(page)) a.setAttribute("target", "_blank"); a.setAttribute("aria-label", `Open project: ${name}`);
 }
@@ -75,6 +76,11 @@ function press() {
   if (down) { all[now].animate([up, down], 260); all[place]?.animate([down, up], 260); }
 }
 let place = -1;
+// A page from a newer version of the site brings its own scripts. Load it whole, or two galleries would run at once.
+document.addEventListener("astro:before-swap", e => {
+  const { newDocument, to } = e as any; if (import.meta.env.DEV || [...newDocument.scripts].some((s: HTMLScriptElement) => new URL(s.getAttribute("src") ?? "", location.href).href === import.meta.url)) return;
+  (e as any).swap = () => {}; location.replace(to);
+});
 document.addEventListener("astro:before-swap", () => { place = [...document.querySelectorAll("header nav .block")].findIndex(b => b.ariaCurrent); bar = {}; each((name, e) => bar[name] = { box: (e.parentElement!.querySelector(`.moving:is(${BAR[name]})`) ?? e).getBoundingClientRect(), look: e }); });
 document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); glide(); press(); });   // keep the current color; the scene eases to the new one
 document.addEventListener("astro:page-load", () => {
@@ -82,7 +88,9 @@ document.addEventListener("astro:page-load", () => {
   if (first) { first = false; from = here.object; begin(); return; }
   begin();
   arrive();
-  if (!location.hash && !scrollY) (document.querySelector<HTMLElement>("#labels .front") ?? document.querySelector<HTMLElement>(here.view === "gallery" && from ? `#labels [data-object="${from}"]` : here.view === "opening" ? "#enter" : here.view === "gallery" ? "#labels a" : "h1"))?.focus({ preventScroll: true });   // the project in front keeps its place
+  const front = document.querySelector<HTMLElement>("#labels .front");
+  if (!location.hash && !scrollY) (front ?? document.querySelector<HTMLElement>(here.view === "gallery" && from ? `#labels [data-object="${from}"]` : here.view === "opening" ? "#enter" : here.view === "gallery" ? "#labels a" : "h1"))?.focus({ preventScroll: true });
+  front?.blur();   // Tab goes on from the project in front, but nothing looks selected
   if (here.object) from = here.object;
 });
 /** The bar that says a page goes on: shown at the top of any page with more below, and gone after the first scroll. */

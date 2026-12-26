@@ -125,7 +125,7 @@ const SKY = `varying vec3 dir;uniform vec3 top,low,hills;uniform float dark,turn
     c=mix(low,c,smoothstep(0.,.012,e));c+=(h2(gl_FragCoord.xy)-.5)/170.;gl_FragColor=vec4(c,1.);}`;
 
 export type Stone = { x: number; z: number; r: number; glow: number };
-interface Item { a: number; far: number; size: number; r: number; near: boolean; lamp: boolean; fixed?: boolean; body: T.Object3D }
+interface Item { a: number; far: number; size: number; r: number; near: boolean; lamp: boolean; fixed?: boolean; tall?: boolean; body: T.Object3D }
 /** Something with its own place among the projects, such as a sign. */
 export interface Fixed { s: number; far: number; r: number; body?: T.Object3D }
 
@@ -158,7 +158,7 @@ export function garden(small: boolean, R: number, root: string, load: (name: str
     if (band === "back") {
       if (k(0) < .12) return null; it.a += (k(1) - .5) * 1.6 / R; it.far = 13.4 + k(2) * 4.2; const kind = k(3);
       if (kind < .46) { it.size = .75 + k(4) * .6; body.add(mesh(G[some(big, k(5))], rock, 1, 0, 0, k(6) * 6.3)); if (k(7) > .35) body.add(mesh(G[some(low, k(8))], rock, .5, 1.35, .35, k(9) * 6.3)); if (k(10) > .5) body.add(mesh(some(tufts, k(11)), blades, 1.1, -1.25, .5)); it.r = 1.25; }
-      else if (kind < .8) { it.size = 1.1 + k(4) * .4; body.add(tree(k(5), k(6) * 6.3), mesh(G[some(low, k(8))], rock, .42, .62, .28, k(9) * 6.3)); if (k(10) > .5) body.add(mesh(some(tufts, k(11)), blades, .7, -.4, .3)); it.r = .95; }
+      else if (kind < .8) { it.size = 1.1 + k(4) * .4; it.tall = true; body.add(tree(k(5), k(6) * 6.3), mesh(G[some(low, k(8))], rock, .42, .62, .28, k(9) * 6.3)); if (k(10) > .5) body.add(mesh(some(tufts, k(11)), blades, .7, -.4, .3)); it.r = .95; }
       else { it.size = 1.15; it.lamp = true; body.add(...light(k(6)), mesh(G.pebbles, rock, .42, .62, .15, k(7) * 6)); it.r = .62; }
     } else if (band === "gap") {
       if (k(0) < .3) return null; it.far = R + .75 + k(1) * .4; const kind = k(2);
@@ -183,11 +183,11 @@ export function garden(small: boolean, R: number, root: string, load: (name: str
     fixed.forEach((f, i) => { const body = f.body; if (!body) return; const turn = Math.round((pos - f.s) / lap), s = f.s + turn * lap; if (Math.abs(s - pos) < wide) want(`fixed${i}/${turn}`, () => { group.add(body); return { a: s / R, far: f.far, size: 1, r: f.r, near: false, lamp: false, fixed: true, body }; }); });
     for (const [id, it] of items) if (!seen.has(id)) { if (it) group.remove(it.body); items.delete(id); }
   }
-  /** `open`: 1 in the gallery, where stones also lie close to the visitor. `above`: 1 on the opening page, which is seen from overhead and has no signs or fences. Returns the stones the sand is raked around, the ones in view first. */
+  /** `open`: 1 in the gallery, where stones also lie close to the visitor. `above`: 1 on the opening page, which is seen from overhead and has no signs, fences or pines. Returns the stones the sand is raked around, the ones in view first. */
   function place(pos: number, open: number, above: number, most: number): Stone[] {
     const out: (Stone & { d: number })[] = [], t = rising(), rise = since ? 1 - (1 - t) ** 3 : 0;
     for (const it of items.values()) if (it) {
-      const a = it.a - pos / R, up = rise * (it.near ? open : it.fixed ? 1 - above : 1), x = Math.sin(a) * it.far, z = -Math.cos(a) * it.far;
+      const a = it.a - pos / R, up = rise * (it.near ? open : it.fixed || it.tall ? 1 - above : 1), x = Math.sin(a) * it.far, z = -Math.cos(a) * it.far;
       it.body.visible = up > .01; it.body.position.set(x, -(1 - up) * it.size * (it.near ? .9 : 2.4), z); it.body.rotation.y = -a; if (it.r && up > .05) out.push({ x, z, r: it.r * it.size * up, glow: it.lamp ? U.dark.value : 0, d: Math.abs(a) });
     }
     return out.sort((p, q) => p.d - q.d).slice(0, most);
