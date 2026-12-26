@@ -4,6 +4,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { garden } from "./garden";
+import { plinth, stone } from "./plinths";
 import { toys } from "./toys";
 
 type Vec2 = [number, number];
@@ -25,35 +27,35 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
   const small = narrow() || navigator.maxTouchPoints > 1;
   const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.debug.checkShaderErrors = import.meta.env.DEV;
-  const scene = new T.Scene, cam = new T.PerspectiveCamera(34, 1, .5, 80), el = r.domElement;
+  const scene = new T.Scene, cam = new T.PerspectiveCamera(34, 1, .5, 260), el = r.domElement;
   scene.environmentIntensity = .8;
   const key = new T.DirectionalLight("#fff1dc", 3.6); key.castShadow = true; key.shadow.mapSize.setScalar(small ? 1024 : 2048); key.shadow.radius = 6; key.shadow.normalBias = .02; key.shadow.bias = -.0004;
   scene.add(key, key.target);
 
   // Each object: block size (d = 0 makes it round), height, turn, camera distance, room above.
   const EX: Record<string, Exhibit> = {
-    "photograph-to-world": { w: 1.8, d: 1.4, h: .5, turn: .3, near: 4.6, top: 1.05 },
-    "swerve": { w: 3.65, d: 1.79, h: .1, turn: -.32, near: 5.3, top: .81, toy: .85 },
-    "carcassonne": { w: 1.75, d: 1.75, h: .28, turn: -.35, near: 4.8, top: .8 },
-    "claus-for-alarm": { w: 1.25, d: 0, h: .55, turn: -.2, near: 4.4, top: 1.35 },
-    "photographs": { w: 1.3, d: 1.1, h: .42, turn: .3, near: 3.8, top: .5 },
-    "jelly": { w: 1.3, d: 0, h: .38, turn: 0, near: 3.7, top: .75 },
+    "photograph-to-world": { w: 1.8, d: 1.4, h: .86, turn: .3, near: 4.6, top: 1.05 },
+    "swerve": { w: 3.65, d: 1.79, h: .30, turn: -.32, near: 5.3, top: .81, toy: .85 },
+    "carcassonne": { w: 1.75, d: 1.75, h: .64, turn: -.35, near: 4.8, top: .8 },
+    "claus-for-alarm": { w: 1.25, d: 0, h: .91, turn: -.2, near: 4.4, top: 1.35 },
+    "photographs": { w: 1.3, d: 1.1, h: .78, turn: .3, near: 3.8, top: .5 },
+    "jelly": { w: 1.3, d: 0, h: .74, turn: 0, near: 3.7, top: .75 },
     // The web toys.
-    "feed-the-fish": { w: 1.5, d: .95, h: .3, turn: .2, near: 4, top: 1.2, toy: 1.22 },
-    "walk-the-planet": { w: 1.25, d: 0, h: .3, turn: 0, near: 4, top: 1.25, toy: 1.22 },
-    "stir-the-stars": { w: 1.6, d: 0, h: .3, turn: 0, near: 4, top: .4, toy: 1.22 },
-    "stitch-the-sky": { w: 1.45, d: 0, h: .3, turn: -.12, near: 4, top: .75, toy: 1.22 },
-    "rattle-the-desk": { w: 1.5, d: 1.25, h: .3, turn: .35, near: 4, top: .9, toy: 1.22 },
-    "marble-run-music-box": { w: 1.4, d: 0, h: .3, turn: 0, near: 4.2, top: 1.4, toy: 1.22 },
-    "fake-sale-detector": { w: 1.55, d: 1.05, h: .3, turn: -.2, near: 4, top: 1.2, toy: 1.22 },
-    "what-a-dollar-was": { w: 1.6, d: 0, h: .3, turn: 0, near: 4, top: .6, toy: 1.22 },
-    "museum-of-one-color": { w: 1.6, d: 1.3, h: .3, turn: -.38, near: 4.1, top: 1.1, toy: 1.22 },
-    "wobbly-creatures": { w: 1.6, d: 1.3, h: .3, turn: -.2, near: 4, top: 1, toy: 1.22 },
-    "pandemic": { w: 1.5, d: 0, h: .3, turn: 0, near: 4.1, top: 1.2, toy: 1.22 },
-    "catan": { w: 1.75, d: 0, h: .3, turn: 0, near: 4, top: .35, toy: 1.22 },
-    "north-pole": { w: 1.7, d: 0, h: .3, turn: 0, near: 4.2, top: 1.2 },
-    "cpu-scheduler": { w: 1.55, d: 1.55, h: .3, turn: .4, near: 4, top: .6, toy: 1.22 },
-    "word-tectonics": { w: 1.6, d: 1.2, h: .3, turn: -.24, near: 4.1, top: 1.65, toy: 1.22 }
+    "feed-the-fish": { w: 1.5, d: .95, h: .66, turn: .2, near: 4, top: 1.2, toy: 1.22 },
+    "walk-the-planet": { w: 1.25, d: 0, h: .66, turn: 0, near: 4, top: 1.25, toy: 1.22 },
+    "stir-the-stars": { w: 1.6, d: 0, h: .66, turn: 0, near: 4, top: .4, toy: 1.22 },
+    "stitch-the-sky": { w: 1.45, d: 0, h: .66, turn: -.12, near: 4, top: .75, toy: 1.22 },
+    "rattle-the-desk": { w: 1.5, d: 1.25, h: .66, turn: .35, near: 4, top: .9, toy: 1.22 },
+    "marble-run-music-box": { w: 1.4, d: 0, h: .66, turn: 0, near: 4.2, top: 1.4, toy: 1.22 },
+    "fake-sale-detector": { w: 1.55, d: 1.05, h: .66, turn: -.2, near: 4, top: 1.2, toy: 1.22 },
+    "what-a-dollar-was": { w: 1.6, d: 0, h: .66, turn: 0, near: 4, top: .6, toy: 1.22 },
+    "museum-of-one-color": { w: 1.6, d: 1.3, h: .66, turn: -.38, near: 4.1, top: 1.1, toy: 1.22 },
+    "wobbly-creatures": { w: 1.6, d: 1.3, h: .66, turn: -.2, near: 4, top: 1, toy: 1.22 },
+    "pandemic": { w: 1.5, d: 0, h: .66, turn: 0, near: 4.1, top: 1.2, toy: 1.22 },
+    "catan": { w: 1.75, d: 0, h: .66, turn: 0, near: 4, top: .35, toy: 1.22 },
+    "north-pole": { w: 1.7, d: 0, h: .66, turn: 0, near: 4.2, top: 1.2 },
+    "cpu-scheduler": { w: 1.55, d: 1.55, h: .66, turn: .4, near: 4, top: .6, toy: 1.22 },
+    "word-tectonics": { w: 1.6, d: 1.2, h: .66, turn: -.24, near: 4.1, top: 1.65, toy: 1.22 }
   }, all = order.filter(id => EX[id]).map(id => EX[id]);
   // Each object's place in the queue, measured along the ring. The queue is LOOP long and starts over at its end.
   let LOOP = 0; for (const e of all) { e.wide = Math.cos(e.turn) * e.w + (e.d ? Math.abs(Math.sin(e.turn)) * e.d : 0); e.s = LOOP + e.wide / 2; LOOP += e.wide + GAP; }
@@ -61,15 +63,18 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
 
   
 
+  const STONES = small ? 7 : 12;   // the most garden stones the sand is raked around
   /* Sand. Grooves follow the distance to the nearest object, then circle the visitor. */
-  const U = { bg: { value: new T.Vector3 }, ex: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, tr: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, name: { value: null as T.Texture | null }, nr: { value: new T.Vector4 }, rake: { value: null as T.Texture | null }, rk: { value: 0 }, nm: { value: 1 }, rr: { value: new T.Vector4 }, flat0: { value: 9 }, ctr: { value: new T.Vector2 }, far: { value: 16 } };
-  const sand = new T.Mesh(new T.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: U, vertexShader: `varying vec2 w;void main(){w=(modelMatrix*vec4(position,1.)).xz;gl_Position=projectionMatrix*viewMatrix*vec4(w.x,0.,w.y,1.);}`, fragmentShader: `
-    varying vec2 w;uniform vec3 bg;uniform vec4 ex[${SLOTS}];uniform vec4 tr[${SLOTS}];uniform sampler2D name,rake;uniform vec4 nr,rr;uniform float rk,flat0,far,nm;uniform vec2 ctr;
+  const U = { bg: { value: new T.Vector3 }, ex: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, tr: { value: Array.from({ length: SLOTS }, () => new T.Vector4) }, name: { value: null as T.Texture | null }, nr: { value: new T.Vector4 }, rake: { value: null as T.Texture | null }, rk: { value: 0 }, nm: { value: 1 }, rr: { value: new T.Vector4 }, flat0: { value: 9 }, ctr: { value: new T.Vector2 }, far: { value: 16 }, st: { value: Array.from({ length: STONES }, () => new T.Vector4(999, 999, 0, 0)) }, low: { value: new T.Vector3 }, hills: { value: new T.Vector3 }, lit: { value: new T.Vector3(1, 1, 1) } };
+  const sand = new T.Mesh(new T.PlaneGeometry(420, 420).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: U, vertexShader: `varying vec2 w;void main(){w=(modelMatrix*vec4(position,1.)).xz;gl_Position=projectionMatrix*viewMatrix*vec4(w.x,0.,w.y,1.);}`, fragmentShader: `
+    varying vec2 w;uniform vec3 bg;uniform vec4 ex[${SLOTS}];uniform vec4 tr[${SLOTS}];uniform sampler2D name,rake;uniform vec4 nr,rr;uniform float rk,flat0,far,nm;uniform vec2 ctr;uniform vec4 st[${STONES}];uniform vec3 low,hills,lit;
     float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*p.y);}
     float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+    float O,Q;   // how far the nearest object is, and the nearest garden stone
     vec2 field(vec2 p){float d=9.,e=9.;for(int i=0;i<${SLOTS};i++){vec2 q=p-ex[i].xy;float s=tr[i].x,c=tr[i].y;q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);
       float rd=min(ex[i].z,ex[i].w),m=tr[i].w>.5?length(q)-ex[i].z:length(max(abs(q)-ex[i].zw+.02,0.))-.02;
-      e=min(e,m-tr[i].z);float h=clamp(.5+.5*(d-m)/.7,0.,1.);d=mix(d,m,h)-.7*h*(1.-h);}return vec2(d,e);}
+      e=min(e,m-tr[i].z);float h=clamp(.5+.5*(d-m)/.7,0.,1.);d=mix(d,m,h)-.7*h*(1.-h);}
+      O=d;Q=9.;for(int i=0;i<${STONES};i++){float m=length(p-st[i].xy)-st[i].z;Q=min(Q,m);e=min(e,m-min(.62,st[i].z*.55+.12));float h=clamp(.5+.5*(d-m)/.4,0.,1.);d=mix(d,m,h)-.4*h*(1.-h);}return vec2(d,e);}
     const float K=6.28318/.17;
     float line(float x){float s=sin(x*K);return s*.75+s*s*.45;}
     float txt(vec2 p){vec2 u=(p-nr.xy)/nr.zw+.5;return any(greaterThan(abs(u-.5),vec2(.5)))?0.:texture2D(name,vec2(u.x,1.-u.y)).r*nm;}
@@ -93,10 +98,14 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
       float s=dot(g,normalize(vec2(.62,-.78)))*.0052;s=clamp(s,-.36,.24)+M*fade*(h-.3)*.08;   // raked grooves stay visible even where they run toward the light
       
       float gr=(grain(w*95.)-.5)*.1*(1.-smoothstep(.006,.02,px))+(grain(w*31.)-.5)*.035*(1.-smoothstep(.02,.05,px))+(grain(w*.9)-.5)*.05;
-      float d=F.x,t=X,ao=smoothstep(-.05,.42,d);vec3 deep=bg/max(bg.r,max(bg.g,bg.b));deep*=deep;
+      float d=F.x,t=X,ao=min(smoothstep(-.05,.42,O),mix(.62,1.,smoothstep(-.42,.1,Q)));vec3 deep=bg/max(bg.r,max(bg.g,bg.b));deep*=deep;
       
       vec3 c=bg*(1.+s+gr);c=mix(c,c*c*.62,clamp(-s*1.1,0.,1.));c*=mix(vec3(1.),deep*.36+.04,t*.9);c*=mix(deep*.52,vec3(1.),ao);
-      float f=1.-smoothstep(far*.5,far,length((w-ctr)*vec2(.8,1.)));gl_FragColor=vec4(mix(bg,c,f),1.);}` }));
+      float f=1.-smoothstep(far*.5,far,length((w-ctr)*vec2(.8,1.)));f=mix(1.,f,nm);
+      // farther off the sand takes on the color of the hills, then disappears in their mist; lanterns warm it at night
+      float D=length(w-cameraPosition.xz);vec3 lamp=vec3(0.);for(int i=0;i<${STONES};i++){float q=length(w-st[i].xy);lamp+=st[i].w*exp(-q*1.25);}
+      vec3 g3=mix(bg,c,f)*mix(lit,vec3(1.),nm);g3=mix(g3,g3*mix(vec3(1.),hills/max(max(hills.r,max(hills.g,hills.b)),.01),.75)*.82,smoothstep(11.,30.,D)*(1.-nm));g3*=1.+(.13*(grain(w*vec2(.12,.5))-.5)+.1*(grain(w*vec2(.5,1.9)+9.)-.5))*smoothstep(14.,30.,D)*(1.-nm);g3+=min(lamp,1.)*vec3(1.,.62,.26)*(.3+c*.5)*(1.-nm)*.62;
+      gl_FragColor=vec4(mix(g3,low,(1.-exp(-pow(max(D-16.,0.)/58.,1.35)))*(1.-nm)),1.);}` }));
   sand.frustumCulled = false; scene.add(sand);
   const shade = new T.Mesh(new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new T.ShadowMaterial({ color: "#2a1408", opacity: .5 })); shade.position.y = .004; shade.receiveShadow = true; scene.add(shade);
 
@@ -143,6 +152,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
   const tl = new T.TextureLoader, tex = (n, srgb, rep = 1) => { const t = tl.load(`${root}textures/${n}.webp`, () => wake()); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   const pbr = (n, rep, o = {}) => new T.MeshPhysicalMaterial({ map: tex(n + "-Diffuse", true, rep), normalMap: tex(n + "-nor_gl", false, rep), roughnessMap: tex(n + "-arm", false, rep), roughness: 1, ...o });
   const plaster = new T.MeshStandardMaterial({ roughness: .92, envMapIntensity: .8 });
+  const ivory = new T.Color("#f4ecdc"), land = await garden(small, R); scene.add(land.group); scene.fog = new T.Fog("#ffffff", 14, 62);
   const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {}, glb = async n => (await (files[n] ??= gl.loadAsync(`${root}models/${n}.glb`).catch(() => gl.loadAsync(`${root}models/${n}.glb`)))).scene.clone();
   const place = async (g, n, s, x = 0, y = 0, z = 0, ry = 0, tint = "") => { const o = await glb(n); o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry; o.traverse((m: any) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } } }); g.add(o); return o; };
@@ -188,10 +198,10 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
   };
   for (const id in toys) make[id] = async (g: T.Group) => toys[id](g, { add, small, wood: () => pbr("wood", 1) });
 
-  const hits: T.Mesh[] = []; let wired = false;
+  const blank = plinth(1, 0, .6, "flutes"), hits: T.Mesh[] = []; let wired = false;
   order.filter(id => EX[id]).forEach((id, i) => {
     const e = EX[id], base = new T.Group, spin = new T.Group; base.rotation.y = e.turn; scene.add(base);
-    add(base, e.d ? new RoundedBoxGeometry(e.w, e.h + .3, e.d, 3, .02) : new T.CylinderGeometry(e.w / 2, e.w / 2, e.h + .3, 72), e.block = plaster.clone(), 0, e.h / 2 - .15); spin.position.y = e.h; spin.scale.setScalar(e.toy ?? 1); base.add(spin);
+    e.foot = add(base, blank, e.block = stone(plaster.clone(), .8)); e.style = (e.d ? ["panels", "flutes", "courses"] : ["flutes", "twist", "reeds"])[i % 3]; spin.position.y = e.h; spin.scale.setScalar(e.toy ?? 1); base.add(spin);
     const hit = new T.Mesh(new T.BoxGeometry(e.w, e.h + e.top, e.d || e.w), new T.MeshBasicMaterial); hit.position.y = (e.h + e.top) / 2; hit.visible = false; hit.userData.id = id; base.add(hit); hits.push(hit);
     Object.assign(e, { i, id, root: base, spin, label: null, yaw: 0, yawTo: 0, off: 99, x: 0, z: -R, run: 0, asked: false, up: 0, ready: false, ring: .62 });
   });
@@ -201,7 +211,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
   const ahead = r.extensions.has("KHR_parallel_shader_compile"), prepare = async (o: T.Object3D) => { if (!ahead) return; const shown = r.compileAsync(o, cam, scene); r.setRenderTarget(spare); const seen = r.compileAsync(o, cam, scene); r.setRenderTarget(null); await Promise.all([shown, seen]); };
   const scrap = (g: T.Object3D) => g.traverse((o: any) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if ((t as any)?.isTexture) (t as T.Texture).dispose(); m.dispose(); } });
   const fill = async (id: string) => {
-    const e = EX[id], g = new T.Group, run = e.run; e.asked = true;
+    const e = EX[id], g = new T.Group, run = e.run; e.asked = true; if (e.foot.geometry === blank) e.foot.geometry = plinth(e.w, e.d, e.h, e.style);   // carved when it is first needed
     await make[id](g, e).then(() => light).then(() => prepare(g)).catch((err: unknown) => console.warn(`Object ${id} did not load`, err));
     for (const f in files) delete files[f];   // the parsed files are only shared within one object
     if (run !== e.run) return scrap(g);   // it left the ring while it was loading
@@ -219,7 +229,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
 
   /* Camera and layout */
   const cur = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 }, to = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 };
-  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false, turning = false;
+  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false, turning = false, stocked = false, inked = 0;
   function layout() {
     const nr = narrow(); if (nr === was) return; was = nr;
     U.flat0.value = nr ? writeName(["Quentin", "Drucker"], 0, -5.6, 5.6) + .1 : writeName(["Quentin Drucker"], 0, -4.9, 9.6) + .1;
@@ -235,7 +245,7 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
   // How far the gallery steps back. Wide screens show the front object and both neighbors whole, and cut through the next one on each side.
   const away = () => {
     const wide = TAN / 2 * W / H; if (narrow()) return Math.max(9, (front.wide + .9) / wide / 2);
-    const show = (s: number) => (R * Math.sin(s / R) / wide - .953 * (1.3 - R + R * Math.cos(s / R))) / .987;   // the distance at which the picture ends s along the ring
+    const show = (s: number) => (R * Math.sin(s / R) / wide - .986 * (1.3 - R + R * Math.cos(s / R))) / .994;   // the distance at which the picture ends s along the ring
     const [a, b] = [1, -1].map(d => { const n = (k: number) => all[(front.i + d * k + all.length) % all.length].wide, one = front.wide / 2 + GAP + n(1); return [one + .15, one + GAP + n(2) * .4]; });
     return clamp(Math.max(show(a[0]), show(b[0]), (show(a[1]) + show(b[1])) / 2), 8.3, 15);
   };
@@ -244,8 +254,8 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     to.ox = e && !nr ? Math.min(W * .47, 680) / 2 : 0; to.oy = e && nr ? H * .28 : 0;
     const as = (W - to.ox * 2) / (H - to.oy * 2);
     if (view === "opening") { const k = nr ? 7.4 / (TAN * W / H) : Math.max(18 / (TAN * W / H), 12.6 / TAN), z = nr ? -3.6 : -5.3; to.t.set(0, 0, z); to.p.set(0, k, z + .02); }
-    else if (e) { const k = nr ? Math.max((e.w * 1.1 + .5) / (TAN * W / H), (e.h + e.top + .7) / .245) : e.near * Math.max(1, 1.25 / as); to.t.set(0, e.h + e.top * .42, -R); to.p.set(.2 * k, to.t.y + k * .42, -R + k * .92); }
-    else { const k = away(); to.t.set(0, .3, 1.3 - R); to.p.set(mx * .9, .3 + k * .3 - my * .4, 1.3 - R + k * .94); }
+    else if (e) { const k = nr ? Math.max((e.w * 1.1 + .5) / (TAN * W / H), (e.h + e.top + .7) / .245) : Math.max(e.near + .5, (e.h + e.top) * 2.75) * Math.max(1, 1.25 / as); to.t.set(0, (e.h + e.top) * (nr ? .5 : .4), -R); to.p.set(.2 * k, to.t.y + k * .21, -R + k * .97); }
+    else { const k = away(); to.t.set(0, .72, 1.3 - R); to.p.set(mx * .9, .72 + k * .165 - my * .35, 1.3 - R + k * .98); }
     stock(); wake();
   }
   function size() { W = innerWidth; H = innerHeight; r.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75)); r.setSize(W, H); cam.aspect = W / H; layout(); aim(); }
@@ -264,13 +274,18 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     if (dt && !calm) { moving((pos - p0) / dt, (went - cur.p.distanceTo(to.p)) / dt); if (Math.abs(goal - pos) > .5) turning = true; else if (turning && !grab && Math.abs(goal - pos) < .45) { turning = false; if (view === "gallery") landed(); } }
     const far = reach() + 1.5; let slot = 0;
     for (const e of all) { e.off = off(e.s, pos); const a = e.off / R, q = R - lean * Math.exp(-e.off * e.off / 3); e.x = Math.sin(a) * q; e.z = -Math.cos(a) * q; e.root.position.x = e.x; e.root.position.z = e.z; e.root.visible = e.up > 0 || e.ready; }
-    for (const e of [...all].sort((a, b) => a.off - b.off)) if (e.up > .01 && slot < SLOTS) { e.slot = slot; U.ex.value[slot++].set(e.x, e.z, e.w / 2 * e.up, (e.d || e.w) / 2 * e.up); }   // the sand gives way as an object rises
+    for (const e of [...all].sort((a, b) => a.off - b.off)) if (e.up > .01 && slot < SLOTS) { e.slot = slot; U.ex.value[slot++].set(e.x, e.z, (e.w / 2 + .07) * e.up, ((e.d || e.w) / 2 + .07) * e.up); }   // the sand gives way as an object rises
       else e.slot = -1;
     for (; slot < SLOTS; slot++) { U.ex.value[slot].set(999, 999, 1, 1); U.tr.value[slot].set(0, 1, 0, 1); }
+    const day = land.hour(pos - EX.swerve.s, [cr, cg, cb], view === "gallery" || view === "opening" ? 0 : 1, cam.position);
+    U.low.value.set(...day.low); U.hills.value.set(...day.hills); U.lit.value.set(...day.sand); key.color.setRGB(...day.sun, T.SRGBColorSpace); key.intensity = day.power + (3.6 - day.power) * U.nm.value; scene.environmentIntensity = .8 - .3 * day.dark * (1 - U.nm.value); (scene.fog as T.Fog).color.setRGB(...day.low, T.SRGBColorSpace);
+    if (pos !== p0 || !stocked) { stocked = true; const gaps: { n: number; s: number }[] = []; for (const e of all) { const s = pos + off(e.s + e.wide / 2 + GAP / 2, pos); if (Math.abs(s - pos) < 9) gaps.push({ n: Math.round((s - e.s) / LOOP) * all.length + e.i, s }); } land.stock(pos, small ? 8 : 12, gaps); }
+    const near = land.place(pos, lean / 1.3, STONES); U.st.value.forEach((v, i) => { const q = near[i]; if (q) v.set(q.x, q.z, q.r, q.glow); else v.set(999, 999, 0, 0); });
+    if (Math.abs(day.dark - inked) > .02) { inked = day.dark; document.documentElement.style.setProperty("--sky", day.dark > .42 ? "#fbf3e2" : "var(--ink)"); }
     if (fresh) drawRake();
     if (raked) { const a = (n - raked) / 1e3; U.rk.value = clamp((8 - a) / 2, 0, 1); if (a > 8 || calm && a > 6) { raked = 0; U.rk.value = 0; rx.clearRect(0, 0, RW, RH); lift(); rakeT.needsUpdate = true; } else busy = true; }
     for (const e of all) {
-      const c = clamp(1.25 - Math.abs(e.off), 0, 1) * lean / 1.3; e.block.color.copy(plaster.color); if (e.glow) e.block.color.lerp(e.glow, c * c * (3 - 2 * c) * .72);   // the block in front takes its project's color
+      const c = clamp(1.25 - Math.abs(e.off), 0, 1) * lean / 1.3; e.block.color.copy(plaster.color).lerp(ivory, .42); if (e.glow) e.block.color.lerp(e.glow, c * c * (3 - 2 * c) * .72);   // the block in front takes its project's color
       const y0 = e.up; e.up += ((e.ready ? 1 : 0) - e.up) * (calm ? 1 : 1 - Math.exp(-dt * 4)); if (e.up > .999) e.up = 1;
       e.root.position.y = -(1 - e.up) * (e.h + e.top + .4);
       const yw = e.yaw; e.yaw += (e.yawTo - e.yaw) * q9; const tr = U.tr.value[e.slot] ?? spareTr, a = e.root.rotation.y = e.turn + e.yaw - e.off / R; tr.x = Math.sin(a); tr.y = Math.cos(a); tr.w = e.d ? 0 : 1;
@@ -338,6 +353,6 @@ export async function createScene(stage: HTMLElement, { root, order, calm, first
     el.style.touchAction = view === "opening" || view === "gallery" ? "none" : "pan-y"; down = null;   // on a page a vertical swipe scrolls it
     if (EX[view]) turnTo(EX[view]); else { fronted(front.id); aim(); } if (view === "jelly") wob = .8; wake(3200);
   }
-  if (ahead) { await light; await prepare(scene).catch(() => 0); } warm = true; wake(3200);   // the sand, ready before it is first drawn
+  if (ahead) { await light; await Promise.all([prepare(scene), prepare(land.sample)]).catch(() => 0); } warm = true; wake(3200);   // the sand, ready before it is first drawn
   return { go, wire, turn, repaint: () => paint(css(pal[0]), css(pal[1])) };
 }

@@ -30,6 +30,7 @@ npm test               # check the CARLA replays against the recorded results
 
 Add one `.mdx` file to `src/content/projects/`. The top of the file holds the name, note, description, order, links and color; `src/content.config.ts` lists every field, and the build stops if one is missing or a link is not a full address.
 
+- **The garden:** `src/scripts/garden.ts` holds the hours of the day (`HOURS`), the mountains and what grows where (`grow`); `src/scripts/plinths.ts` carves the pedestals.
 - **A short page:** write a few paragraphs, with a picture from `src/assets/toys` or a `<Film>` at the top. `feed-the-fish.mdx` is the model. If the film has sound, `level` (0 to 1) sets its starting volume: aim for about -20 LUFS overall, with no moment above -13. Set `course: true` if it was made for a class.
 - **A case study:** use `##` headings. The page then gets the full-width layout. `learning-to-swerve.mdx` and `carcassonne-research-lab.mdx` are the models.
 - **Only a link:** set `external`, and it appears in All work.

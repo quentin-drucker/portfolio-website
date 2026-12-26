@@ -16,7 +16,7 @@ main{position:relative;z-index:1;pointer-events:none}main a,main button,.lead,.s
 /* Top bar: where you can go. Name on the left, places in the middle, sound on the right. */
 header{position:fixed;z-index:5;inset:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:12px var(--pad) 20px;pointer-events:none}header>*,header nav>*{pointer-events:auto}
 :is(.page,.project) header,.gallery:not(.live) header{background:linear-gradient(var(--bg) 78%,transparent)}   /* text scrolls under it */
-#home{justify-self:start;min-height:44px;display:flex;align-items:center;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.02em}#home:hover{text-decoration:underline}
+#home{justify-self:start;min-height:44px;display:flex;align-items:center;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.02em}#home:hover{text-decoration:underline}.live.gallery #home{color:var(--sky,var(--ink));transition:color .4s}
 #sound{justify-self:end}body:not(.live) :is(#sound,#wire){display:none}
 
 .opening #home{visibility:hidden}
