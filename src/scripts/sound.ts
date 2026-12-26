@@ -91,15 +91,17 @@ const PLAYS = 5;
 let facing = "", close = false, waiting = 0, voice: { id: string; out: GainNode; since: number; stop(): void } | null = null;
 /** This project now stands in front. */
 export function face(id: string) { facing = id; if (voice && voice.id !== id) hushVoice(); speakSoon(); }
-/** A short wait, so that projects passing by in a fast turn stay silent. */
-function speakSoon() { clearTimeout(waiting); waiting = window.setTimeout(speak, 220); }
+/** The visitor is on the way to another page: only the project they chose, if any, may still be heard. */
+export function heading(id?: string) { clearTimeout(waiting); if (voice && voice.id !== id) hushVoice(); }
+/** A wait until the ring has come to rest, so that projects passing by stay silent. */
+function speakSoon() { clearTimeout(waiting); waiting = window.setTimeout(speak, 550); }
 function speak() {
   if (!close || voice || !voices[facing]) return; const c = ready(); if (!c) return;
   const [make, level] = voices[facing], out = c.createGain(); out.gain.value = 0; out.connect(c.destination); ease(out.gain, level, .12);
   const since = c.currentTime; out.gain.setTargetAtTime(0, since + PLAYS, .6);
   voice = { id: facing, out, since, stop: make(c, noise, out, () => c.currentTime < since + PLAYS - 1) };   // nothing new starts in the last second. It stays the voice, silent, until another project faces the visitor
 }
-function hushVoice() { if (!voice) return; const { out, stop } = voice; voice = null; ease(out.gain, 0, .3); window.setTimeout(() => { stop(); out.disconnect(); }, 2000); }
+function hushVoice() { if (!voice) return; const { out, stop } = voice; voice = null; ease(out.gain, 0, .13); window.setTimeout(() => { stop(); out.disconnect(); }, 2000); }
 
 /** Whether this page has the switch, and whether a project is close enough to hear: in the gallery, or on its own page. Without the switch nothing may sound, so the wind dies down. `opened`: on its own page, not in the gallery. */
 export function arrive(hasSwitch: boolean, near: boolean, opened: boolean) {

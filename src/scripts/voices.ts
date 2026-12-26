@@ -11,6 +11,7 @@ import clothFile from "../assets/sounds/cloth.mp3?url";
 import rocksFile from "../assets/sounds/rocks.mp3?url";
 import bubblesFile from "../assets/sounds/bubbles.mp3?url";
 import jellyFile from "../assets/sounds/jelly.mp3?url";
+import streetFile from "../assets/sounds/street.mp3?url";
 import leavesFile from "../assets/sounds/leaves.mp3?url";
 import snowFile from "../assets/sounds/snow.mp3?url";
 import heartFile from "../assets/sounds/heart.mp3?url";
@@ -38,7 +39,7 @@ function clip(c: AudioContext, url: string) {
 /** A finished recording of a few seconds, played once. */
 const take = (url: string): Voice => (c, _, out, more) => { const play = clip(c, url); return again(c, more, () => play(out, .05) ? 60 : .1); };
 /** The recordings share one loudness already, so they share one level. */
-const LEVEL = .62;
+const LEVEL = .88;
 
 /** Soft notes, one at a time, stepping up and down a five-note scale, with a quiet echo. */
 const notes: Voice = (c, _, out, more) => {
@@ -69,17 +70,6 @@ function strike(c: AudioContext, out: AudioNode, t: number, partials: number[][]
     o.connect(g).connect(out); o.start(t); o.stop(t + long * 1.8);
   }
 }
-/** A swell of noise that rises and falls once, its pitch gliding between two values. */
-function swell(c: AudioContext, noise: AudioBuffer, out: AudioNode, t: number, long: number, from: number, to: number, q: number, level: number, peak = .5) {
-  const b = band(c, noise, out, from, q, 0), n = 64, shape = Float32Array.from({ length: n }, (_, i) => { const s = i / (n - 1), k = s < peak ? s / peak : (1 - s) / (1 - peak); return level * Math.sin(k * Math.PI / 2) ** 2; });
-  b.gain.gain.setValueCurveAtTime(shape, t, long); b.tone.frequency.setValueAtTime(from, t); b.tone.frequency.setValueAtTime(from, t + long * peak * .8); b.tone.frequency.linearRampToValueAtTime(to, t + long * Math.min(1, peak * 1.3)); b.s.stop(t + long + .05);
-}
-
-/** A car going by: tires on the road, crossing from one side to the other and dropping in pitch as it passes. */
-const car: Voice = (c, noise, out, more) => { let side = 1; return again(c, more, () => {
-  const t = c.currentTime + .05, long = between(3.2, 4), pan = c.createStereoPanner(); side = -side; pan.connect(out); pan.pan.setValueAtTime(-.7 * side, t); pan.pan.linearRampToValueAtTime(.7 * side, t + long);
-  swell(c, noise, pan, t, long, 620, 430, .6, 1); swell(c, noise, pan, t, long, 210, 150, 1, .8); return long + between(2.5, 5);
-}); };
 
 /** A camera taking a picture: one shot of a real SLR. */
 const shutter: Voice = (c, _, out, more) => { const shot = clip(c, shutterFile); return again(c, more, () => shot(out, .15) ? 2.2 : .1); };
@@ -120,8 +110,8 @@ const doorbell: Voice = (c, _, out, more) => again(c, more, () => { const t = c.
 
 /** Each voice, how loud it is, and what the gallery calls it. How long it plays is the same for all (`PLAYS` in sound.ts). The levels were evened out by measurement, weighted to human hearing. */
 export const voices: Record<string, [Voice, number, string]> = {
-  "photograph-to-world": [take(leavesFile), LEVEL, "leaves in a breeze"],
-  "swerve": [car, .34, "a car passing"],
+  "photograph-to-world": [take(leavesFile), LEVEL, "wind in the trees"],
+  "swerve": [take(streetFile), LEVEL, "cars on a city street"],
   "carcassonne": [take(tilesFile), LEVEL, "tiles laid on a table"],
   "claus-for-alarm": [take(snowFile), LEVEL, "winter wind"],
   "photographs": [shutter, .68, "a camera shutter"],

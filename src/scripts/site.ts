@@ -49,6 +49,7 @@ function arrive() {
   if (wire) wire.onclick = () => { const on = wire.getAttribute("aria-checked") !== "true"; wire.setAttribute("aria-checked", String(on)); scene?.wire(on); };
 }
 
+document.addEventListener("astro:before-preparation", e => sound.heading(Object.entries<string>(JSON.parse(stage().dataset.pages!)).find(([, path]) => path === (e as any).to.pathname)?.[0]));
 document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); });   // keep the current color; the scene eases to the new one
 document.addEventListener("astro:page-load", () => {
   const here = where();
