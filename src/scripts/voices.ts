@@ -55,5 +55,53 @@ const snow: Voice = (c, noise, out) => {
   return () => { stop(); low.s.stop(); high.s.stop(); };
 };
 
-/** Each voice, and how loud it is. */
-export const voices: Record<string, [Voice, number]> = { "feed-the-fish": [water, .4], "marble-run-music-box": [notes, .11], "jelly": [wobble, .24], "claus-for-alarm": [snow, .22] };
+/** A soft struck sound: sines that ring and die away together. Each partial is [pitch, strength, seconds]. */
+function strike(c: AudioContext, out: AudioNode, t: number, partials: number[][], attack = .006) {
+  for (const [hz, level, long] of partials) {
+    const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + attack); g.gain.setTargetAtTime(0, t + attack, long / 4);
+    o.connect(g).connect(out); o.start(t); o.stop(t + long * 1.8);
+  }
+}
+/** A swell of noise that rises and falls once, its pitch gliding between two values. */
+function swell(c: AudioContext, noise: AudioBuffer, out: AudioNode, t: number, long: number, from: number, to: number, q: number, level: number, peak = .5) {
+  const b = band(c, noise, out, from, q, 0), n = 64, shape = Float32Array.from({ length: n }, (_, i) => { const s = i / (n - 1), k = s < peak ? s / peak : (1 - s) / (1 - peak); return level * Math.sin(k * Math.PI / 2) ** 2; });
+  b.gain.gain.setValueCurveAtTime(shape, t, long); b.tone.frequency.setValueAtTime(from, t); b.tone.frequency.setValueAtTime(from, t + long * peak * .8); b.tone.frequency.linearRampToValueAtTime(to, t + long * Math.min(1, peak * 1.3)); b.s.stop(t + long + .05);
+}
+
+/** A car going by: tires on the road, crossing from one side to the other and dropping in pitch as it passes. */
+const car: Voice = (c, noise, out) => { let side = 1; return again(c, () => {
+  const t = c.currentTime + .05, long = between(3.2, 4), pan = c.createStereoPanner(); side = -side; pan.connect(out); pan.pan.setValueAtTime(-.7 * side, t); pan.pan.linearRampToValueAtTime(.7 * side, t + long);
+  swell(c, noise, pan, t, long, 620, 430, .6, 1); swell(c, noise, pan, t, long, 210, 150, 1, .8); return long + between(2.5, 5);
+}); };
+
+/** A camera: the shutter opens and closes, felt more than clicked. */
+const shutter: Voice = (c, noise, out) => again(c, () => {
+  for (const [at, hz, level] of [[.18, 1500, 1], [.27, 1050, .75]]) { const t = c.currentTime + at; swell(c, noise, out, t, .055, hz, hz, 1.1, 2.4 * level, .15); strike(c, out, t, [[190, .22 * level, .12]], .004); }
+  return between(3.2, 6);
+});
+
+/** Stars: a high, slow chord whose notes swell and fade by themselves. */
+const stars: Voice = (c, _, out) => {
+  const all = [220, 329.6, 440, 554.4, 659.3, 830.6].flatMap(hz => [-.7, .7].map(off => { const o = c.createOscillator(), g = c.createGain(), pan = c.createStereoPanner(); o.frequency.value = hz + off; g.gain.value = 0; pan.pan.value = off * .7; o.connect(g).connect(pan).connect(out); o.start(); return { o, g, hz }; }));
+  const stop = again(c, () => { for (const { g, hz } of all) if (Math.random() < .5) g.gain.setTargetAtTime(Math.random() ** 1.5 * .32 * (220 / hz) ** .5, c.currentTime, between(.5, 1.4)); return .8; });
+  return () => { stop(); for (const { o } of all) o.stop(); };
+};
+
+/** The North Pole: the wind over snow, with sleigh bells passing far off. */
+const sleigh: Voice = (c, noise, out) => {
+  const low = c.createGain(), stopSnow = snow(c, noise, low); low.gain.value = .55; low.connect(out);
+  const stop = again(c, () => { const t = c.currentTime + .3, many = 5 + Math.floor(Math.random() * 4), beat = between(.27, .31); for (let i = 0; i < many; i++) { const k = Math.sin(Math.PI * (i + .7) / (many + .4)); for (let j = 0; j < 3; j++) strike(c, out, t + i * beat + between(0, .035), [[between(1750, 2150), .055 * k, .4], [between(2550, 3000), .03 * k, .28]]); } return many * beat + between(3, 5.5); });
+  return () => { stop(); stopSnow(); };
+};
+
+/** Rock layers shifting: a long, low rumble. */
+const stone: Voice = (c, noise, out) => again(c, () => { const t = c.currentTime + .05, long = between(2.6, 3.6); swell(c, noise, out, t, long, 130, 100, .8, 1.5, .35); swell(c, noise, out, t + .1, long * .85, 260, 190, 1.2, 1.1, .4); return long + between(1.6, 3.4); });
+
+/** A silver coin set ringing. */
+const coin: Voice = (c, _, out) => again(c, () => { const k = between(.98, 1.02); strike(c, out, c.currentTime + .15, [[1180 * k, .34, 1.7], [1187 * k, .2, 1.5], [2010 * k, .16, 1.1], [3130 * k, .05, .6]], .005); return between(3.8, 6.5); });
+
+/** Each voice, how loud it is, and what the gallery calls it. */
+export const voices: Record<string, [Voice, number, string]> = {
+  "swerve": [car, .17, "a car passing"], "claus-for-alarm": [snow, .22, "wind over snow"], "photographs": [shutter, .22, "a camera shutter"], "jelly": [wobble, .24, "a wobble"], "word-tectonics": [stone, .2, "shifting rock"], "feed-the-fish": [water, .4, "running water"],
+  "stir-the-stars": [stars, .07, "a slow chord"], "north-pole": [sleigh, .3, "distant sleigh bells"], "marble-run-music-box": [notes, .11, "soft notes"], "what-a-dollar-was": [coin, .1, "a ringing coin"],
+};
