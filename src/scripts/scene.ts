@@ -262,7 +262,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
 
   /* Camera and layout */
   const cur = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 }, to = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 };
-  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, strip = false, was: boolean | null = null, warm = false, turning = false, stocked = false, inked = 0, going = false;
+  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false, turning = false, stocked = false, inked = 0, going = false;
   function layout() {
     const nr = narrow(); if (nr === was) return; was = nr;
     U.flat0.value = nr ? writeName("name-narrow", -5.7, 5.7, 2.756) + .1 : writeName("name", -5, 12.4, 1.362) + .1;
@@ -276,16 +276,15 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   const nearest = () => all.reduce((a, b) => Math.abs(off(b.s, goal)) < Math.abs(off(a.s, goal)) ? b : a);
   const turn = (step: number): HTMLElement | null => { const e = all[(front.i + step + all.length) % all.length]; turnTo(e); return e.label; };
   // How far the gallery steps back. Wide screens show the front object and both neighbors whole, and cut through the next one on each side.
-  const panel = () => strip && !narrow() ? document.querySelector<HTMLElement>(".lead")?.offsetWidth ?? 0 : 0;   // what the text beside the ring covers
   const away = () => {
-    const wide = TAN / 2 * (W - panel()) / H; if (panel()) return clamp((front.wide + .7) / wide / 2, 7.2, 15); if (narrow()) return Math.max(9, (front.wide + .9) / wide / 2);
+    const wide = TAN / 2 * W / H; if (narrow()) return Math.max(9, (front.wide + .9) / wide / 2);
     const show = (s: number) => (R * Math.sin(s / R) / wide - .986 * (1.3 - R + R * Math.cos(s / R))) / .994;   // the distance at which the picture ends s along the ring
     const [a, b] = [1, -1].map(d => { const n = (k: number) => all[(front.i + d * k + all.length) % all.length].wide, one = front.wide / 2 + (d > 0 ? front.gap : all[(front.i - 1 + all.length) % all.length].gap) + n(1); return [one + .15, one + GAP + n(2) * .4]; });
     return clamp(Math.max(show(a[0]), show(b[0]), (show(a[1]) + show(b[1])) / 2), 8.3, 13.5);
   };
   function aim() {
     const e = EX[view], nr = narrow();
-    to.ox = e && !nr ? Math.min(W * .47, 680) / 2 : panel() / 2; to.oy = e && nr ? H * .28 : 0;
+    to.ox = e && !nr ? Math.min(W * .47, 680) / 2 : 0; to.oy = e && nr ? H * .28 : 0;
     const as = (W - to.ox * 2) / (H - to.oy * 2);
     if (view === "opening") { const k = nr ? 7.4 / (TAN * W / H) : Math.max(18 / (TAN * W / H), 12.6 / TAN), z = nr ? -3.6 : -5.3; to.t.set(0, 0, z); to.p.set(0, k, z + .02); }
     else if (e) { const k = nr ? Math.max((e.w * 1.1 + .5) / (TAN * W / H), (e.h + e.top + .7) / .245) : Math.max(e.near + .5, (e.h + e.top) * 2.75) * Math.max(1, 1.25 / as); to.t.set(0, (e.h + e.top) * (nr ? .5 : .4), -R); to.p.set(.2 * k, to.t.y + k * .21, -R + k * .97); }
@@ -309,7 +308,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     const n0 = U.nm.value; U.nm.value += ((view === "opening" ? 1 : 0) - n0) * k; if (Math.abs(U.nm.value - n0) > 1e-3) busy = true;
     let d = 0; pal = pal.map((c, i) => c.map((x, j) => { d += Math.abs(palTo[i][j] - x); return x + (palTo[i][j] - x) * k; })); if (d > .3) { paint(css(pal[0]), css(pal[1])); busy = true; }
     const [cr, cg, cb] = pal[0].map(x => x / 255); U.bg.value.set(cr, cg, cb); plaster.color.setRGB(cr, cg, cb, T.SRGBColorSpace);
-    const p0 = pos, q0 = lean; pos += (goal - pos) * (calm ? 1 : grab ? 1 : 1 - Math.exp(-dt * 5)); if (Math.abs(goal - pos) < 1e-3) pos = goal; lean += ((view === "gallery" || strip ? 1.3 : 0) - lean) * k;
+    const p0 = pos, q0 = lean; pos += (goal - pos) * (calm ? 1 : grab ? 1 : 1 - Math.exp(-dt * 5)); if (Math.abs(goal - pos) < 1e-3) pos = goal; lean += ((view === "gallery" ? 1.3 : 0) - lean) * k;
     if (pos !== p0 || Math.abs(lean - q0) > 1e-3) { r.shadowMap.needsUpdate = true; busy = true; stock(); }
     if (dt && !calm) { moving((pos - p0) / dt, (went - cur.p.distanceTo(to.p)) / dt); if (Math.abs(goal - pos) > .5) turning = true; else if (turning && !grab && Math.abs(goal - pos) < .45) { turning = false; if (view === "gallery") landed(); } }
     const far = reach() + 1.5; let slot = 0;
@@ -391,11 +390,11 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   cur.p.copy(to.p); cur.t.copy(to.t); cur.ox = to.ox; cur.oy = to.oy; U.nm.value = view === "opening" ? 1 : 0;
   function wire(on: boolean) { wired = on; for (const e of all) e.spin.traverse((m: any) => { if (m.isMesh) m.material.wireframe = on && e.id === view; }); wake(); }
   function go(where: Where) {
-    view = where.object ?? where.view; strip = !!document.querySelector(".index"); palTo = where.colors.map(hex); if (calm) { pal = palTo.map(c => [...c]); paint(css(pal[0]), css(pal[1])); }
+    view = where.object ?? where.view; palTo = where.colors.map(hex); if (calm) { pal = palTo.map(c => [...c]); paint(css(pal[0]), css(pal[1])); }
     const list = document.getElementById("labels");
     for (const e of all) {
       const l = e.label = list?.querySelector<HTMLElement>(`[data-object="${e.id}"]`) ?? null;
-      l?.classList.toggle("front", e === (EX[view] ?? front)); const glow = document.querySelector<HTMLElement>(`[data-object="${e.id}"][data-glow]`)?.dataset.glow; if (glow) e.glow = new T.Color(glow);
+      l?.classList.toggle("front", e === (EX[view] ?? front)); if (l?.dataset.glow) e.glow = new T.Color(l.dataset.glow);
       if (l) { l.onpointerenter = () => heat(e.id); l.onfocus = () => { if (!l.matches(":focus-visible")) return; heat(e.id); if (e !== front) turnTo(e); }; l.onpointerleave = l.onblur = () => heat(null); }
       if (e.id !== view) e.yawTo = Math.round(e.yawTo / (Math.PI * 2)) * Math.PI * 2;
     }
@@ -407,7 +406,5 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   }
   if (view === "opening") await named; if (ahead) { await light; await prepare(scene).catch(() => 0); } warm = true; wake(3200); setTimeout(land.begin, 60);   // the sand, ready before it is first drawn
   Object.assign(el, { scene });   // for scripts/check-gallery.mjs
-  /** Bring a project to the front of the strip beside a page, while someone points at it. */
-  const show = (id: string | null) => { if (!strip) return; if (id && EX[id] && EX[id] !== front) turnTo(EX[id]); heat(id); };
-  return { go, wire, turn, show, repaint: () => paint(css(pal[0]), css(pal[1])) };
+  return { go, wire, turn, repaint: () => paint(css(pal[0]), css(pal[1])) };
 }

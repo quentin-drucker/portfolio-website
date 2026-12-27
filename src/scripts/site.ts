@@ -75,7 +75,21 @@ function press() {
   const as = (b?: HTMLElement) => { const { transform, boxShadow, backgroundColor } = getComputedStyle(b ?? all[0]); return { transform, boxShadow, backgroundColor }; }, up = as(all.find((_, i) => i !== now)), down = now < 0 ? null : as(all[now]);
   if (down) { all[now].animate([up, down], 260); all[place]?.animate([down, up], 260); }
 }
-document.addEventListener("peek", e => scene?.show((e as CustomEvent).detail));   // All work: the project someone points at
+/** All work opens like a scroll: its two carved bars part from the middle, with the projects between them, and meet again when it closes. Narrow windows have no bars, so there it rises. */
+function unroll(shut = false) {
+  const page = document.querySelector<HTMLElement>(".lead:has(.index)"); if (!page || calm) return;
+  const bars = [...page.querySelectorAll<HTMLElement>(".rail")], wide = bars[0].offsetWidth, half = document.documentElement.clientWidth / 2 - wide;
+  const time: KeyframeAnimationOptions = { duration: shut ? 420 : 620, easing: shut ? "cubic-bezier(.6,0,.8,.4)" : "cubic-bezier(.2,.7,.2,1)", direction: shut ? "reverse" : "normal", fill: shut ? "forwards" : "none" };
+  if (!wide) return page.animate([{ opacity: 0, transform: "translateY(70px)" }, { opacity: 1, transform: "none" }], { ...time, duration: 260 }).finished;
+  bars.forEach((b, i) => b.animate([{ transform: `translateX(${i ? -half : half}px)` }, { transform: "none" }], time));
+  return page.animate([{ clipPath: `inset(-100vh ${half}px)` }, { clipPath: "inset(-100vh 0px)" }], time).finished;
+}
+document.addEventListener("astro:before-preparation", e => {   // the next page loads while the scroll closes
+  const next = e as any, load = next.loader, shut = next.to.pathname !== next.from.pathname && unroll(true); if (shut) next.loader = async () => { await Promise.all([load(), shut]); };
+});
+let before = "";   // where Close returns to: the opening page, the gallery or a text page, never the project just read
+document.addEventListener("astro:before-swap", e => { const { pathname } = (e as any).from; if (!pathname.startsWith(home() + "work/")) before = pathname; });
+document.addEventListener("astro:page-load", () => { if (before) document.getElementById("close")?.setAttribute("href", before); });
 let place = -1;
 // A page from a newer version of the site brings its own scripts. Load it whole, or two galleries would run at once.
 document.addEventListener("astro:before-swap", e => {
@@ -83,7 +97,7 @@ document.addEventListener("astro:before-swap", e => {
   (e as any).swap = () => {}; location.replace(to);
 });
 document.addEventListener("astro:before-swap", () => { place = [...document.querySelectorAll("header nav .block")].findIndex(b => b.ariaCurrent); bar = {}; each((name, e) => bar[name] = { box: (e.parentElement!.querySelector(`.moving:is(${BAR[name]})`) ?? e).getBoundingClientRect(), look: e }); });
-document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); glide(); press(); });   // keep the current color; the scene eases to the new one
+document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); glide(); press(); unroll(); });   // keep the current color; the scene eases to the new one
 document.addEventListener("astro:page-load", () => {
   const here = where();
   if (first) { first = false; from = here.object; begin(); return; }
@@ -107,7 +121,7 @@ document.addEventListener("astro:page-load", cue);
 addEventListener("keydown", e => {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.fullscreenElement || document.querySelector("dialog[open]")) return;
   const { view } = where(), on = e.target as Element, step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  if (e.key === "Escape") { if (view !== "opening" && !on.matches("select")) to(view === "gallery" ? "" : "gallery/"); return; }
+  if (e.key === "Escape") { const close = document.getElementById("close"); if (close) close.click(); else if (view !== "opening" && !on.matches("select")) to(view === "gallery" ? "" : "gallery/"); return; }
   if (!step || on.closest("input,select,textarea,media-controller,[role=region]")) return;   // these use the arrows themselves
   if (view === "project") document.querySelector<HTMLElement>(`#ways [data-way=${step < 0 ? "previous" : "next"}]`)?.click();
   if (view === "gallery" && scene) { e.preventDefault(); scene.turn(step)?.focus({ preventScroll: true }); }
