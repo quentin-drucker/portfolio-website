@@ -1,0 +1,29 @@
+---
+name: Shipwrecks Under New England
+note: Drain the ocean, find the wrecks
+description: "A 3D chart of the real sea floor off New England: let the water out and more than 1,500 shipwrecks come up."
+find: ocean sea map seafloor bathymetry boats andrea doria cape cod boston nantucket history geography noaa data
+order: 8.7
+kinds: [toys, tools]
+object: shipwrecks
+paint: { sand: "#a9bfbf", accent: "#0f4a63" }
+glow: "#1fb5c4"
+links:
+  - { label: Open it, href: "https://quentin-drucker.github.io/shipwrecks-under-new-england/" }
+  - { label: Trailer, href: "https://quentin-drucker.github.io/shipwrecks-under-new-england/trailer.mp4" }
+  - { label: Code, href: "https://github.com/quentin-drucker/shipwrecks-under-new-england" }
+made: "December 2026. Three.js and JavaScript, with Python to prepare the data. AI was leveraged to expedite my development process. Sea floor and charted wrecks from NOAA. The ships' histories come from published records, listed with the code."
+---
+import Film from "../../components/Film.astro";
+
+<Film src="https://quentin-drucker.github.io/shipwrecks-under-new-england/trailer.mp4" level={0.6} poster="media/toys/shipwrecks.jpg" label="The sea drains off a 3D chart of New England and named wrecks appear, then the Andrea Doria stands on end above the water, and lighthouses sweep the map at night" sections={[[0, "Drain the ocean"], [7.95, "The shoals off Cape Cod"], [11.95, "The Andrea Doria on end"], [16.15, "Night"]]}>Filmed in the app itself. It starts silently. Click or tap it for sound.</Film>
+
+A paper sea chart, pressed into relief, with a slab of ocean on top. Let the water out and more than 1,500 charted wrecks come up from the floor. Each of the 24 named ships rings a bell as it surfaces, and the deeper ones ring lower.
+
+The land changes too. Drop the sea about 40 feet and you could walk to Nantucket. At about 240 feet, Georges Bank joins the mainland.
+
+Click a named ship to see it at true scale, with a diver beside it. You can float it again, or stand it on end. The *Andrea Doria* lies in 240 feet of water, and upright she would rise 457 feet above the surface.
+
+The hard part was the range. Most of the wrecks lie in the first few hundred feet, but the map goes down almost 14,000. Drawn to scale, the shallows would be flat. So the map squeezes the deep water, and the depth gauge gives the first few hundred feet most of its length. Around each ship nothing is stretched.
+
+The sea floor and the small wrecks are NOAA's survey data. The ship models are my drawings, based on each ship's recorded size and type, and the damage is illustrative. Some positions have never been made public, such as the steamer *Portland*'s. Those ships sit on nearby sea floor of the right depth, and their cards say so.
