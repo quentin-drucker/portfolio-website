@@ -2,8 +2,10 @@
 // A group kept in `userData.alive` turns slowly while the visitor points at the object.
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import land from "../data/land.json";
 import seattle from "../data/streets.json";
+import portrait from "../assets/toys/portrait-in-letters.webp";
 
 type Add = (g: T.Object3D, geo: T.BufferGeometry, mat: T.Material, x?: number, y?: number, z?: number) => T.Mesh;
 interface Tools { add: Add; wood: () => T.Material; small: boolean }
@@ -15,6 +17,52 @@ const drawn = (size: number, draw: (c: CanvasRenderingContext2D) => void) => { c
 const UP = new T.Vector3(0, 1, 0);
 
 export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
+  /* A typewriter with a many-colored ribbon, typing a portrait. The print is the app's own output. */
+  async "every-pixel-a-letter"(g, { add }) {
+    const print = new Image; print.src = portrait.src; await print.decode();
+    const W = .98, pine = paint("#12574b", .32, { clearcoat: .8, clearcoatRoughness: .2 }), dark = paint("#0a1f1b", .6), rubber = paint("#1b1d1c", .75), steel = paint("#c3cbc9", .28, { metalness: .9 }), cream = paint("#f7f3e6", .4, { clearcoat: .5 });
+    const inks = ["#ff7fa3", "#ffc22e", "#5cc1ff", "#e8553f", "#58c79a", "#8f7be0"];
+    // The body is one side view, [toward the viewer, up], pushed across the width.
+    const side = new T.Shape([[.43, .03], [.43, .085], [.05, .215], [.02, .3], [-.03, .33], [-.12, .335], [-.13, .25], [-.36, .25], [-.38, .22], [-.38, .03]].map(([z, y]) => new T.Vector2(-z, y)));
+    add(g, new T.ExtrudeGeometry(side, { depth: W - .04, bevelSize: .015, bevelThickness: .02, bevelSegments: 4 }).translate(0, 0, -(W - .04) / 2).rotateY(Math.PI / 2), pine);
+    for (const x of [-.4, .4]) for (const z of [-.3, .34]) add(g, new T.CylinderGeometry(.035, .04, .03, 20), rubber, x, .008, z);
+    // Keys: each row stands level, one step above the row in front of it.
+    const rows = ["1234567890", "QWERTYUIOP", "ASDFGHJKL;", "ZXCVBNM,.?"], faces: T.BufferGeometry[] = [], stems: T.BufferGeometry[] = [], caps: T.BufferGeometry[][] = [[], ...inks.map(() => [])];
+    const letters = drawn(1024, c => { c.fillStyle = "#12302a"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = "700 74px 'Familjen Grotesk',sans-serif"; rows.forEach((row, j) => [...row].forEach((k, i) => c.fillText(k, (i + .5) * 102.4, (j + .5) * 102.4))); });
+    rows.forEach((row, j) => [...row].forEach((_, i) => {
+      const x = (i - 4.5) * .083 + (j - 1.5) * .018, z = .1 + j * .077, y = .247 - j * .0265, special = (i * 7 + j * 5) % 11;
+      stems.push(new T.CylinderGeometry(.008, .008, .07, 8).translate(x, y - .04, z)); caps[special < inks.length && (i + j) % 3 === 0 ? special + 1 : 0].push(new T.CylinderGeometry(.03, .033, .018, 28).translate(x, y, z));
+      const f = new T.PlaneGeometry(.05, .05).rotateX(-Math.PI / 2).translate(x, y + .0098, z), uv = f.attributes.uv; for (let n = 0; n < 4; n++) uv.setXY(n, (i + uv.getX(n)) / 10, 1 - (j + 1 - uv.getY(n)) / 10); faces.push(f);
+    }));
+    add(g, mergeGeometries(stems), steel); caps.forEach((c, i) => { if (c.length) add(g, mergeGeometries(c), i ? paint(inks[i - 1], .4, { clearcoat: .5 }) : cream); });
+    add(g, mergeGeometries(faces), new T.MeshStandardMaterial({ map: letters, transparent: true, roughness: .6 })).castShadow = false;
+    add(g, new RoundedBoxGeometry(.5, .022, .042, 3, .01), cream, 0, .14, .392); for (const x of [-.18, .18]) add(g, new T.CylinderGeometry(.007, .007, .05, 8), steel, x, .115, .392);
+    // The roller, and the frame that carries it.
+    const ry = .4, rz = -.215, R = .056, across = (r: number, long: number) => new T.CylinderGeometry(r, r, long, 40).rotateZ(Math.PI / 2);
+    add(g, new RoundedBoxGeometry(1.0, .05, .17, 3, .012), dark, 0, .285, -.25); add(g, across(R, .9), rubber, 0, ry, rz); add(g, across(.014, 1.12), steel, 0, ry, rz);
+    for (const k of [-1, 1]) { add(g, new RoundedBoxGeometry(.03, .19, .16, 3, .012), pine, k * .468, .37, -.235); add(g, across(.042, .05), dark, k * .535, ry, rz); }
+    const lever = new T.TubeGeometry(new T.CatmullRomCurve3([[-.485, .42, -.17], [-.52, .45, -.1], [-.53, .46, 0], [-.51, .455, .07]].map(p => new T.Vector3(...p as [number, number, number]))), 24, .009, 10); add(g, lever, steel); add(g, new T.SphereGeometry(.017, 16, 12), cream, -.51, .455, .075);
+    // The type bars lie in a half circle in front of the roller.
+    const bowl = new T.CircleGeometry(.15, 40, Math.PI, Math.PI).rotateX(-Math.PI / 2); add(g, bowl, dark, 0, .3515, -.115).castShadow = false;
+    const bars = Array.from({ length: 19 }, (_, i) => new T.BoxGeometry(.0055, .007, .095).translate(0, 0, .09).rotateY((i - 9) / 9 * 1.35).translate(0, .355, -.115)); add(g, mergeGeometries(bars), steel);
+    // Two spools of many-colored ribbon; both turn together.
+    const wound = new T.MeshStandardMaterial({ roughness: .5, map: drawn(256, c => { for (let i = 0; i < 12; i++) { c.fillStyle = inks[i % 6]; c.beginPath(); c.arc(128, 128, 128 - i * 9, 0, 7); c.fill(); } c.fillStyle = "#c3cbc9"; c.beginPath(); c.arc(128, 128, 26, 0, 7); c.fill(); c.fillStyle = "#0a1f1b"; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(128 + Math.cos(i * 2.094) * 15, 128 + Math.sin(i * 2.094) * 15, 5, 0, 7); c.fill(); } }) });
+    const band = new T.MeshStandardMaterial({ roughness: .5, side: T.DoubleSide, map: drawn(256, c => inks.forEach((k, i) => { c.fillStyle = k; c.fillRect(i * 43, 0, 43, 256); })) });
+    const spools = [-1, 1].map(k => { const s = new T.Group; s.position.set(k * .305, .35, -.045); g.add(s); add(s, new T.CylinderGeometry(.088, .088, .034, 48), [band, wound, wound] as any, 0, .017); add(s, new T.CylinderGeometry(.012, .012, .055, 16), steel, 0, .027); return s; });
+    g.userData.alive = { rotation: { get y() { return spools[0].rotation.y; }, set y(v: number) { for (const s of spools) s.rotation.y = v; } } };
+    const run = [[-.305, .043], [-.12, -.146], [.12, -.146], [.305, .043]], strip: number[] = [], uvs: number[] = []; let far = 0;
+    run.forEach(([x, z], i) => { if (!i) return; const [a, b] = run[i - 1], to = far + Math.hypot(x - a, z - b); for (const [px, pz, h, u] of [[a, b, 0, far], [x, z, 0, to], [x, z, 1, to], [a, b, 0, far], [x, z, 1, to], [a, b, 1, far]]) { const up = pz > 0 ? .355 : .372; strip.push(px, up + h * .024, pz); uvs.push(u * 1.6, h); } far = to; });
+    const ribbon = new T.BufferGeometry; ribbon.setAttribute("position", new T.Float32BufferAttribute(strip, 3)); ribbon.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2)); ribbon.computeVertexNormals(); band.map!.wrapS = T.RepeatWrapping; add(g, ribbon, band);
+    // The paper hugs the roller, then rises and leans back.
+    const pw = .58, rise = .69, turn = [-.75, .24], wrap = (turn[1] - turn[0]) * (R + .003), long = wrap + rise, sheet = new T.PlaneGeometry(pw, 1, 1, 60), p = sheet.attributes.position;
+    for (let i = 0; i < p.count; i++) { const s = (p.getY(i) + .5) * long, a = turn[0] + Math.min(1, s / wrap) * (turn[1] - turn[0]), t = Math.max(0, s - wrap); p.setXYZ(i, p.getX(i), ry + Math.sin(a) * (R + .003) + Math.cos(a) * t - t * t * .05, rz + Math.cos(a) * (R + .003) - Math.sin(a) * t * 1.0 - t * t * .1); } sheet.computeVertexNormals();
+    const page = drawn(1024, c => {
+      c.scale(1024 / pw, 1024 / long); c.fillStyle = "#111815"; c.fillRect(0, 0, pw, long); const iw = pw - .09; c.drawImage(print, .045, .045, iw, iw * print.height / print.width);
+      c.globalCompositeOperation = "destination-out"; for (let y = .022; y < long; y += .042) for (const x of [.021, pw - .021]) { c.beginPath(); c.arc(x, y, .0095, 0, 7); c.fill(); }
+    }); page.anisotropy = 8;
+    add(g, sheet, new T.MeshStandardMaterial({ map: page, alphaTest: .5, side: T.DoubleSide, roughness: .75, emissive: "#ffffff", emissiveMap: page, emissiveIntensity: .35 }));
+  },
+
   /* A reef tank on its cabinet, with a lamp over it */
   "feed-the-fish"(g, { add, wood }) {
     const r = dice(7), W = 1.06, H = .56, D = .56, y0 = .16, black = paint("#15130f", .5);
