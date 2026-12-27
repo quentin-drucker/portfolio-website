@@ -288,7 +288,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     to.ox = e && !nr ? Math.min(W * .47, 680) / 2 : 0; to.oy = e && nr ? H * .28 : 0;
     const as = (W - to.ox * 2) / (H - to.oy * 2);
     if (view === "opening") { const up = upright(), k = up ? 7.4 / (TAN * W / H) : Math.max(18 / (TAN * W / H), 12.6 / TAN), z = up ? -3.6 : -5.3; to.t.set(0, 0, z); to.p.set(0, k, z + .02); }
-    else if (e) { const k = nr ? Math.max((e.w * 1.1 + .5) / (TAN * W / H), (e.h + e.top + .7) / .245) : Math.max(e.near + .5, (e.h + e.top) * 2.75) * Math.max(1, 1.25 / as); to.t.set(0, (e.h + e.top) * (nr ? .5 : .4), -R); to.p.set(.2 * k, to.t.y + k * .21, -R + k * .97); }
+    else if (e) { const k = nr ? Math.max((e.w * 1.1 + .5) / (TAN * W / H), (e.h + e.top + .7) / clamp(.387 - 123 / H, .13, .245)) : Math.max(e.near + .5, (e.h + e.top) * 2.75) * Math.max(1, 1.25 / as); to.t.set(0, (e.h + e.top) * (nr ? .5 : .4), -R); to.p.set(.2 * k, to.t.y + k * .21, -R + k * .97); }
     else { const k = away(); to.t.set(0, .72, 1.3 - R); to.p.set(mx * .9, .72 + k * .165 - my * .35, 1.3 - R + k * .98); }
     stock(); wake();
   }
@@ -338,7 +338,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
       if (view === "gallery" && e.label) {
         const q = 1 - ((e.d ? Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w : e.w) / 2 + .15) / Math.hypot(e.x, e.z); v.set(e.x * q, 0, e.z * q).project(cam); const lx = (v.x + 1) / 2 * W, hw = e.label.offsetWidth / 2, own = e === front;
         e.label.classList.toggle("front", own); e.label.classList.toggle("away", !own && (Math.abs(e.off) > far || lx < hw || lx > W - hw));
-        e.label.style.transform = `translate(${own ? clamp(lx, hw + 6, W - hw - 6) : lx}px,${(1 - v.y) / 2 * H}px) translate(-50%,0)`;
+        e.label.style.transform = `translate(${own ? clamp(lx, hw + 6, W - hw - 6) : lx}px,${own ? Math.min((1 - v.y) / 2 * H, H - 68 - e.label.offsetHeight) : (1 - v.y) / 2 * H}px) translate(-50%,0)`;   // the front one stays above the buttons
       }
     }
     if (hot && !calm) { const a = EX[hot].spin.userData.alive; if (a) { a.rotation.y += dt * .7; busy = r.shadowMap.needsUpdate = true; } }
