@@ -13,6 +13,8 @@ const pagesWith = mark => readdirSync("dist", { recursive: true }).map(String).f
 const gaps = pagesWith("data-todo"), open = pagesWith("data-review");
 if (gaps.length) { console.error("Not published. These pages still have gaps to fill (dashed boxes):\n  " + gaps.join("\n  ")); process.exit(1); }
 run(process.execPath, ["scripts/check-links.mjs"]); run(process.execPath, ["scripts/check-gallery.mjs"]);
+// .env stays out of git, so a fresh copy of the project would publish the site without its email button.
+if (!pagesWith("mailto:").length) { console.error("Not published. The email button is missing: copy .env from the main project folder."); process.exit(1); }
 const version = run("git", ["rev-parse", "--short", "HEAD"], "pipe").trim(), store = mkdtempSync(join(tmpdir(), "site-"));
 const git = (...args) => run("git", [`--git-dir=${store}`, "--work-tree=dist", "-c", "core.autocrlf=false", "-c", "user.name=Quentin Drucker", "-c", "user.email=170393405+quentin-drucker@users.noreply.github.com", ...args]);
 try {

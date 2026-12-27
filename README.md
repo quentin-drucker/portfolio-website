@@ -51,7 +51,7 @@ Link to files on GitHub with `blob/HEAD/`, never a branch name, so the link surv
 
 ## Settings
 
-`SITE_URL` and `BASE_PATH` set the address it is built for. `CONTACT_EMAIL` in `.env` adds an email button to the About page.
+`SITE_URL` and `BASE_PATH` set the address it is built for. `CONTACT_EMAIL` in `.env` adds the email to the About page and the résumé; publishing stops without it.
 
 ## Put it online
 
