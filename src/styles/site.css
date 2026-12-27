@@ -5,7 +5,7 @@ body{margin:0;color:var(--ink);font:17px/1.55 "Familjen Grotesk",system-ui,sans-
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px}
 a{color:inherit;text-underline-offset:4px;text-decoration-thickness:2px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}h1:focus{outline:0}a:focus-visible{border-radius:3px}#home:focus-visible{outline-color:currentColor}
-body:has(.links :focus-visible) #below{opacity:0}   /* never covers what the keyboard is on */
+body:has(:is(.links,.tiles) :focus-visible) #below{opacity:0}   /* never covers what the keyboard is on */
 [hidden]{display:none!important}
 h1,h2,h3{font-weight:600;text-wrap:balance}p{text-wrap:pretty}
 .skip{position:fixed;left:16px;top:-60px;z-index:9;background:var(--ink);color:#fff;padding:10px 14px}.skip:focus{top:12px}

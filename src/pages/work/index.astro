@@ -1,4 +1,5 @@
 ---
+import Glyph, { type GlyphName } from "../../components/Glyph.astro";
 import Page from "../../layouts/Page.astro";
 import { AREAS, areaOf, type Area } from "../../areas";
 import { at, projects } from "../../lib";
@@ -6,6 +7,7 @@ import { pictured } from "../thumbs/[id].webp";
 const all = await projects();
 const kinds = { research: "Research", games: "Games", toys: "Web toys", art: "Art and pictures", tools: "Tools and data" };
 const areas = (Object.keys(AREAS) as Area[]).map(area => ({ area, list: all.filter(p => areaOf(p.data) === area) })).filter(a => a.list.length);
+const mark: Record<string, GlyphName> = { research: "senior" };
 /** The words of a page, once each, without its code. */
 const said = (body = "") => [...new Set(body.replace(/^(import|export) .*$/gm, "").replace(/\]\([^)]*\)/g, "]").replace(/<[^>]*>|\{[^}]*\}/g, " ").toLowerCase().match(/[a-z\u00c0-\u024f]{4,}/g) ?? [])].join(" ");
 const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name: d.name, note: d.note, find: `${d.find} ${d.kinds.map(k => kinds[k]).join(" ")} ${AREAS[areaOf(d)]}`, text: `${d.description} ${d.headline ?? ""}`, made: d.made ?? "", body: said(body) })),
@@ -18,11 +20,11 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
         <input type="search" name="q" placeholder="Name, topic or tool" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd aria-hidden="true">/</kbd></label>
       <p role="status">{all.length} projects</p>
     </form>
-    <div class="kinds" role="group" aria-label="Show"><button class="block" data-kind="" aria-pressed="true">Everything <small>{all.length}</small></button>{Object.entries(kinds).map(([kind, label]) => <button class="block" data-kind={kind} aria-pressed="false">{label} <small>{all.filter(p => p.data.kinds.includes(kind as any)).length}</small></button>)}</div>
+    <div class="kinds" role="group" aria-label="Show"><button class="block" data-kind="" aria-pressed="true">Everything <small>{all.length}</small></button>{Object.entries(kinds).map(([kind, label]) => <button class="block" data-kind={kind} aria-pressed="false"><Glyph name={mark[kind] ?? kind as GlyphName} />{label} <small>{all.filter(p => p.data.kinds.includes(kind as any)).length}</small></button>)}</div>
     <div class="none" hidden><p></p><button class="block" type="button">Show everything</button></div>
     <ul class="found tiles" role="list" aria-label="Search results" hidden></ul>
     <div class="tiles">
-      {areas.map(({ area, list }) => <section class={area}><h2><span>{AREAS[area]}</span></h2><ul role="list">{list.map(({ id, data: d }) =>
+      {areas.map(({ area, list }) => <section class={area}><h2 id={area}><span><Glyph name={area} />{AREAS[area]}</span></h2><ul role="list">{list.map(({ id, data: d }) =>
         <li data-kinds={d.kinds.join(" ")} data-object={d.object} data-glow={d.glow ?? d.paint?.sand} data-about={d.description} style={`--own:${d.glow ?? d.paint?.sand ?? "#d8a545"};--sand:${d.paint?.sand ?? "#d8a545"}`}>
           <a href={d.external ?? at(`work/${id}/`)} target={d.external && "_blank"}>
             <span class="view">{pictured(id) && <img src={at(`thumbs/${id}.webp`)} alt="" width="530" height="398" loading="lazy" decoding="async">}</span>
@@ -59,7 +61,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
         found.hidden = !query || !fits.length; for (const s of sections) s.hidden = !!query || !s.querySelector("li:not([hidden])");
         for (const b of buttons) { b.setAttribute("aria-pressed", String(b.dataset.kind === kind)); b.querySelector("small")!.textContent = String(shown.filter(h => !b.dataset.kind || items[h.i].dataset.kinds!.split(" ").includes(b.dataset.kind)).length); }
         itself.hidden = !!query && !own; none.hidden = !!fits.length || own;
-        none.querySelector("p")!.textContent = shown.length ? `“${query}” matches nothing in ${buttons.find(b => b.dataset.kind === kind)!.firstChild!.textContent!.trim()}.` : `Nothing matches “${query}”. Try one simpler word.`;
+        none.querySelector("p")!.textContent = shown.length ? `“${query}” matches nothing in ${buttons.find(b => b.dataset.kind === kind)!.textContent!.replace(/\d+/, "").trim()}.` : `Nothing matches “${query}”. Try one simpler word.`;
         status.textContent = !fits.length && own ? "This site itself" : `${fits.length} project${fits.length === 1 ? "" : "s"}`;
         signs(); if (was) for (const { i } of fits) {   // tiles slide to their new places; new ones grow in
           const li = items[i], old = was.get(li), now = li.getBoundingClientRect(); if (now.top > innerHeight && (!old || old.top > innerHeight)) continue;
@@ -98,15 +100,18 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
 <style is:global>
   /* The index needs a wider panel than other pages; the 3D ring keeps the rest of the window. */
   body:has(.index){--panel:clamp(500px,66vw,1120px)}
+  .glyph{width:38px;height:38px;fill:none;stroke:#3c1e05;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.glyph .lit{stroke:#fff;stroke-opacity:.6}
+  /* The panel is raked and gritty like the case studies, and calmer where the tiles are */
+  .lead:has(.index){background:url(../../assets/border/grit.webp),linear-gradient(90deg,transparent,color-mix(in srgb,var(--bg) 70%,transparent) 12% 84%,transparent),url(../../assets/border/rake.webp) 0 0/768px 576px,var(--bg)}
   .index{display:block}.lead:has(.index){padding-top:92px;padding-bottom:88px}.lead:has(.index) h1{position:relative;z-index:4;height:56px;margin:0 0 -56px;font-size:46px;line-height:52px;width:max-content}
   .seek{position:sticky;z-index:3;top:70px;display:flex;align-items:center;gap:18px;margin-left:228px;padding:4px 0 12px}
-  .seek::before{content:"";position:absolute;z-index:-1;inset:-26px -30px 0 -260px;background:linear-gradient(var(--bg) 88%,transparent)}
+  .seek::before{content:"";position:absolute;z-index:-1;inset:-26px calc(var(--pad)*-1) -8px -276px;background:linear-gradient(var(--bg) 74%,transparent)}
   .seek label{position:relative;flex:1;display:flex;align-items:center}.seek svg{position:absolute;left:13px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;pointer-events:none}
   .seek input{width:100%;height:48px;padding:0 44px;border:0;border-radius:3px;font:600 17px/1 "Familjen Grotesk",system-ui,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--bg) 22%,#fffaf0);box-shadow:inset 0 3px 5px #3c1e0573,inset 0 -1px 0 #fff}
   .seek input::placeholder{color:color-mix(in srgb,var(--ink) 72%,transparent);opacity:1}.seek input::-webkit-search-cancel-button{width:20px;height:20px;cursor:pointer;filter:grayscale(1) brightness(.2)}
   .seek kbd{position:absolute;right:13px;font:600 14px/1 "Familjen Grotesk",system-ui,sans-serif;padding:4px 8px;border:1px solid;border-radius:2px;pointer-events:none}.seek input:is(:focus,:not(:placeholder-shown))~kbd{display:none}
   .lead .seek p{margin:0;min-width:92px;font-weight:700;text-align:right;white-space:nowrap}
-  .kinds{display:flex;flex-wrap:wrap;gap:12px 8px;margin:10px 0 26px}.kinds .block{padding:0 12px;gap:7px;font-size:15.5px}.kinds small{opacity:.72;font-size:13.5px;min-width:1.2em}
+  .kinds{display:flex;flex-wrap:wrap;gap:12px 8px;margin:10px 0 26px}.kinds .block{padding:0 10px;gap:6px;font-size:15px}.kinds .glyph{width:19px;height:19px;stroke:currentColor;stroke-width:2.8;margin-left:-2px}.kinds .lit{display:none}.kinds small{opacity:.72;font-size:13.5px;min-width:1em}
   .none{padding:34px 0 60px}.lead .none p{font-size:20px;font-weight:600;margin:0 0 18px;overflow-wrap:anywhere}
 
   /* Every project is a block with its picture on the face. Its edge has the project's color, like the block it stands on in the gallery. */
@@ -121,9 +126,9 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
 
   /* The signs of the gallery: a dark frame, a brass-lined plate, two posts in the sand */
   .tiles h2{position:relative;display:grid;align-self:center;margin:0 0 42px;padding:7px;background:#2b170c;box-shadow:0 1px 0 #7a5632 inset,0 7px 12px #3c1e0559;font-size:19px;line-height:1.1;text-align:center;text-wrap:balance}
-  .tiles h2 span{display:grid;place-items:center;min-height:74px;padding:8px;background:linear-gradient(155deg,#f0d79c,#dcb768);outline:1px solid #6b4316;outline-offset:-5px}
+  .tiles h2 span{display:grid;place-items:center;min-height:86px;padding:10px 8px 9px;gap:3px;background:linear-gradient(155deg,#f0d79c,#dcb768);outline:1px solid #6b4316;outline-offset:-5px}
   .tiles h2::before,.tiles h2::after{content:"";position:absolute;top:100%;width:6px;height:36px;background:linear-gradient(90deg,#7a5113,#e8c15a 45%,#8a5d18);border-radius:0 0 3px 3px;box-shadow:0 3px 0 3px #3c1e0526}.tiles h2::before{left:20%}.tiles h2::after{right:20%}
-  .tiles .senior h2{grid-column:1/-1;justify-self:start;margin:0;font-size:20px}.tiles .senior h2 span{min-height:40px;padding:6px 20px}.tiles .senior h2::before,.tiles .senior h2::after{height:20px}
+  .tiles .senior h2{grid-column:1/-1;justify-self:start;margin:0;font-size:20px}.tiles .senior h2 span{grid-auto-flow:column;gap:11px;min-height:44px;padding:6px 20px 6px 15px}.senior .glyph{width:31px;height:31px}.tiles .senior h2::before,.tiles .senior h2::after{height:20px}
 
   /* The site itself */
   .itself{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;gap:clamp(18px,3vw,40px);max-width:820px;margin:128px auto 0;padding:clamp(14px,2vw,26px);background:url(../../assets/border/grit.webp),color-mix(in srgb,var(--bg) 78%,#fff);border:16px solid;border-image:url(../../assets/border/beads.svg) 16 round;box-shadow:0 6px 18px #3c1e0559}
@@ -140,7 +145,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
   @media(max-width:760px){
     body:has(.index){--panel:100vw}.lead:has(.index){padding:84px 14px 72px}.lead:has(.index) h1{font-size:38px;line-height:1.1}.seek{top:60px;gap:12px}.seek::before{inset-inline:-14px}.seek kbd{display:none}.lead .seek p{min-width:0;font-size:15px}
     .seek input{padding-right:12px}.kinds{flex-wrap:nowrap;overflow-x:auto;margin:4px -14px 20px;padding:4px 14px 12px;scrollbar-width:none}.kinds .block{flex:none}
-    .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.tiles .senior a{display:flex}.senior .view{aspect-ratio:16/10;border-right:0;border-bottom:3px solid var(--edge)}.tiles h2{grid-column:1/-1!important;justify-self:start;margin:8px 0 14px}.tiles h2 span{min-height:40px;padding:6px 20px}.tiles h2::before,.tiles h2::after{height:20px}
+    .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.tiles .senior a{display:flex}.senior .view{aspect-ratio:16/10;border-right:0;border-bottom:3px solid var(--edge)}.tiles h2{grid-column:1/-1!important;justify-self:start;margin:8px 0 14px}.tiles h2 span{grid-auto-flow:column;gap:11px;min-height:44px;padding:6px 20px 6px 15px}.tiles h2 .glyph{width:31px;height:31px}.tiles h2::before,.tiles h2::after{height:20px}
     .itself{grid-template-columns:1fr;margin-top:120px}body:has(.index) #below{right:50%}
   }
   @media(scripting:none){.seek,.kinds,.peek{display:none!important}.lead:has(.index) h1{margin-bottom:24px}}
