@@ -1,10 +1,11 @@
 // Photographs every project for its link preview: public/previews/<project>.jpg. Build first; needs Chrome and `npm install -g @playwright/cli`.
 // Name projects to redo only those: node scripts/make-previews.mjs poke-the-jelly
+// Then it lays them all out in one picture for the README, .github/all-work.jpg. For that picture alone: node scripts/make-previews.mjs --sheet
 import { execSync, spawn } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(execSync("npm root -g", { encoding: "utf8" }).trim() + "/@playwright/cli/")("playwright-core");
-const port = 4377, ids = process.argv.length > 2 ? process.argv.slice(2) : readdirSync("src/content/projects").map(f => f.replace(/\.mdx$/, ""));
+const port = 4377, every = readdirSync("src/content/projects").map(f => f.replace(/\.mdx$/, "")), named = process.argv.slice(2), ids = named.length ? named.filter(n => n !== "--sheet") : [...every];
 const server = spawn(process.execPath, ["node_modules/astro/bin/astro.mjs", "preview", "--port", port, "--host", "127.0.0.1"], { stdio: "ignore" });
 const browser = await chromium.launch({ channel: "chrome" });
 const field = (id, key) => readFileSync(`src/content/projects/${id}.mdx`, "utf8").match(new RegExp(`^${key}: *"?(.*?)"?\\r?$`, "m"))[1];
@@ -29,7 +30,19 @@ async function shoot(id) {
   await page.screenshot({ path: `public/previews/${id}.jpg`, quality: 86, scale: "css" });
   await page.close();
 }
+/** All projects side by side, their colors running through the spectrum, back and forth from row to row. */
+async function sheet() {
+  const hue = id => { const [r, g, b] = readFileSync(`src/content/projects/${id}.mdx`, "utf8").match(/sand: "#(..)(..)(..)"/).slice(1).map(x => parseInt(x, 16) / 255), hi = Math.max(r, g, b), d = hi - Math.min(r, g, b) || 1; return ((hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 380) % 360; };
+  const list = every.filter(id => existsSync(`public/previews/${id}.jpg`)).sort((a, b) => hue(a) - hue(b)), rows = Math.max(1, Math.round(list.length / 6)), page = await browser.newPage({ viewport: { width: 1680, height: 100 } });
+  const cell = id => `<figure class="${/^senior: true/m.test(readFileSync(`src/content/projects/${id}.mdx`, "utf8")) ? "senior" : ""}" style="--c:${readFileSync(`src/content/projects/${id}.mdx`, "utf8").match(/sand: "(#.{6})"/)[1]}"><img src="data:image/jpeg;base64,${readFileSync(`public/previews/${id}.jpg`, "base64")}"><figcaption>${field(id, "name")}</figcaption></figure>`;
+  const font = readFileSync("node_modules/@fontsource/familjen-grotesk/files/familjen-grotesk-latin-700-normal.woff2", "base64");
+  await page.setContent(`<style>@font-face{font-family:F;src:url(data:font/woff2;base64,${font})}body{margin:0;font:22px/1.05 F}div{display:flex}figure{position:relative;flex:1;height:262px;margin:0;overflow:hidden;background:var(--c)}img{position:absolute;left:50%;top:-34px;width:758px;translate:-190px 0}.senior img{width:590px;top:-27px;translate:-165px 0}figcaption{position:absolute;inset:auto 0 0;padding:46px 14px 14px;letter-spacing:-.02em;color:#1c140c;text-align:center;text-wrap:balance;background:linear-gradient(transparent,var(--c) 56%)}</style>`
+    + Array.from({ length: rows }, (_, r) => { const part = list.slice(Math.round(r * list.length / rows), Math.round((r + 1) * list.length / rows)); return `<div>${(r % 2 ? part.reverse() : part).map(cell).join("")}</div>`; }).join(""));
+  await page.evaluate(() => document.fonts.ready); mkdirSync(".github", { recursive: true });
+  await page.screenshot({ path: ".github/all-work.jpg", quality: 88, fullPage: true }); await page.close();
+}
 try {
   mkdirSync("public/previews", { recursive: true });
   await Promise.all([0, 1, 2, 3].map(async () => { for (let id; id = ids.shift();) await shoot(id); }));
+  await sheet();
 } finally { await browser.close(); server.kill(); }

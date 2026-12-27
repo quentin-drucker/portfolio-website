@@ -75,6 +75,7 @@ function press() {
   const as = (b?: HTMLElement) => { const { transform, boxShadow, backgroundColor } = getComputedStyle(b ?? all[0]); return { transform, boxShadow, backgroundColor }; }, up = as(all.find((_, i) => i !== now)), down = now < 0 ? null : as(all[now]);
   if (down) { all[now].animate([up, down], 260); all[place]?.animate([down, up], 260); }
 }
+document.addEventListener("peek", e => scene?.show((e as CustomEvent).detail));   // All work: the project someone points at
 let place = -1;
 // A page from a newer version of the site brings its own scripts. Load it whole, or two galleries would run at once.
 document.addEventListener("astro:before-swap", e => {

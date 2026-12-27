@@ -11,6 +11,7 @@ const projects = defineCollection({
     note: z.string(),                       // what kind of thing it is, in a few words
     headline: z.string().optional(),        // the page's title when the finding says more than the name
     description: z.string(),                // one sentence for search results and link previews
+    find: z.string().default(""),           // other words people may type when they look for it on All work
     order: z.number(),
     kinds: z.array(z.enum(["research", "games", "toys", "art", "tools"])).min(1),   // the filters on All work that show it
     object: z.enum(["photograph-to-world", "swerve", "carcassonne", "claus-for-alarm", "photographs", "jelly", "feed-the-fish", "walk-the-planet", "slow-motion-internet", "stir-the-stars", "stitch-the-sky", "rattle-the-desk", "marble-run-music-box", "fake-sale-detector", "what-a-dollar-was", "museum-of-one-color", "wobbly-creatures", "pandemic", "catan", "north-pole", "cpu-scheduler", "word-tectonics", "street-names", "every-pixel-a-letter"]).optional(),   // which 3D object stands for it

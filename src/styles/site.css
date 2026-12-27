@@ -1,4 +1,4 @@
-:root{--ink:#1c140c;--on:#fff;--pad:clamp(18px,3.6vw,56px)}
+:root{--panel:min(47vw,680px);--ink:#1c140c;--on:#fff;--pad:clamp(18px,3.6vw,56px)}
 *{box-sizing:border-box}
 html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:17px/1.55 "Familjen Grotesk",system-ui,sans-serif}
@@ -90,7 +90,7 @@ html{overscroll-behavior-y:none}.project .hero:last-child .lead{padding-bottom:1
 .lead,.study{box-shadow:0 100vh 0 var(--bg)}@media(min-width:761px){.lead{box-shadow:0 100vh 0 var(--bg),0 -100vh 0 var(--bg)}}
 
 /* A page beside its object */
-.lead{position:relative;z-index:1;margin-left:auto;width:min(47vw,680px);min-height:100vh;min-height:100svh;background:var(--bg);padding:104px var(--pad) 60px clamp(20px,3vw,48px)}
+.lead{position:relative;z-index:1;margin-left:auto;width:var(--panel);min-height:100vh;min-height:100svh;background:var(--bg);padding:104px var(--pad) 60px clamp(20px,3vw,48px)}
 /* Where a panel meets the sand its edge is carved into fans of raked ripples. ::before is the carving, ::after its shadow on the sand. */
 :where(.lead,.study)::before,:where(.lead,.study)::after{content:"";position:absolute;pointer-events:none;background:var(--bg);-webkit-mask:var(--shape);mask:var(--shape)}
 :is(.lead,.study){--shape:url(../assets/border/top-shape.svg) 50% 0/72px 46px repeat-x;--lines:url(../assets/border/top-lines.svg) 50% 0/72px 46px repeat-x}
@@ -98,18 +98,17 @@ html{overscroll-behavior-y:none}.project .hero:last-child .lead{padding-bottom:1
 :where(.lead,.study)::after{inset:-43px 0 auto;height:46px;z-index:-2;background:#3c1e05;opacity:.28}
 @media(min-width:761px){
   .lead{--shape:url(../assets/border/side-shape.svg) 0 0/46px 72px repeat-y;--lines:url(../assets/border/side-lines.svg) 0 0/46px 72px repeat-y}
-  .lead::before,.lead::after{position:fixed;inset:0 calc(min(47vw,680px) - 10px) auto auto;width:46px;height:100vh}.lead::after{margin-right:7px}   /* fixed: it reaches both ends of the window at any scroll position */
+  .lead::before,.lead::after{position:fixed;inset:0 calc(var(--panel) - 10px) auto auto;width:46px;height:100vh}.lead::after{margin-right:7px}   /* fixed: it reaches both ends of the window at any scroll position */
 }
 .lead h1{font-size:clamp(36px,3.9vw,58px);line-height:1;letter-spacing:-.035em;margin:0 0 20px}
 .lead p{margin:0 0 14px;max-width:60ch}.lead img{display:block;width:100%;height:auto;margin:22px 0 8px}.lead .intro{font-size:20px;line-height:1.45}
 .lead figure{margin:0 0 30px}.lead table{border-collapse:collapse;margin:0 0 22px}.lead :is(th,td){text-align:left;padding:7px 28px 7px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 35%,transparent)}
-.all{list-style:none;margin:0;padding:0}.all a{position:relative;display:grid;padding:14px 44px 14px 0;border-top:1px solid color-mix(in srgb,var(--ink) 35%,transparent);text-decoration:none}.all strong{font-size:21px;line-height:1.2}.all a:hover strong{text-decoration:underline}.all a::after{content:"→";position:absolute;right:8px;top:50%;font-size:22px;line-height:1;transform:translateY(-50%);transition:transform .12s}.all a:hover::after{transform:translate(6px,-50%)}
 .lead h2{font-size:24px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}.lead ul+h2{margin-top:52px}
 .todo{display:inline-block;padding:8px 12px;border:2px dashed;font-weight:600}   /* a gap to fill; never published */
 #switches{position:fixed;left:var(--pad);bottom:104px;z-index:1;display:flex;flex-wrap:wrap;gap:12px;max-width:calc(53vw - var(--pad) - 60px)}#switches>*{pointer-events:auto}
 
 /* "There is more below": a wide bar at the foot of the panel, gone once someone has scrolled */
-#below{position:fixed;z-index:3;right:var(--pad);bottom:24px;width:calc(min(47vw,680px) - var(--pad) - clamp(20px,3vw,48px));min-height:52px;justify-content:center;background:var(--ink);color:var(--bg);box-shadow:0 4px 0 #000,0 0 20px 16px var(--bg);transition:opacity .2s,visibility .2s}
+#below{position:fixed;z-index:3;right:var(--pad);bottom:24px;width:calc(var(--panel) - var(--pad) - clamp(20px,3vw,48px));min-height:52px;justify-content:center;background:var(--ink);color:var(--bg);box-shadow:0 4px 0 #000,0 0 20px 16px var(--bg);transition:opacity .2s,visibility .2s}
 .project #below{bottom:98px}#below b{animation:nudge 1.3s ease-in-out 3}@keyframes nudge{50%{transform:translateY(5px)}}
 /* On a page with a named part below, ghosts of the bar rise from its top edge */
 a#below::before,a#below::after{content:"";position:absolute;inset:auto 0 100%;height:78px;pointer-events:none;transform-origin:50% 100%;opacity:0;filter:blur(2px);background:linear-gradient(to top,transparent,color-mix(in srgb,var(--ink) 25%,transparent) 55%,var(--ink) 90%,transparent);animation:ghost 3.4s cubic-bezier(.2,.6,.4,1) infinite}a#below::after{animation-delay:1.1s}
