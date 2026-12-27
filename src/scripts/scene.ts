@@ -18,7 +18,7 @@ interface Options { root: string; order: string[]; about: Record<string, { area:
 // The visitor stands in the middle of a ring this wide. Its circumference is not the limit: objects wait in an endless queue, and only those near the front exist.
 const RAKE = { w: 32, h: 20, z: -6.5, px: 64 };   // the sand that can be raked: everything a visitor can see, at this many pixels to the unit
 const R = 9, GAP = 1.25, BREAK = 2.3, SLOTS = 9, TAN = .6115;   // BREAK: the wider gap between two areas, where a sign stands; SLOTS: the most objects the sand can be raked around at once; TAN: the height the camera sees at distance 1
-const narrow = () => innerWidth <= 760;
+const narrow = () => innerWidth <= 760, upright = () => narrow() && innerHeight > innerWidth;   // a phone; a phone held upright, where the name takes two lines
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
@@ -263,10 +263,10 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
 
   /* Camera and layout */
   const cur = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 }, to = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 };
-  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: boolean | null = null, warm = false, turning = false, stocked = false, inked = 0, going = false;
+  let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: number | null = null, warm = false, turning = false, stocked = false, inked = 0, going = false;
   function layout() {
-    const nr = narrow(); if (nr === was) return; was = nr;
-    U.flat0.value = nr ? writeName("name-narrow", -5.7, 5.7, 2.756) + .1 : writeName("name", -5, 12.4, 1.362) + .1;
+    const nr = narrow(), up = upright(), now = +nr + +up; if (now === was) return; was = now;
+    U.flat0.value = up ? writeName("name-narrow", -5.7, 5.7, 2.756) + .1 : writeName("name", -5, 12.4, 1.362) + .1;
     key.position.set(-6, 9.5, -4.4).add(key.target.position.set(0, 0, -6)); Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 28 });
     U.ctr.value.set(0, 0); U.far.value = nr ? 24 : 21;
     hint = nr ? "Swipe to turn" : "Scroll or drag to turn. Drag the sand to rake it."; r.shadowMap.needsUpdate = true; tellHint();
@@ -287,7 +287,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     const e = EX[view], nr = narrow();
     to.ox = e && !nr ? Math.min(W * .47, 680) / 2 : 0; to.oy = e && nr ? H * .28 : 0;
     const as = (W - to.ox * 2) / (H - to.oy * 2);
-    if (view === "opening") { const k = nr ? 7.4 / (TAN * W / H) : Math.max(18 / (TAN * W / H), 12.6 / TAN), z = nr ? -3.6 : -5.3; to.t.set(0, 0, z); to.p.set(0, k, z + .02); }
+    if (view === "opening") { const up = upright(), k = up ? 7.4 / (TAN * W / H) : Math.max(18 / (TAN * W / H), 12.6 / TAN), z = up ? -3.6 : -5.3; to.t.set(0, 0, z); to.p.set(0, k, z + .02); }
     else if (e) { const k = nr ? Math.max((e.w * 1.1 + .5) / (TAN * W / H), (e.h + e.top + .7) / .245) : Math.max(e.near + .5, (e.h + e.top) * 2.75) * Math.max(1, 1.25 / as); to.t.set(0, (e.h + e.top) * (nr ? .5 : .4), -R); to.p.set(.2 * k, to.t.y + k * .21, -R + k * .97); }
     else { const k = away(); to.t.set(0, .72, 1.3 - R); to.p.set(mx * .9, .72 + k * .165 - my * .35, 1.3 - R + k * .98); }
     stock(); wake();
