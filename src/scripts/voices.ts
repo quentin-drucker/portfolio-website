@@ -19,6 +19,7 @@ import shutterFile from "../assets/sounds/shutter.wav?url";
 import enamelFile from "../assets/sounds/enamel.mp3?url";
 import tickFile from "../assets/sounds/tick.wav?url";
 import dropsFile from "../assets/sounds/drops.mp3?url";
+import typewriterFile from "../assets/sounds/typewriter.mp3?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Noise through one band, running until stopped. */
@@ -119,6 +120,7 @@ export const voices: Record<string, [Voice, number, string]> = {
   "photographs": [shutter, .68, "a camera shutter"],
   "jelly": [take(jellyFile), LEVEL, "a wobble"],
   "museum-of-one-color": [take(stepsFile), LEVEL, "footsteps in a quiet hall"],
+  "every-pixel-a-letter": [take(typewriterFile), LEVEL, "a typewriter and its bell"],
   "word-tectonics": [take(rocksFile), LEVEL, "rocks shifting"],
   "feed-the-fish": [take(bubblesFile), LEVEL, "bubbles"],
   "pandemic": [take(heartFile), LEVEL, "a slow heartbeat"],
