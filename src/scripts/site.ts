@@ -73,7 +73,7 @@ function glide() {
 /** In the top bar the button of the page just left rises, and the new one sinks. */
 function press() {
   const all = [...document.querySelectorAll<HTMLElement>("header nav .block")], now = all.findIndex(b => b.ariaCurrent); if (calm || now === place) return;
-  const as = (b?: HTMLElement) => { const { transform, boxShadow, backgroundColor } = getComputedStyle(b ?? all[0]); return { transform, boxShadow, backgroundColor }; }, up = as(all.find((_, i) => i !== now)), down = now < 0 ? null : as(all[now]);
+  const as = (b?: HTMLElement) => { const { transform, boxShadow } = getComputedStyle(b ?? all[0]); return { transform, boxShadow }; }, up = as(all.find((_, i) => i !== now)), down = now < 0 ? null : as(all[now]);
   if (down) { all[now].animate([up, down], 260); all[place]?.animate([down, up], 260); }
 }
 /** All work is seen through a moon gate. The gate opens around the project in front, which shrinks into its tile. Closing, or choosing a project, grows the tile's picture back into the object, where the garden already waits. Pages without a project in front use the button that was pressed. */

@@ -34,6 +34,10 @@ header nav{display:flex;gap:8px}
 .block:active,.go:active{--deep:0px}
 .block:is([aria-current],[aria-pressed=true]){--deep:0px;--face:color-mix(in srgb,var(--bg) 82%,var(--ink));box-shadow:inset 0 3px 5px #3c1e0573,inset 0 -1px 0 #ffffff59}
 .go{--face:color-mix(in srgb,var(--ac) 90%,#fff);--side:color-mix(in srgb,var(--ac) 45%,#000);color:var(--on);min-height:48px;padding:0 24px}.go:hover{--face:color-mix(in srgb,var(--ac) 80%,#fff)}
+/* Buttons with a color of their own. A color belongs to where the button leads, on every page: red only closes, gold is All work. */
+.lacquer{--tint:#b3382c}.pine{--tint:#3b6a4c}.plum{--tint:#74415f}.teal{--tint:#1c6b73}.linkedin{--tint:#0a62b8}.charcoal{--tint:#333a41}
+.tint{--face:var(--tint);--side:color-mix(in srgb,var(--tint) 58%,#000);color:#fff}.tint:hover{--face:color-mix(in srgb,var(--tint) 86%,#fff)}.tint[aria-current]{--face:color-mix(in srgb,var(--tint) 76%,#000)}
+.gold{--side:#7d5207;background:linear-gradient(168deg,#fff3b8 0%,#f3cf5c 24%,#d9a024 52%,#f0c548 74%,#c98f1b 100%)}.gold:hover{background:linear-gradient(168deg,#fffbe0 0%,#fbe07c 30%,#e6b23a 55%,#f9d768 78%,#d9a024 100%)}.gold[aria-current]{background:linear-gradient(168deg,#c08a1c,#dcae3c 60%,#b98016)}
 .block b{font-size:20px;font-weight:600}.block small{display:block;font-weight:600;font-size:13px;line-height:1.2}
 .block svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 /* A switch has a track with a small block that slides across */

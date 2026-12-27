@@ -21,7 +21,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
       <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="aside">Search all projects</span>
         <input type="search" name="q" placeholder="Name, topic or tool" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd aria-hidden="true">/</kbd></label>
       <p role="status">{all.length} projects</p>
-      <a id="close" class="block" href={at("gallery/")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg><span>Close</span></a>
+      <a id="close" class="block tint lacquer" href={at("gallery/")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg><span>Close</span></a>
     </form>
     <div class="kinds" role="group" aria-label="Show"><button class="block" data-kind="" aria-pressed="true">Everything <small>{all.length}</small></button>{Object.entries(kinds).map(([kind, label]) => <button class="block" data-kind={kind} aria-pressed="false"><Glyph name={mark[kind] ?? kind as GlyphName} />{label} <small>{all.filter(p => p.data.kinds.includes(kind as any)).length}</small></button>)}</div>
     <div class="none" hidden><p></p><button class="block" type="button">Show everything</button></div>
