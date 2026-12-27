@@ -81,6 +81,8 @@ None open.
 
 `node scripts/export-land.mjs <path to slow-motion-internet>` rebuilds `src/data/land.json`, the coastlines on the Slow-Motion Internet globe.
 
+`src/assets/toys/portrait-in-letters.webp`, the page in the Every Pixel a Letter typewriter, was saved from that app: its first sample on black paper, with Detail at 52. To redo it, save the image there and shrink it to 720 pixels wide.
+
 `python -X utf8 scripts/import-photographs.py <folder with the edited photographs>` makes the site's copies in `src/assets/photographs`. To add one, name it in that script, run it, then place it in a row in `src/content/projects/photographs.mdx`.
 
 ## Credits and rights
