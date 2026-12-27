@@ -14,7 +14,9 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
   { name: "How this site was made", note: "", find: "portfolio website this site design astro typescript three.js webgl sand garden behind the scenes", text: "", made: "", body: "" }];
 ---
 <Page title="All work" description="Every project by Quentin Drucker, with a picture of each: research, games, generative worlds and web toys. Search them by name, topic or tool.">
-  <work-index class="index">
+  <work-index class="index full">
+    <nav class="rail" aria-label="Kinds of projects">{areas.map(({ area }) => <a href={`#${area}`}><span class="medal"><Glyph name={area} /></span>{AREAS[area]}</a>)}</nav>
+    <div class="rail" aria-hidden="true">{(["lantern", "pine", "stones", "rake", "moon", "fish"] as const).map(name => <span class="medal"><Glyph name={name} /></span>)}</div>
     <form class="seek" role="search">
       <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="aside">Search all projects</span>
         <input type="search" name="q" placeholder="Name, topic or tool" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd aria-hidden="true">/</kbd></label>
@@ -27,7 +29,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
       {areas.map(({ area, list }) => <section class={area}><h2 id={area}><span><Glyph name={area} />{AREAS[area]}</span></h2><ul role="list">{list.map(({ id, data: d }) =>
         <li data-kinds={d.kinds.join(" ")} data-object={d.object} data-glow={d.glow ?? d.paint?.sand} data-about={d.description} style={`--own:${d.glow ?? d.paint?.sand ?? "#d8a545"};--sand:${d.paint?.sand ?? "#d8a545"}`}>
           <a href={d.external ?? at(`work/${id}/`)} target={d.external && "_blank"}>
-            <span class="view">{pictured(id) && <img src={at(`thumbs/${id}.webp`)} alt="" width="530" height="398" loading="lazy" decoding="async">}</span>
+            <span class="view" data-about={d.description}>{pictured(id) && <img src={at(`thumbs/${id}.webp`)} alt="" width="530" height="398" loading="lazy" decoding="async">}</span>
             <span class="says"><strong>{d.name}</strong><small>{d.note}</small>{d.senior && <span class="more">{d.description}</span>}<em></em></span>
           </a>
         </li>)}</ul></section>)}
@@ -72,6 +74,10 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
       // A sign never stands at the end of a row, away from the projects it names.
       const signs = () => { const grid = $("div.tiles"), edge = grid.clientWidth - 1; for (const s of sections) { const sign = s.querySelector("h2")!; sign.style.gridColumn = ""; if (!s.classList.contains("senior") && sign.offsetLeft - grid.offsetLeft > 1 && sign.offsetLeft - grid.offsetLeft + sign.offsetWidth >= edge) sign.style.gridColumn = "1"; } };
       new ResizeObserver(() => requestAnimationFrame(signs)).observe($("div.tiles"));
+      const jumps = $$<HTMLAnchorElement>("nav.rail a"), marks = sections.map(s => s.querySelector("h2")!);
+      for (const [i, a] of jumps.entries()) a.onclick = e => { e.preventDefault(); if (kind || input.value) { input.value = kind = ""; change(); } marks[i].scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" }); };
+      const near = () => { const seen = marks.filter(m => m.offsetWidth && m.getBoundingClientRect().top < innerHeight * .45).at(-1) ?? marks[0]; for (const [i, a] of jumps.entries()) a.toggleAttribute("aria-current", marks[i] === seen); };
+      addEventListener("scroll", near, { passive: true, signal }); near();
       const keep = () => history.replaceState(history.state, "", location.pathname + (input.value.trim() ? `?q=${encodeURIComponent(input.value.trim())}` : "") + (kind ? `#${kind}` : ""));
       const change = () => { show(); keep(); setTimeout(() => dispatchEvent(new Event("scroll")), 360); };   // once the tiles are in place, the "More below" bar looks again at how long the page is
       for (const b of buttons) b.onclick = () => { kind = b.dataset.kind!; change(); };
@@ -83,7 +89,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
 
       // Pointing at a project brings it to the front of the ring beside the panel.
       const peek = $(".peek"), [title, about] = [peek.children[0], peek.children[1]]; let wait = 0;
-      const look = (li: HTMLElement | null) => { clearTimeout(wait); wait = window.setTimeout(() => {
+      const look = (li: HTMLElement | null) => { if (!peek.offsetWidth) return; clearTimeout(wait); wait = window.setTimeout(() => {
         document.dispatchEvent(new CustomEvent("peek", { detail: li?.dataset.object ?? null })); if (!li) return;
         title.textContent = li.querySelector("strong")!.textContent; about.textContent = li.dataset.about!; peek.style.setProperty("--own", li.style.getPropertyValue("--own"));
       }, li ? 110 : 400); };
@@ -105,7 +111,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
   .lead:has(.index){background:url(../../assets/border/grit.webp),linear-gradient(90deg,transparent,color-mix(in srgb,var(--bg) 70%,transparent) 12% 84%,transparent),url(../../assets/border/rake.webp) 0 0/768px 576px,var(--bg)}
   .index{display:block}.lead:has(.index){padding-top:92px;padding-bottom:88px}.lead:has(.index) h1{position:relative;z-index:4;height:56px;margin:0 0 -56px;font-size:46px;line-height:52px;width:max-content}
   .seek{position:sticky;z-index:3;top:70px;display:flex;align-items:center;gap:18px;margin-left:228px;padding:4px 0 12px}
-  .seek::before{content:"";position:absolute;z-index:-1;inset:-26px calc(var(--pad)*-1) -8px -276px;background:linear-gradient(var(--bg) 74%,transparent)}
+  .seek::before{content:"";position:absolute;z-index:-1;inset:-26px calc(var(--pad)*-1) -8px -262px;background:linear-gradient(var(--bg) 74%,transparent)}
   .seek label{position:relative;flex:1;display:flex;align-items:center}.seek svg{position:absolute;left:13px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;pointer-events:none}
   .seek input{width:100%;height:48px;padding:0 44px;border:0;border-radius:3px;font:600 17px/1 "Familjen Grotesk",system-ui,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--bg) 22%,#fffaf0);box-shadow:inset 0 3px 5px #3c1e0573,inset 0 -1px 0 #fff}
   .seek input::placeholder{color:color-mix(in srgb,var(--ink) 72%,transparent);opacity:1}.seek input::-webkit-search-cancel-button{width:20px;height:20px;cursor:pointer;filter:grayscale(1) brightness(.2)}
@@ -141,6 +147,25 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
   @media(max-width:1000px){.peek{display:none}}
   body:has(.index) #below{right:calc(var(--panel)/2);translate:50% 0;width:auto;padding:0 30px}
 
+  /* The whole window: a column of projects between two carved bars. Left, the kinds of projects; right, the garden. */
+  @media(min-width:761px){
+    body:has(.full){--panel:100vw;--rail:0px}.lead:has(.full){--shape:none;--lines:none;padding-inline:max(var(--pad),(100vw - 1180px)/2)}.lead:has(.full)::before,.lead:has(.full)::after,.full .peek{display:none}
+    .rail{display:none}.full .tiles{grid-template-columns:repeat(auto-fill,minmax(172px,1fr))}.full .tiles h2{scroll-margin-top:170px}
+    .full .view{position:relative}.full :not(.senior)>ul .view::after{content:attr(data-about) / "";position:absolute;inset:0;display:grid;align-content:center;padding:10px 12px;font-size:14px;line-height:1.3;font-weight:600;background:color-mix(in srgb,var(--own) 16%,#fdf4e0);translate:0 101%;transition:translate .26s cubic-bezier(.2,.7,.2,1) .4s}.full .tiles a:is(:hover,:focus-visible) .view::after{translate:0 0}@media(prefers-reduced-motion:reduce){.full .view::after{transition:none}}
+  }
+  @media(min-width:1180px){
+    body:has(.full){--rail:clamp(150px,(100vw - 1000px)/2,300px)}.lead:has(.full){padding-inline:calc(var(--rail) + 40px)}
+    .rail{position:fixed;z-index:4;top:0;bottom:0;left:0;width:var(--rail);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:88px 36px 26px 0;background:url(../../assets/border/side-lines-left.svg) 100% 0/46px 72px repeat-y,url(../../assets/border/grit.webp),linear-gradient(90deg,color-mix(in srgb,var(--bg) 84%,#3c1e05),color-mix(in srgb,var(--bg) 96%,#3c1e05));box-shadow:4px 0 14px #3c1e0540}
+    .rail+.rail{left:auto;right:0;padding:88px 0 26px 36px;background:url(../../assets/border/side-lines.svg) 0 0/46px 72px repeat-y,url(../../assets/border/grit.webp),linear-gradient(270deg,color-mix(in srgb,var(--bg) 84%,#3c1e05),color-mix(in srgb,var(--bg) 96%,#3c1e05));box-shadow:-4px 0 14px #3c1e0540}
+    .rail::before{content:"";position:absolute;z-index:-1;left:calc(50% - 18px);top:50%;width:100vh;height:28px;translate:-50% -50%;rotate:90deg;background:url(../../assets/border/braid.svg) 0 50%/48px 28px repeat-x;opacity:.8}.rail+.rail::before{left:calc(50% + 18px)}
+    .rail a{display:grid;justify-items:center;gap:4px;font-weight:700;font-size:15px;line-height:1.1;text-align:center;text-decoration:none;text-shadow:0 0 5px var(--bg),0 0 5px var(--bg),0 0 5px var(--bg),0 0 5px var(--bg)}.rail a:hover{text-decoration:underline}
+    .medal{position:relative;display:grid;place-items:center;width:clamp(58px,10.2vh,104px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bg) 70%,#fff) 0 56%,transparent 57%),repeating-conic-gradient(color-mix(in srgb,var(--bg) 78%,#fff) 0 9deg,color-mix(in srgb,var(--bg) 78%,#3c1e05) 9deg 11.25deg,color-mix(in srgb,var(--bg) 86%,#fff) 11.25deg 22.5deg);box-shadow:inset 0 0 0 2px #3c1e0580,inset 0 2px 0 3px #ffffff70,0 5px 0 color-mix(in srgb,var(--bg) 52%,#3c1e05),0 9px 12px #3c1e0573;transition:translate .15s,box-shadow .15s}
+    .medal::before{content:"";position:absolute;inset:19%;border-radius:50%;box-shadow:0 0 0 1.5px #3c1e0580,inset 0 2px 4px #3c1e0559}
+    .medal .glyph{width:47%;height:47%}
+    .rail a:hover .medal{translate:0 -3px;box-shadow:inset 0 0 0 2px #3c1e0580,inset 0 2px 0 3px #ffffff70,0 8px 0 color-mix(in srgb,var(--bg) 52%,#3c1e05),0 13px 14px #3c1e0573}
+    .rail a[aria-current] .medal{translate:0 4px;background:radial-gradient(circle,#2b170c 0 56%,transparent 57%),repeating-conic-gradient(#f0d79c 0 9deg,#8a5d18 9deg 11.25deg,#dcb768 11.25deg 22.5deg);box-shadow:inset 0 0 0 2px #3c1e0580,0 1px 0 #3c1e05}.rail a[aria-current] .glyph{stroke:#f0d79c}.rail a[aria-current] .lit{display:none}
+  }
+  @media(max-width:760px){.rail{display:none}}
   @media(max-width:1000px){.lead:has(.index) h1{margin-bottom:8px;height:auto}.seek{margin-left:0}.seek::before{inset-inline:calc(clamp(20px,3vw,48px)*-1) calc(var(--pad)*-1)}.tiles .senior ul{grid-template-columns:1fr}}
   @media(max-width:760px){
     body:has(.index){--panel:100vw}.lead:has(.index){padding:84px 14px 72px}.lead:has(.index) h1{font-size:38px;line-height:1.1}.seek{top:60px;gap:12px}.seek::before{inset-inline:-14px}.seek kbd{display:none}.lead .seek p{min-width:0;font-size:15px}
