@@ -100,7 +100,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
 
   /* Search, the count and the way out stay in reach while the projects scroll */
   .seek{position:sticky;z-index:3;top:70px;display:flex;align-items:center;gap:18px;margin-left:228px;padding:4px 0 12px}
-  .seek::before{content:"";position:absolute;z-index:-1;inset:-26px calc(var(--pad)*-1) -8px -260px;background:linear-gradient(var(--bg) 74%,transparent)}
+  .seek::before{content:"";position:absolute;z-index:-1;inset:-26px calc(var(--pad)*-1) -8px calc(-228px - var(--pad));background:linear-gradient(var(--bg) 74%,transparent)}
   .seek label{position:relative;flex:1;display:flex;align-items:center}.seek label svg{position:absolute;left:13px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;pointer-events:none}
   .seek input{width:100%;height:48px;padding:0 44px;border:0;border-radius:3px;font:600 18px/1 "Familjen Grotesk",system-ui,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--bg) 22%,#fffaf0);box-shadow:inset 0 3px 5px #3c1e0573,inset 0 -1px 0 #fff}
   .seek input::placeholder{color:color-mix(in srgb,var(--ink) 72%,transparent);opacity:1}.seek input::-webkit-search-cancel-button{width:20px;height:20px;cursor:pointer;filter:grayscale(1) brightness(.2)}
