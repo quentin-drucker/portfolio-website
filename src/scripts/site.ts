@@ -5,7 +5,7 @@ import * as sound from "./sound";
 
 const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const stage = () => document.getElementById("stage")!;
-const where = (): Where => { const b = document.body; return { view: b.classList[0], object: b.dataset.object ?? null, colors: [b.dataset.sand!, b.dataset.accent!] }; };
+const where = (page = document): Where => { const b = page.body; return { view: b.classList[0], object: b.dataset.object ?? null, colors: [b.dataset.sand!, b.dataset.accent!] }; };
 const paint = (sand: string, accent: string) => { root.style.setProperty("--bg", sand); root.style.setProperty("--ac", accent); };
 const home = () => stage().dataset.root!, to = (path: string) => navigate(home() + path);
 
@@ -42,7 +42,8 @@ async function start() {
 
 function arrive() {
   const here = where(), wire = document.getElementById("wire");
-  scene?.go(here); arrived = performance.now();
+  if (first || !isWork(location.pathname)) scene?.go(here); else setTimeout(() => scene?.go(where()), 480);   // the garden holds still until the gate is open
+  arrived = performance.now();
   document.querySelectorAll<HTMLElement>("[data-turn]").forEach(b => b.onclick = () => scene?.turn(+b.dataset.turn!));
   const quiet = document.getElementById("sound"), say = (on: boolean) => { quiet!.setAttribute("aria-checked", String(on)); document.body.classList.toggle("sounding", sound.isHeard()); };
   sound.arrive(!!quiet, here.view === "gallery" || here.view === "project", here.view === "project");   // sounds play only where the switch for them is in reach
@@ -75,36 +76,54 @@ function press() {
   const as = (b?: HTMLElement) => { const { transform, boxShadow, backgroundColor } = getComputedStyle(b ?? all[0]); return { transform, boxShadow, backgroundColor }; }, up = as(all.find((_, i) => i !== now)), down = now < 0 ? null : as(all[now]);
   if (down) { all[now].animate([up, down], 260); all[place]?.animate([down, up], 260); }
 }
-/** All work is behind two carved doors. They slide shut over the page, and part on the next one: to the sides of All work, where they become its bars, or out of sight. */
-let doors: HTMLElement | null = null;
-function slide(shut: boolean, rest: boolean, ms: number) {
-  const mid = innerWidth / 2, [left, right] = [...doors!.children] as HTMLElement[], wide = left.offsetWidth, stay = rest && parseFloat(getComputedStyle(root).getPropertyValue("--rail")) !== 0 && innerWidth >= 1180;
-  const to = shut ? [mid - wide + 20, mid - 20] : stay ? [0, root.clientWidth - wide] : [-wide - 8, innerWidth + 8];   // shut, the fans of one lie on the other's
-  return Promise.all([left, right].map((e, i) => {
-    const from = getComputedStyle(e).transform; for (const a of e.getAnimations()) a.cancel();
-    e.style.transform = `translateX(${to[i]}px)`; return e.animate([{ transform: from }, { transform: e.style.transform }], { duration: ms, easing: shut ? "cubic-bezier(.45,.05,.75,.75)" : "cubic-bezier(.25,.55,.25,1)" }).finished.catch(() => {});
-  }));
+/** All work is seen through a moon gate. The gate opens around the project in front, which shrinks into its tile. Closing, or choosing a project, grows the tile's picture back into the object, where the garden already waits. Pages without a project in front use the button that was pressed. */
+const isWork = (path: string) => path.replace(/\/?$/, "/") === home() + "work/", GATE = 440 / 500;   // the opening's share of the picture of the rim
+let pressed = { x: innerWidth / 2, y: innerHeight / 2 }, way: "opens" | "closes" | null = null, starts: { id?: string; x: number; y: number; r: number } | null = null;
+addEventListener("click", e => { const b = (e.target as Element).closest("a,button")?.getBoundingClientRect(); if (b) pressed = { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, true);
+const tile = (page: ParentNode, id?: string) => id ? page.querySelector<HTMLImageElement>(`.index .tiles a[href="${JSON.parse(stage().dataset.pages!)[id]}"] img`) : null;
+function pass(opens: boolean, at: NonNullable<typeof starts>) {
+  const lead = document.querySelector<HTMLElement>(".lead:has(.index)"); if (!lead) return;
+  const [sand, accent] = where().colors; lead.style.setProperty("--bg", sand); lead.style.setProperty("--ac", accent);   // the garden changes color, the list does not: redrawing it at every step is slow
+  const { x, y, r } = at, img = tile(lead, at.id), far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / GATE, box = lead.getBoundingClientRect(), size = far / GATE;   // the rim ends outside the window
+  const time: KeyframeAnimationOptions = { duration: opens ? 440 : 380, easing: opens ? "cubic-bezier(.45,0,.4,1)" : "cubic-bezier(.6,0,.55,1)", direction: opens ? "normal" : "reverse", fill: "both" };
+  const add = (name: string) => { const e = document.createElement("div"); e.className = name; e.ariaHidden = "true"; document.body.append(e); return e; };
+  const hole = (r: number) => `circle(${r}px at ${x - box.x}px ${y - box.y}px)`, rim = add("gate"), all = [lead.animate([{ clipPath: hole(0) }, { clipPath: hole(img ? 0 : r), offset: .1 }, { clipPath: hole(r), offset: .1 }, { clipPath: hole(far) }], time)];
+  Object.assign(rim.style, { left: x - size + "px", top: y - size + "px", width: size * 2 + "px", height: size * 2 + "px" });
+  all.push(rim.animate([{ transform: `scale(${r / far})`, opacity: 0 }, { transform: `scale(${r / far})`, opacity: 1, offset: .1 }, { transform: "none", opacity: 1 }], time));
+  const to = img?.parentElement!.getBoundingClientRect(), extra: HTMLElement[] = [rim];
+  if (img && to && to.width && to.bottom > 80 && to.top < innerHeight) {
+    const round = { left: x - r + "px", top: y - r + "px", width: r * 2 + "px", height: r * 2 + "px", borderRadius: "50%" };   // first the project turns into its picture, in the round of the gate
+    const fly = add("fly"), copy = img.cloneNode() as HTMLImageElement; copy.removeAttribute("loading"); fly.append(copy); extra.push(fly); img.parentElement!.style.visibility = "hidden";
+    all.push(fly.animate([{ ...round, opacity: 0 }, { ...round, opacity: 1, offset: .1 }, { opacity: 1, left: to.x + "px", top: to.y + "px", width: to.width + "px", height: to.height + "px", borderRadius: "0" }], time));
+  }
+  root.classList.add("gating"); sound.gate(opens);
+  return Promise.allSettled(all.map(a => a.finished)).then(() => { for (const e of extra) e.remove(); if (opens) { if (img) img.parentElement!.style.visibility = ""; all[0].cancel(); root.classList.remove("gating"); } });   // closed, the list stays hidden until the next page is in
 }
-/** Hang the doors, made from the bars of All work, where they stand before they shut. */
-function hang(page: Document, open: boolean) {
-  const sand = page.documentElement.style.getPropertyValue("--bg"); if (doors?.isConnected) return;
-  doors = document.createElement("div"); doors.className = "doors"; doors.inert = true; doors.ariaHidden = "true"; doors.style.setProperty("--bg", sand);
-  doors.append(...[...page.querySelectorAll(".rail")].map(r => document.importNode(r, true))); document.body.append(doors);
-  if (!open) doors.querySelector("a")?.setAttribute("aria-current", "");
-  const [left, right] = [...doors.children] as HTMLElement[], wide = left.offsetWidth, stay = open && innerWidth >= 1180;
-  left.style.transform = `translateX(${stay ? 0 : -wide - 8}px)`; right.style.transform = `translateX(${stay ? root.clientWidth - wide : innerWidth + 8}px)`;
-}
-const isWork = (path: string) => path.replace(/\/?$/, "/") === home() + "work/";
+// Pointing at a project starts loading its object, so choosing it need not wait.
+let aimed = 0;
+for (const e of ["pointerover", "pointerdown", "focusin"]) document.addEventListener(e, ({ target }) => {
+  const href = (target as Element).closest?.(".index .tiles a")?.getAttribute("href"), id = href && Object.entries<string>(JSON.parse(stage().dataset.pages!)).find(([, page]) => page === href)?.[0]; clearTimeout(aimed); if (id) aimed = window.setTimeout(() => scene?.ahead(id), e === "pointerover" ? 120 : 0);
+});
 document.addEventListener("astro:before-preparation", e => {
-  const next = e as any, load = next.loader, opens = isWork(next.to.pathname); if (calm || opens === isWork(next.from.pathname)) return;
+  const next = e as any, load = next.loader, opens = isWork(next.to.pathname), project = (view: string) => scene && ["gallery", "project"].includes(view); way = null; if (calm || opens === isWork(next.from.pathname)) return;
   next.loader = async () => {
-    const shut = () => { hang(opens ? next.newDocument : document, !opens); sound.door("shut", opens ? .45 : 1); return slide(true, false, 480); };
-    if (opens) { await load(); if (next.newDocument) await shut(); } else await Promise.all([load(), shut()]);   // the next page loads while they shut
+    if (opens) {
+      starts = project(where().view) ? scene!.spot() : { ...pressed, r: 30 };
+      await Promise.all([load(), document.getElementById("main")!.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: "forwards" }).finished]);
+      const img = next.newDocument && tile(next.newDocument, starts.id); if (img) { const ahead = new Image(); ahead.src = img.getAttribute("src")!; await Promise.race([ahead.decode().catch(() => {}), new Promise(r => setTimeout(r, 250))]); }
+    } else {
+      await load(); if (!next.newDocument || next.signal.aborted) return;
+      const goal = where(next.newDocument), at = { ...pressed, r: 30 }; await scene?.jump(goal);   // the garden gets ready behind the list
+      await pass(false, project(goal.view) ? scene!.spot() : at);
+    }
+    way = opens ? "opens" : "closes";
   };
 });
 document.addEventListener("astro:after-swap", () => {
-  const mine = doors; if (!mine) return; document.body.append(mine);
-  const opens = isWork(location.pathname); sound.door("part", opens ? 1 : .5); slide(false, opens, 700).then(() => { if (!mine.firstElementChild!.getAnimations().length) { mine.remove(); if (doors === mine) doors = null; } });
+  const mine = way; way = null; root.classList.remove("gating"); if (!mine) return;
+  if (mine === "closes") { document.getElementById("main")!.animate([{ opacity: 0 }, { opacity: 1 }], 180); return; }
+  const img = tile(document, starts!.id), box = img?.getBoundingClientRect(); if (box && !scrollY && !location.hash && box.bottom > innerHeight) img!.closest("li")!.scrollIntoView({ block: "center", behavior: "instant" });   // the list opens where the project's tile is
+  pass(true, starts!);
 });
 let before = "";   // where Close returns to: the opening page, the gallery or a text page, never the project just read
 document.addEventListener("astro:before-swap", e => { const { pathname } = (e as any).from; if (!pathname.startsWith(home() + "work/")) before = pathname; });

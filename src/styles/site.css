@@ -182,7 +182,7 @@ video{display:block;width:100%;height:auto;background:#000}
   .resume h3{font-size:10pt;margin:0 0 1pt;break-after:avoid}.resume h3 span{font-size:9.4pt}.resume section p{margin:0 0 5pt}.resume section p+p{margin-top:-3pt}a{text-decoration:none}
 }
 
-/* All work stands between two carved bars, left the kinds of projects, right the garden. They are the front edges of two doors that slide shut over a page and part on the next one (site.ts). */
+/* All work stands between two carved bars, left the kinds of projects, right the garden. */
 :root{--rail:0px}.rail{display:none}
 .glyph{width:38px;height:38px;fill:none;stroke:#3c1e05;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.glyph .lit{stroke:#fff;stroke-opacity:.6}
 @media(min-width:1180px){
@@ -196,10 +196,10 @@ video{display:block;width:100%;height:auto;background:#000}
   .medal .glyph{width:47%;height:47%}
   @media(max-height:740px){.rail{padding-top:78px;padding-bottom:12px}.rail a{gap:3px}.rail b{padding-block:1px 2px}.medal{width:50px}}
 }
-.doors{position:fixed;z-index:4;inset:0;overflow:hidden;pointer-events:none}.doors .rail{left:0;right:auto;will-change:transform}
-.doors .rail::after{content:"";position:absolute;z-index:-2;top:0;bottom:0;right:calc(100% - 1px);width:52vw;box-sizing:border-box;border:16px solid;border-image:url(../assets/border/beads.svg) 16 round;--side:color-mix(in srgb,var(--bg) 84%,#3c1e05);background:url(../assets/border/grit.webp) border-box,linear-gradient(color-mix(in srgb,var(--side) 45%,transparent) 0 0) border-box,url(../assets/border/rake.webp) 0 0/768px 576px border-box,var(--side) border-box}.doors .rail+.rail::after{right:auto;left:calc(100% - 1px)}
-@media(max-width:1179px){.doors .rail{position:fixed;top:0;bottom:0;display:block;width:46px;padding:0}.doors .rail>*{display:none}
-  .doors .rail{background:url(../assets/border/side-lines-left.svg) calc(100% - 6px) 0/46px 72px repeat-y,radial-gradient(circle at 10px 36px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 33px,transparent 33.6px) calc(100% - 6px) 0/46px 72px repeat-y,radial-gradient(circle at 10px 0px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 25px,transparent 25.6px) calc(100% - 6px) 0/46px 72px repeat-y,radial-gradient(circle at 10px 72px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 25px,transparent 25.6px) calc(100% - 6px) 0/46px 72px repeat-y,linear-gradient(90deg,color-mix(in srgb,var(--bg) 84%,#3c1e05),color-mix(in srgb,var(--bg) 96%,#3c1e05)) 0 0/calc(100% - 42px) 100% no-repeat,url(../assets/border/side-shade-left.svg) 100% 0/46px 72px repeat-y}.doors .rail+.rail{background:url(../assets/border/side-lines.svg) 6px 0/46px 72px repeat-y,radial-gradient(circle at 36px 36px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 33px,transparent 33.6px) 6px 0/46px 72px repeat-y,radial-gradient(circle at 36px 0px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 25px,transparent 25.6px) 6px 0/46px 72px repeat-y,radial-gradient(circle at 36px 72px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 25px,transparent 25.6px) 6px 0/46px 72px repeat-y,linear-gradient(270deg,color-mix(in srgb,var(--bg) 84%,#3c1e05),color-mix(in srgb,var(--bg) 96%,#3c1e05)) 100% 0/calc(100% - 42px) 100% no-repeat,url(../assets/border/side-shade.svg) 0 0/46px 72px repeat-y}}
+/* The moon gate that All work opens and closes through (site.ts): its stone rim, and the picture that travels between a pedestal and its tile. */
+.gate,.fly{position:fixed;z-index:4;pointer-events:none}.gate{background:url(../assets/border/gate.svg) 0 0/100% 100%;will-change:transform}
+.fly{overflow:hidden;box-shadow:0 6px 18px #3c1e0566}.fly img{display:block;width:100%;height:100%;object-fit:cover}
+.gating header{background:none!important}.gating #below{visibility:hidden;transition:none}
 
 /* The scroll bar is a strip of sand with a rake on it: grooves in the page's color fill in behind the rake. Drawn by the browser, so dragging and keys work as ever; Firefox takes only the colors. */
 @media not (forced-colors:active){
