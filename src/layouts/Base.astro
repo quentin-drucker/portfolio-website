@@ -13,7 +13,7 @@ const { title, description, view, object, paint = HOME, preview = "preview.jpg",
 const full = title ? `${title}, Quentin Drucker` : "Quentin Drucker: computer science, art and 3D projects";
 const areas = Object.fromEntries((await projects()).filter(p => p.data.object).map(p => [p.data.object, { area: areaOf(p.data), name: p.data.name }]));
 const pages = Object.fromEntries((await projects()).filter(p => p.data.object).map(p => [p.data.object, p.data.external ?? at(`work/${p.id}/`)]));
-const places = [["Home", at()], ["Gallery", at("gallery/")], ["All work", at("work/")], ["Résumé", at("resume/")], ["About", at("about/")]];
+const places = [["Home", at()], ["Gallery", at("gallery/")], ["All work", at("work/"), "gold"], ["Résumé", at("resume/"), "tint pine"], ["About", at("about/"), "tint plum"]];
 const path = Astro.url.pathname.replace(/\/?$/, "/"), current = (href: string) => href === path ? "page" : view === "project" && href === at("gallery/") ? "true" : undefined;   // a project stands in the gallery
 const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(preview), Astro.site);
 ---
@@ -37,8 +37,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(
   <div id="stage" aria-hidden="true" transition:persist="stage" data-root={at()} data-pages={JSON.stringify(pages)} data-areas={JSON.stringify(areas)}></div>
   <header>
     <a id="home" href={at()}>Quentin Drucker</a>
-    <nav aria-label="Main">{places.map(([name, href]) => <a class="block" href={href} aria-current={current(href)}>{name}</a>)}</nav>
-    {(view === "opening" || view === "gallery") && <Switch id="sound" icon="sound">Sound</Switch>}
+    <nav aria-label="Main">{places.map(([name, href, color]) => <a class:list={["block", color]} href={href} aria-current={current(href)}>{name}</a>)}</nav>
+    {(view === "opening" || view === "gallery" || current(at("work/"))) && <Switch id="sound" icon="sound">Sound</Switch>}
   </header>
   <main id="main"><slot /></main>
   <script>import "../scripts/site";</script>

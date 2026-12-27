@@ -1,7 +1,8 @@
 // The sound of the place: sand under the rake, the ring sliding through sand, a breath as it comes to rest, buttons pressed into sand, and wind in slow gusts.
-// Everything is made here from soft noise, so there is nothing to download. No single grains: they sound scratchy. Each layer follows the speed of what is seen, instead of playing a clip.
+// All but the gate is made here from soft noise, so there is nothing to download. No single grains: they sound scratchy. Each layer follows the speed of what is seen, instead of playing a clip.
 // On unless the visitor has turned it off, which is remembered. Browsers hold all sound back until the first click, tap or key.
 import { voices } from "./voices";
+import gateFile from "../assets/sounds/gate.mp3";
 
 interface Layer { gain: GainNode; tone: BiquadFilterNode; pan: StereoPannerNode }
 let ctx: AudioContext | null = null, on = "AudioContext" in window, here = false, stopping = 0, resting = 0, lifting = 0, hush = 0;
@@ -43,7 +44,7 @@ for (const e of ["blur", "focus"]) addEventListener(e, () => setTimeout(yieldFlo
 /** The audio engine, or null while the browser still waits for a click or key before it allows sound. */
 function ready() {
   if (!on || !here || document.hidden || busy() || !("AudioContext" in window)) return null;
-  if (!ctx) { build(); breathe(); ctx!.onstatechange = () => { if (isHeard()) document.body.classList.add("sounding"); speakSoon(); }; }
+  if (!ctx) { build(); fetchGate(); breathe(); ctx!.onstatechange = () => { if (isHeard()) document.body.classList.add("sounding"); speakSoon(); }; }
   if (ctx!.state === "running") return ctx;
   ctx!.resume(); return null;
 }
@@ -83,6 +84,15 @@ function puff(loud: number, hz: number, seconds: number, rise: number) {
   s.buffer = noise; s.playbackRate.value = .85 + Math.random() * .2; tone.type = "lowpass"; tone.frequency.value = hz; tone.Q.value = .3;
   g.gain.value = 0; g.gain.setValueCurveAtTime(shape, c.currentTime + .01, seconds); s.connect(tone).connect(g).connect(c.destination); s.start(0, Math.random() * 4); s.stop(c.currentTime + seconds + .1);
 }
+/** The moon gate of All work: a short slide and a soft tap, from recordings. The file holds four takes of opening, then four of closing, one every .8 s. */
+let gates: AudioBuffer | null = null, take = 0;
+const fetchGate = () => { fetch(gateFile).then(r => r.arrayBuffer()).then(b => ctx!.decodeAudioData(b)).then(b => { gates = b; }).catch(() => {}); };
+export function gate(opens: boolean) {
+  here ||= !!document.getElementById("sound"); const c = ready(); if (!c || !gates) return;
+  const s = c.createBufferSource(); take = (take + 1 + Math.floor(Math.random() * 3)) % 4;   // never the same take twice in a row
+  s.buffer = gates; s.playbackRate.value = .97 + Math.random() * .06; s.connect(c.destination); s.start(0, (take + (opens ? 0 : 4)) * .8, .75);
+}
+
 /** An object came to rest in front: the sand lets out a breath. */
 export const settle = () => puff(.07, 600, 1.8, .35);
 // Every block sinks into sand when it is pressed, by mouse, finger or key.

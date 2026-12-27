@@ -407,5 +407,18 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   }
   if (view === "opening") await named; if (ahead) { await light; await prepare(scene).catch(() => 0); } warm = true; wake(3200); setTimeout(land.begin, 60);   // the sand, ready before it is first drawn
   Object.assign(el, { scene });   // for scripts/check-gallery.mjs
-  return { go, wire, turn, repaint: () => paint(css(pal[0]), css(pal[1])) };
+  /** Go there at once, while a page covers the garden, and wait a moment for the object that will be seen first. */
+  async function jump(where: Where) {
+    ownFirst = true; setTimeout(() => { ownFirst = false; stock(); }, 1100);   // its neighbors are built after the move, or it would stutter
+    go(where); if (!front.asked) fill(front.id); pos = goal; lean = view === "gallery" ? 1.3 : 0; U.nm.value = view === "opening" ? 1 : 0; cur.p.copy(to.p); cur.t.copy(to.t); cur.ox = to.ox; cur.oy = to.oy;
+    for (const end = performance.now() + 500; !front.ready && performance.now() < end;) await new Promise(r => setTimeout(r, 30));
+    if (front.ready) front.up = 1; r.shadowMap.needsUpdate = true; wake(); for (let i = 0; i < 3; i++) await new Promise(r => { requestAnimationFrame(r); setTimeout(r, 120); });   // drawn once before anyone sees it
+  }
+  /** Where the project in front stands at rest, on screen: its middle and its half size. */
+  function spot() {
+    const c = cam.clone(), y = (front.h + front.top) / 2, z = (EX[view] ? 0 : 1.3) - R; c.position.copy(to.p); c.lookAt(to.t); c.setViewOffset(W, H, to.ox, to.oy, W, H); c.updateMatrixWorld();
+    const x = v.set(0, y, z).project(c).x, up = v.y, side = v.set(Math.max(front.wide, front.h + front.top) / 2, y, z).project(c).x;
+    return { id: front.id, x: (x + 1) / 2 * W, y: (1 - up) / 2 * H, r: Math.min((side - x) / 2 * W, W * .42) };
+  }
+  return { go, jump, ahead: (id: string) => { if (!EX[id].asked) fill(id); }, wire, turn, spot, repaint: () => paint(css(pal[0]), css(pal[1])) };
 }
