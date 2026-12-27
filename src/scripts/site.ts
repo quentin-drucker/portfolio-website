@@ -128,6 +128,8 @@ document.addEventListener("astro:after-swap", () => {
 let before = "";   // where Close returns to: the opening page, the gallery or a text page, never the project just read
 document.addEventListener("astro:before-swap", e => { const { pathname } = (e as any).from; if (!pathname.startsWith(home() + "work/")) before = pathname; });
 document.addEventListener("astro:page-load", () => { if (before) document.getElementById("close")?.setAttribute("href", before); });
+/** The arrow over "Enter the gallery" is for someone who has not been past the opening page yet. */
+document.addEventListener("astro:page-load", () => { try { if (where().view !== "opening") localStorage.setItem("entered", "yes"); else document.body.classList.toggle("new", !localStorage.getItem("entered")); } catch { /* storage is blocked: no arrow */ } });
 let place = -1;
 // A page from a newer version of the site brings its own scripts. Load it whole, or two galleries would run at once.
 document.addEventListener("astro:before-swap", e => {
