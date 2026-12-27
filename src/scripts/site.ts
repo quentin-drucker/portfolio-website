@@ -75,17 +75,36 @@ function press() {
   const as = (b?: HTMLElement) => { const { transform, boxShadow, backgroundColor } = getComputedStyle(b ?? all[0]); return { transform, boxShadow, backgroundColor }; }, up = as(all.find((_, i) => i !== now)), down = now < 0 ? null : as(all[now]);
   if (down) { all[now].animate([up, down], 260); all[place]?.animate([down, up], 260); }
 }
-/** All work opens like a scroll: its two carved bars part from the middle, with the projects between them, and meet again when it closes. Narrow windows have no bars, so there it rises. */
-function unroll(shut = false) {
-  const page = document.querySelector<HTMLElement>(".lead:has(.index)"); if (!page || calm) return;
-  const bars = [...page.querySelectorAll<HTMLElement>(".rail")], wide = bars[0].offsetWidth, half = document.documentElement.clientWidth / 2 - wide;
-  const time: KeyframeAnimationOptions = { duration: shut ? 420 : 620, easing: shut ? "cubic-bezier(.6,0,.8,.4)" : "cubic-bezier(.2,.7,.2,1)", direction: shut ? "reverse" : "normal", fill: shut ? "forwards" : "none" };
-  if (!wide) return page.animate([{ opacity: 0, transform: "translateY(70px)" }, { opacity: 1, transform: "none" }], { ...time, duration: 260 }).finished;
-  bars.forEach((b, i) => b.animate([{ transform: `translateX(${i ? -half : half}px)` }, { transform: "none" }], time));
-  return page.animate([{ clipPath: `inset(-100vh ${half}px)` }, { clipPath: "inset(-100vh 0px)" }], time).finished;
+/** All work is behind two carved doors. They slide shut over the page, and part on the next one: to the sides of All work, where they become its bars, or out of sight. */
+let doors: HTMLElement | null = null;
+function slide(shut: boolean, rest: boolean, ms: number) {
+  const mid = innerWidth / 2, [left, right] = [...doors!.children] as HTMLElement[], wide = left.offsetWidth, stay = rest && parseFloat(getComputedStyle(root).getPropertyValue("--rail")) !== 0 && innerWidth >= 1180;
+  const to = shut ? [mid - wide + 20, mid - 20] : stay ? [0, root.clientWidth - wide] : [-wide - 8, innerWidth + 8];   // shut, the fans of one lie on the other's
+  return Promise.all([left, right].map((e, i) => {
+    const from = getComputedStyle(e).transform; for (const a of e.getAnimations()) a.cancel();
+    e.style.transform = `translateX(${to[i]}px)`; return e.animate([{ transform: from }, { transform: e.style.transform }], { duration: ms, easing: shut ? "cubic-bezier(.45,.05,.75,.75)" : "cubic-bezier(.25,.55,.25,1)" }).finished.catch(() => {});
+  }));
 }
-document.addEventListener("astro:before-preparation", e => {   // the next page loads while the scroll closes
-  const next = e as any, load = next.loader, shut = next.to.pathname !== next.from.pathname && unroll(true); if (shut) next.loader = async () => { await Promise.all([load(), shut]); };
+/** Hang the doors, made from the bars of All work, where they stand before they shut. */
+function hang(page: Document, open: boolean) {
+  const sand = page.documentElement.style.getPropertyValue("--bg"); if (doors?.isConnected) return;
+  doors = document.createElement("div"); doors.className = "doors"; doors.inert = true; doors.ariaHidden = "true"; doors.style.setProperty("--bg", sand);
+  doors.append(...[...page.querySelectorAll(".rail")].map(r => document.importNode(r, true))); document.body.append(doors);
+  if (!open) doors.querySelector("a")?.setAttribute("aria-current", "");
+  const [left, right] = [...doors.children] as HTMLElement[], wide = left.offsetWidth, stay = open && innerWidth >= 1180;
+  left.style.transform = `translateX(${stay ? 0 : -wide - 8}px)`; right.style.transform = `translateX(${stay ? root.clientWidth - wide : innerWidth + 8}px)`;
+}
+const isWork = (path: string) => path.replace(/\/?$/, "/") === home() + "work/";
+document.addEventListener("astro:before-preparation", e => {
+  const next = e as any, load = next.loader, opens = isWork(next.to.pathname); if (calm || opens === isWork(next.from.pathname)) return;
+  next.loader = async () => {
+    const shut = () => { hang(opens ? next.newDocument : document, !opens); sound.door("shut", opens ? .45 : 1); return slide(true, false, 480); };
+    if (opens) { await load(); if (next.newDocument) await shut(); } else await Promise.all([load(), shut()]);   // the next page loads while they shut
+  };
+});
+document.addEventListener("astro:after-swap", () => {
+  const mine = doors; if (!mine) return; document.body.append(mine);
+  const opens = isWork(location.pathname); sound.door("part", opens ? 1 : .5); slide(false, opens, 700).then(() => { if (!mine.firstElementChild!.getAnimations().length) { mine.remove(); if (doors === mine) doors = null; } });
 });
 let before = "";   // where Close returns to: the opening page, the gallery or a text page, never the project just read
 document.addEventListener("astro:before-swap", e => { const { pathname } = (e as any).from; if (!pathname.startsWith(home() + "work/")) before = pathname; });
@@ -97,7 +116,7 @@ document.addEventListener("astro:before-swap", e => {
   (e as any).swap = () => {}; location.replace(to);
 });
 document.addEventListener("astro:before-swap", () => { place = [...document.querySelectorAll("header nav .block")].findIndex(b => b.ariaCurrent); bar = {}; each((name, e) => bar[name] = { box: (e.parentElement!.querySelector(`.moving:is(${BAR[name]})`) ?? e).getBoundingClientRect(), look: e }); });
-document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); glide(); press(); unroll(); });   // keep the current color; the scene eases to the new one
+document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); glide(); press(); });   // keep the current color; the scene eases to the new one
 document.addEventListener("astro:page-load", () => {
   const here = where();
   if (first) { first = false; from = here.object; begin(); return; }
