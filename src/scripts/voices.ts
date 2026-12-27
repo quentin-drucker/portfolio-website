@@ -111,6 +111,9 @@ const clock: Voice = (c, _, out, more) => { const tick = clip(c, tickFile); let 
 /** The bell over a shop door. */
 const doorbell: Voice = (c, _, out, more) => again(c, more, () => { const t = c.currentTime + .15; for (const [at, hz, k] of [[0, 880, 1], [.34, 698.5, .85]]) strike(c, out, t + at, [[hz, .5 * k, 1.7], [hz * 2, .12 * k, .9], [hz * 3.01, .05 * k, .4]], .008); return between(4.5, 7); });
 
+/** A ship's bell struck twice, twice over: the bell that rings in the shipwreck map when a wreck surfaces. */
+const shipBell: Voice = (c, _, out, more) => again(c, more, () => { const t = c.currentTime + .15; for (const at of [0, .42, 1.5, 1.92]) strike(c, out, t + at, [[.5, .5, 3.2], [1, 1, 2.9], [1.19, .55, 2.2], [1.56, .3, 1.6], [2, .5, 1.4], [2.74, .28, 1], [4.1, .12, .5]].map(([times, level, long]) => [640 * times, level, long]), .004); return 60; });
+
 /** Each voice, how loud it is, and what the gallery calls it. How long it plays is the same for all (`PLAYS` in sound.ts). The levels were evened out by measurement, weighted to human hearing. */
 export const voices: Record<string, [Voice, number, string]> = {
   "photograph-to-world": [take(leavesFile), LEVEL, "wind in the trees"],
@@ -136,5 +139,6 @@ export const voices: Record<string, [Voice, number, string]> = {
   "fake-sale-detector": [doorbell, .11, "a shop bell"],
   "rattle-the-desk": [take(blocksFile), LEVEL, "wooden blocks tumbling"],
   "street-names": [take(enamelFile), LEVEL, "glass notes"],
+  "shipwrecks": [shipBell, .04, "a ship's bell"],
   "what-a-dollar-was": [take(coinFile), LEVEL, "a dropped coin"],
 };

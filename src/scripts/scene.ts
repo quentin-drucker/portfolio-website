@@ -60,7 +60,8 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     "north-pole": { w: 1.7, d: 0, h: .66, turn: 0, near: 4.2, top: 1.2 },
     "cpu-scheduler": { w: 1.55, d: 1.55, h: .66, turn: .4, near: 4, top: .6, toy: 1.22 },
     "word-tectonics": { w: 1.6, d: 1.2, h: .66, turn: -.24, near: 4.1, top: 1.65, toy: 1.22 },
-    "every-pixel-a-letter": { w: 1.6, d: 1.4, h: .66, turn: -.3, near: 4.1, top: 1.45, toy: 1.22 }
+    "every-pixel-a-letter": { w: 1.6, d: 1.4, h: .66, turn: -.3, near: 4.1, top: 1.45, toy: 1.22 },
+    "shipwrecks": { w: 1.6, d: 1.15, h: .66, turn: -.24, near: 4.1, top: .9, toy: 1.08 }
   }, all = order.filter(id => EX[id]).map(id => EX[id]);
   // Each object's place in the queue, measured along the ring. The queue is LOOP long and starts over at its end.
   let LOOP = 0; for (const id in EX) EX[id].id = id; for (const e of all) { e.wide = Math.cos(e.turn) * e.w + (e.d ? Math.abs(Math.sin(e.turn)) * e.d : 0); e.area = about[e.id].area; e.s = LOOP + e.wide / 2; e.gap = about[order.filter(id => EX[id])[(all.indexOf(e) + 1) % all.length]].area === e.area ? GAP : BREAK; LOOP += e.wide + e.gap; }

@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import land from "../data/land.json";
 import seattle from "../data/streets.json";
+import seafloor from "../data/seafloor.json";
 import portrait from "../assets/toys/portrait-in-letters.webp";
 
 type Add = (g: T.Object3D, geo: T.BufferGeometry, mat: T.Material, x?: number, y?: number, z?: number) => T.Mesh;
@@ -403,5 +404,54 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     peak.computeVertexNormals();
     const land = g.userData.alive = new T.Group; land.position.set(0, .618, -.02); g.add(land); add(land, peak, new T.MeshStandardMaterial({ map: snow, roughness: .9, side: T.DoubleSide }));
     add(land, new T.CylinderGeometry(.007, .007, .2, 8), paint(ink), 0, top + .08); const flag = add(land, new T.PlaneGeometry(.15, .09), new T.MeshStandardMaterial({ color: "#d8352c", side: T.DoubleSide, roughness: .8 }), .08, top + .13); flag.rotation.y = -.15;
+  },
+
+  /* The project's own sea floor with the water let halfway out: small wrecks on the shelf, a liner aground on it, and a bell buoy in what is left of the ocean */
+  "shipwrecks"(g, { add }) {
+    const { cols, rows, zero, drained } = seafloor, W = 1.5, D = 1.02, foot = .1, tall = .34, q = Uint8Array.from(atob(seafloor.heights), c => c.charCodeAt(0));
+    const high = (u: number, v: number) => { const x = Math.min(cols - 1.001, Math.max(0, u * (cols - 1))), y = Math.min(rows - 1.001, Math.max(0, v * (rows - 1))), c = x | 0, r = y | 0, a = x - c, b = y - r, i = r * cols + c; return foot + tall / 255 * ((q[i] * (1 - a) + q[i + 1] * a) * (1 - b) + (q[i + cols] * (1 - a) + q[i + cols + 1] * a) * b); };
+    const shore = foot + zero * tall, level = foot + drained * tall;
+    // Land, shelf and deep floor, colored as on the map.
+    const top = new T.PlaneGeometry(W, D, cols - 1, rows - 1).rotateX(-Math.PI / 2), p = top.attributes.position, col = new Float32Array(p.count * 3), c = new T.Color, d = new T.Color;
+    for (let i = 0; i < p.count; i++) { const y = foot + q[i] / 255 * tall; p.setY(i, y); if (y > shore + .002) c.set("#c9a45c").lerp(d.set("#8a6a35"), Math.min(1, (y - shore) * 9)); else c.set("#efe3c8").lerp(d.set("#a98a62"), Math.min(1, (shore - y) * 4)); c.toArray(col, i * 3); }
+    top.setAttribute("color", new T.BufferAttribute(col, 3)); top.computeVertexNormals(); add(g, top, paint("#ffffff", .92, { vertexColors: true }));
+    // The cut sides: bands of rock from the pedestal up to the floor, then the water standing on it.
+    const wall = (ends: [number, number, number, number][], low: (y: number) => number, up: (y: number) => number, mat: T.Material) => {
+      const pos: number[] = [], index: number[] = [];
+      for (const [u0, v0, u1, v1] of ends) { const n = 150, from = pos.length / 3; for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n, v = v0 + (v1 - v0) * i / n, y = high(u, v), x = (u - .5) * W, z = (v - .5) * D; pos.push(x, low(y), z, x, Math.max(low(y), up(y)), z); if (i < n) { const k = from + i * 2; index.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } } }
+      const geo = new T.BufferGeometry; geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); geo.setIndex(index); geo.computeVertexNormals(); return add(g, geo, mat);
+    };
+    const round: [number, number, number, number][] = [[0, 1, 1, 1], [1, 1, 1, 0], [1, 0, 0, 0], [0, 0, 0, 1]];
+    ["#7c5233", "#a8693a", "#c98a4e"].forEach((c, k) => wall(round, y => y * k / 3, y => y * (k + 1) / 3, paint(c, .9)));
+    const water = () => new T.MeshPhysicalMaterial({ color: "#0f5f7d", roughness: .08, clearcoat: 1, transparent: true, opacity: .8, depthWrite: false });
+    const sides = wall(round, y => Math.min(y, level), () => level, water()), sea = add(g, new T.PlaneGeometry(W, D).rotateX(-Math.PI / 2), water(), 0, level); for (const m of [sides, sea]) { m.castShadow = false; m.renderOrder = 2; }
+    // A hull lofted from stern to bow: its deck line, waterline and keel.
+    const hull = (L: number, B: number, H: number, skin: string, boot: string) => {
+      const n = 40, m = 9, pos: number[] = [], tint: number[] = [], index: number[] = [];
+      for (let i = 0; i <= n; i++) { const t = i / n, half = B / 2 * Math.max(.02, (1 - Math.max(0, (t - .6) / .4) ** 2.2) * (1 - .6 * Math.max(0, (.16 - t) / .16) ** 2)), up = H * (1 + .3 * (2 * t - 1) ** 2);
+        for (let j = -m; j <= m; j++) { const h = Math.abs(j) / m; pos.push((t - .5) * L + (t > .85 ? (t - .85) * L * .4 * h : 0), up * h ** 1.6, Math.sign(j) * half * Math.min(1, h * 1.9) ** .5); c.set(h ** 1.6 < .36 ? boot : skin).toArray(tint, tint.length); } }
+      const w = 2 * m + 1; for (let i = 0; i < n; i++) for (let j = 0; j < w - 1; j++) { const k = i * w + j; index.push(k, k + 1, k + w, k + 1, k + w + 1, k + w); }
+      const geo = new T.BufferGeometry; geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new T.Float32BufferAttribute(tint, 3)); geo.setIndex(index); geo.computeVertexNormals(); return geo;
+    };
+    const painted = paint("#ffffff", .65, { vertexColors: true, side: T.DoubleSide }), white = paint("#f4f1e6", .7), buff = paint("#d9a94e", .6), wood = paint("#b98a55", .85), dark = paint("#26292c", .7), rust = paint("#a4532c", .9);
+    /** Sets a thing down on the floor at a place on the map. */
+    const lay = (o: T.Object3D, u: number, v: number, sunk: number) => { o.position.set((u - .5) * W, high(u, v) - sunk, (v - .5) * D); g.add(o); };
+    // The named wrecks that this much draining leaves dry.
+    const small = hull(.062, .017, .013, "#7a4a30", "#5d3524"); seafloor.wrecks.forEach(([u, v], i) => { if (v > .97 || high(u, v) < level + .004) return; const s = add(g, small, painted); lay(s, u, v, .003); s.rotation.set(.5, i * 2.4, 0); });
+    // The liner, heeled over where the shelf is wide, half sunk in the sand.
+    const L = .62, ship = new T.Group; const plates = hull(L, .098, .088, "#2b2c2c", "#8f3826"), at = plates.attributes.position, tint = plates.attributes.color; add(ship, plates, painted);
+    for (let i = 0; i < at.count; i++) { const n = Math.sin(at.getX(i) * 31 + at.getY(i) * 40) * .5 + Math.sin(at.getX(i) * 83 - at.getY(i) * 70) * .5; c.fromBufferAttribute(tint, i).lerp(d.set("#8a4a2c"), .12 + Math.max(0, n) * .4); tint.setXYZ(i, c.r, c.g, c.b); }
+    add(ship, new T.BoxGeometry(L * .9, .004, .07), wood, -.02, .086); add(ship, new RoundedBoxGeometry(.3, .026, .074, 2, .006), white, -.01, .1); add(ship, new RoundedBoxGeometry(.21, .022, .06, 2, .006), white, .005, .123); add(ship, new RoundedBoxGeometry(.05, .02, .066, 2, .005), white, .1, .143);
+    const holes = new T.InstancedMesh(new T.CylinderGeometry(.0035, .0035, .0765, 8).rotateX(Math.PI / 2), dark, 22), m = new T.Matrix4; for (let i = 0; i < 22; i++) holes.setMatrixAt(i, m.makeTranslation(-.147 + i * .0131, .101, 0)); ship.add(holes);
+    for (const x of [-.055, .03]) { add(ship, new T.CylinderGeometry(.017, .017, .075, 24), buff, x, .168); add(ship, new T.CylinderGeometry(.0175, .0175, .018, 24), dark, x, .2); }
+    for (const x of [-.22, .2]) { add(ship, new T.CylinderGeometry(.003, .004, .2, 8), buff, x, .185); add(ship, new T.CylinderGeometry(.002, .002, .06, 6).rotateX(Math.PI / 2), buff, x, .235); }
+    add(ship, new T.CylinderGeometry(.004, .004, .02, 8), rust, .26, .1);
+    ship.rotation.set(.62, .3, .1, "YXZ"); ship.scale.setScalar(1.25); lay(ship, .36, .66, .018);
+    // The bell buoy rides in the deep corner, its foot under water.
+    const buoy = new T.Group, pink = paint("#c2186a", .4, { clearcoat: .6 }), bx = .6, bz = .38; buoy.position.set(bx, level - .02, bz); buoy.rotation.z = -.1; buoy.scale.setScalar(1.15); g.add(buoy);
+    add(buoy, new T.LatheGeometry([[0, 0], [.055, .004], [.075, .02], [.075, .042], [.062, .052], [0, .054]].map(([x, y]) => new T.Vector2(x, y)), 40), pink); add(buoy, new T.CylinderGeometry(.0755, .0755, .01, 40), white, 0, .032);
+    for (let i = 0; i < 4; i++) { const leg = new T.Group; leg.rotation.y = i * Math.PI / 2 + .78; buoy.add(leg); add(leg, new T.CylinderGeometry(.005, .005, .15, 8), pink, .034, .124).rotation.z = .2; }
+    add(buoy, new T.CylinderGeometry(.026, .026, .008, 24), pink, 0, .198); add(buoy, new T.CylinderGeometry(.012, .014, .028, 16), white, 0, .216); add(buoy, new T.SphereGeometry(.012, 16, 10), pink, 0, .232);
+    add(buoy, new T.LatheGeometry([[.004, .046], [.012, .044], [.017, .03], [.02, .012], [.028, 0]].map(([x, y]) => new T.Vector2(x, y)), 28), new T.MeshStandardMaterial({ color: "#d9a545", metalness: 1, roughness: .28, side: T.DoubleSide }), 0, .11); add(buoy, new T.CylinderGeometry(.004, .004, .045, 8), pink, 0, .176);
   }
 };
