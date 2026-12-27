@@ -1,4 +1,8 @@
-:root{--panel:min(47vw,680px);--ink:#1c140c;--on:#fff;--pad:clamp(18px,3.6vw,56px)}
+:root{
+  /* A braided cord in its groove, and the rosette it runs under. Layers for a background, front to back. */
+  --cord:url(../assets/border/braid.svg) 50%/48px 28px repeat-x,linear-gradient(var(--bg),var(--bg)) 50%/100% 27px no-repeat;
+  --boss:url(../assets/border/rosette.svg) 50%/60px no-repeat,radial-gradient(circle,var(--bg) 27.5px,#3c1e0555 28.5px,transparent 34px) 50%/72px 72px no-repeat;
+  --panel:min(47vw,680px);--ink:#1c140c;--on:#fff;--pad:clamp(18px,3.6vw,56px)}
 *{box-sizing:border-box}
 html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:17px/1.55 "Familjen Grotesk",system-ui,sans-serif}
@@ -121,11 +125,22 @@ a#below::before,a#below::after{content:"";position:absolute;inset:auto 0 100%;he
 .study>h2{grid-column:1;grid-row:span 2;max-width:15ch;font-size:clamp(27px,2.7vw,40px);line-height:1.05;letter-spacing:-.03em}
 .study>.wide{grid-column:1/-1;max-width:none;margin:clamp(20px,3vw,44px) 0 clamp(56px,7vw,104px)}
 .study>:has(+h2),.study>.wide:has(+h2,+script+h2){margin-bottom:var(--gap)}
-/* The ground of a case study: raked grooves and grit that calm down behind the text, fans along both edges, a braided cord between sections, beads around each figure */
+/* The ground of a case study: raked grooves and grit that calm down behind the text, fans along both edges, a braided cord between sections, beads around each figure.
+   The fans are solid and lie on top (::before the two edges, ::after the top one), so each cord passes beneath them. */
 .study{--gap:clamp(96px,9vw,136px);background:url(../assets/border/grit.webp),linear-gradient(90deg,transparent 26%,color-mix(in srgb,var(--bg) 88%,transparent) 37% 80%,transparent),url(../assets/border/rake.webp) 0 0/768px 576px,var(--bg)}
-.study>h2:not(:first-child)::before{content:"";position:absolute;inset-inline:0;height:60px;margin-top:calc(var(--gap)/-2 - 30px);background:url(../assets/border/rosette.svg) 50%/60px no-repeat,linear-gradient(90deg,var(--bg),var(--bg)) 50%/72px 60px no-repeat,url(../assets/border/braid.svg) 50%/48px 28px repeat-x,linear-gradient(var(--bg),var(--bg)) 50%/100% 26px no-repeat;pointer-events:none}
+.study>h2:not(:first-child)::before{content:"";position:absolute;inset-inline:0;z-index:-3;height:72px;margin-top:calc(var(--gap)/-2 - 36px);background:var(--boss),var(--cord);pointer-events:none}
+.study::before{content:none}.study::after{z-index:-1;inset:-43px 0 auto;height:53px;opacity:1;mask:none;-webkit-mask:none;background:url(../assets/border/top-lines.svg) 50% 7px/72px 46px repeat-x,radial-gradient(circle at 36px 36px,var(--bg) 33px,transparent 33.6px) 50% 7px/72px 46px repeat-x,radial-gradient(circle at 0px 36px,var(--bg) 25px,transparent 25.6px) 50% 7px/72px 46px repeat-x,radial-gradient(circle at 72px 36px,var(--bg) 25px,transparent 25.6px) 50% 7px/72px 46px repeat-x,linear-gradient(var(--bg),var(--bg)) 0 100%/100% 10px no-repeat,url(../assets/border/top-shade.svg) 50% 0/72px 46px repeat-x}
 .study>.wide{padding:clamp(14px,1.8vw,26px);background:url(../assets/border/grit.webp),var(--bg);border:16px solid;border-image:url(../assets/border/beads.svg) 16 round;box-shadow:0 5px 14px #3c1e0540}
-@media(min-width:761px){.study{padding-inline:calc(var(--pad) + 22px);background:url(../assets/border/side-lines-left.svg) 0 0/36px 56px repeat-y,url(../assets/border/side-lines.svg) 100% 0/36px 56px repeat-y,url(../assets/border/grit.webp),linear-gradient(90deg,transparent 26%,color-mix(in srgb,var(--bg) 88%,transparent) 37% 80%,transparent),url(../assets/border/rake.webp) 0 0/768px 576px,var(--bg)}.study>h2:not(:first-child)::before{inset-inline:36px}}
+@media(min-width:761px){.study{padding-inline:calc(var(--pad) + 22px)}
+  .study::before{content:"";z-index:-2;inset:0;height:auto;mask:none;-webkit-mask:none;background:url(../assets/border/side-lines-left.svg) 0 0/36px 56px repeat-y,
+    radial-gradient(circle at 7.826px 28px,var(--bg) 25.83px,transparent 26.43px) 0 0/36px 56px repeat-y,
+    radial-gradient(circle at 7.826px 0px,var(--bg) 19.57px,transparent 20.17px) 0 0/36px 56px repeat-y,
+    radial-gradient(circle at 7.826px 56px,var(--bg) 19.57px,transparent 20.17px) 0 0/36px 56px repeat-y,
+    url(../assets/border/side-lines.svg) 100% 0/36px 56px repeat-y,
+    radial-gradient(circle at 28.17px 28px,var(--bg) 25.83px,transparent 26.43px) 100% 0/36px 56px repeat-y,
+    radial-gradient(circle at 28.17px 0px,var(--bg) 19.57px,transparent 20.17px) 100% 0/36px 56px repeat-y,
+    radial-gradient(circle at 28.17px 56px,var(--bg) 19.57px,transparent 20.17px) 100% 0/36px 56px repeat-y,
+    url(../assets/border/side-shade-left.svg) 5px 0/36px 56px repeat-y,url(../assets/border/side-shade.svg) calc(100% - 5px) 0/36px 56px repeat-y}}
 .role{font-size:clamp(19px,1.55vw,22px);line-height:1.5}.role p{margin:0 0 18px}
 .facts{display:grid;gap:4px}.facts dt{font-weight:700}.facts dd{margin:0 0 14px}
 .contact{display:flex;flex-wrap:wrap;gap:4px 22px}
@@ -165,4 +180,15 @@ video{display:block;width:100%;height:auto;background:#000}
   .lead{margin:0;width:auto;min-height:0;padding:0}.lead h1{font-size:24pt;margin:0 0 4pt}.lead .intro{font-size:11pt}.lead p{margin:0 0 5pt;max-width:none}
   .study{display:grid;grid-template-columns:1.05in 1fr;column-gap:.2in;padding:8pt 0 0}.study>*{max-width:none;margin:0}.study>h2,.study.resume>:has(+h2){margin-bottom:6pt}.study>h2{font-size:11.5pt;letter-spacing:0;grid-row:auto}
   .resume h3{font-size:10pt;margin:0 0 1pt;break-after:avoid}.resume h3 span{font-size:9.4pt}.resume section p{margin:0 0 5pt}.resume section p+p{margin-top:-3pt}a{text-decoration:none}
+}
+
+/* The scroll bar is a strip of sand with a rake on it: grooves in the page's color fill in behind the rake. Drawn by the browser, so dragging and keys work as ever; Firefox takes only the colors. */
+@media not (forced-colors:active){
+  ::-webkit-scrollbar{width:16px;height:16px;background:var(--bg)}::-webkit-scrollbar-button{display:none}::-webkit-scrollbar-corner{background:var(--bg)}
+  ::-webkit-scrollbar-track{box-shadow:inset 3px 0 4px #3c1e0566,inset -1px 0 0 #ffffff40}
+  ::-webkit-scrollbar-track-piece:vertical{background:url(../assets/border/grit.webp),color-mix(in srgb,var(--bg) 84%,#3c1e05);box-shadow:inset 3px 0 4px #3c1e0559,inset -1px 0 0 #ffffff4d}
+  ::-webkit-scrollbar-track-piece:vertical:start{background:repeating-linear-gradient(90deg,transparent 0 1px,#3c1e0573 1px 2.2px,#ffffff73 2.2px 3px,transparent 3px 4px),color-mix(in srgb,var(--bg) 62%,var(--ac))}
+  ::-webkit-scrollbar-thumb{min-height:64px;border-radius:3px;--wood:color-mix(in srgb,var(--ac) 66%,#8a5d18);background:repeating-linear-gradient(#0000 0 3px,#00000059 3px 4.5px,#ffffff59 4.5px 5.5px) 50%/8px 22px no-repeat,linear-gradient(90deg,color-mix(in srgb,var(--wood) 78%,#fff),var(--wood) 35%,color-mix(in srgb,var(--wood) 74%,#000));box-shadow:inset 0 1px 0 #ffffff80,inset 0 -3px 0 #0006}
+  ::-webkit-scrollbar-thumb:hover{--wood:color-mix(in srgb,var(--ac) 48%,#b98534)}::-webkit-scrollbar-thumb:active{--wood:#2b170c}
+  @supports not selector(::-webkit-scrollbar){html{scrollbar-color:color-mix(in srgb,var(--ac) 66%,#8a5d18) color-mix(in srgb,var(--bg) 84%,#3c1e05)}}
 }

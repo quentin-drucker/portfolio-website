@@ -15,7 +15,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
 ---
 <Page title="All work" description="Every project by Quentin Drucker, with a picture of each: research, games, generative worlds and web toys. Search them by name, topic or tool.">
   <work-index class="index">
-    <nav class="rail" aria-label="Kinds of projects">{areas.map(({ area }) => <a href={`#${area}`}><span class="medal"><Glyph name={area} /></span>{AREAS[area]}</a>)}</nav>
+    <nav class="rail" aria-label="Kinds of projects">{areas.map(({ area }) => <a href={`#${area}`}><span class="medal"><Glyph name={area} /></span><b>{AREAS[area]}</b></a>)}</nav>
     <div class="rail" aria-hidden="true">{(["lantern", "pine", "stones", "rake", "moon", "fish"] as const).map(name => <span class="medal"><Glyph name={name} /></span>)}</div>
     <form class="seek" role="search">
       <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="aside">Search all projects</span>
@@ -94,7 +94,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
 <style is:global>
   /* All work fills the window: a column of projects between two carved bars. Left, the kinds of projects; right, the garden. */
   body:has(.index){--panel:100vw;--rail:0px}
-  .lead:has(.index){--shape:none;--lines:none;padding:92px max(var(--pad),(100vw - 1240px)/2) 88px;background:url(../../assets/border/grit.webp),linear-gradient(90deg,transparent,color-mix(in srgb,var(--bg) 72%,transparent) 16% 84%,transparent),url(../../assets/border/rake.webp) 0 0/768px 576px,var(--bg)}.lead:has(.index)::before,.lead:has(.index)::after{display:none}
+  .lead:has(.index){width:auto;margin:0;--shape:none;--lines:none;padding:92px max(var(--pad),(100vw - 1240px)/2) 88px;background:url(../../assets/border/grit.webp),linear-gradient(90deg,transparent,color-mix(in srgb,var(--bg) 72%,transparent) 16% 84%,transparent),url(../../assets/border/rake.webp) 0 0/768px 576px,var(--bg);overflow-x:clip;--out:var(--pad)}.lead:has(.index)::before,.lead:has(.index)::after{display:none}
   .index{display:block}.lead:has(.index) h1{position:relative;z-index:4;height:56px;margin:0 0 -56px;font-size:46px;line-height:52px;width:max-content}
   .glyph{width:38px;height:38px;fill:none;stroke:#3c1e05;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.glyph .lit{stroke:#fff;stroke-opacity:.6}
 
@@ -110,10 +110,10 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
   .kinds{display:flex;flex-wrap:wrap;gap:12px 8px;margin:10px 0 24px}.kinds .block{padding:0 12px;gap:7px;font-size:16px}.kinds .glyph{width:20px;height:20px;stroke:currentColor;stroke-width:2.8;margin-left:-2px}.kinds .lit{display:none}.kinds small{opacity:.78;font-size:14.5px;min-width:1em}
   .none{padding:34px 0 60px}.lead .none p{font-size:20px;font-weight:600;margin:0 0 18px;overflow-wrap:anywhere}
 
-  /* Each kind has a sign from the gallery, with a cord carved into the sand beside it */
+  /* Each kind has a sign from the gallery, hanging on a cord that runs from bar to bar */
   .tiles section+section{margin-top:44px}
-  .lead .tiles h2{display:flex;align-items:center;gap:18px;margin:0 0 22px;font-size:23px;line-height:1.1;letter-spacing:-.015em;scroll-margin-top:160px}
-  .tiles h2::after{content:"";flex:1;height:28px;background:url(../../assets/border/braid.svg) 0 50%/48px 28px repeat-x;opacity:.85}
+  .lead .tiles h2{position:relative;isolation:isolate;display:flex;margin:0 0 22px;font-size:23px;line-height:1.1;letter-spacing:-.015em;scroll-margin-top:160px}
+  .tiles h2::after{content:"";position:absolute;z-index:-1;inset:0 calc(var(--out)*-1);background:var(--cord)}
   .tiles h2 span{position:relative;display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 24px 9px 18px;border:7px solid #2b170c;background:linear-gradient(155deg,#f0d79c,#dcb768);box-shadow:0 6px 11px #3c1e0559}
   .tiles h2 span::before{content:"";position:absolute;inset:4px;border:1px solid #6b4316;pointer-events:none}.tiles h2 span::after{content:"";position:absolute;top:calc(100% + 7px);inset-inline:22%;height:15px;background:linear-gradient(90deg,#7a5113,#e8c15a 45%,#8a5d18) 0 0/6px 100% no-repeat,linear-gradient(90deg,#7a5113,#e8c15a 45%,#8a5d18) 100% 0/6px 100% no-repeat}
   .tiles h2 .glyph{width:33px;height:33px}
@@ -131,32 +131,33 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
 
   /* The site itself */
   .itself{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;gap:clamp(18px,3vw,40px);max-width:880px;margin:136px auto 0;padding:clamp(14px,2vw,26px);background:url(../../assets/border/grit.webp),color-mix(in srgb,var(--bg) 78%,#fff);border:16px solid;border-image:url(../../assets/border/beads.svg) 16 round;box-shadow:0 6px 18px #3c1e0559}
-  .itself::before{content:"";position:absolute;left:50%;top:-104px;translate:-50% 0;width:84px;height:84px;background:url(../../assets/border/rosette.svg) 50%/84px no-repeat}
+  .itself::before{content:"";position:absolute;left:50%;top:-100px;translate:-50% 0;width:100vw;height:72px;background:var(--boss),var(--cord)}
   .lead .itself img{margin:0;box-shadow:0 0 0 1px #3c1e0559}.lead .itself h2{font-size:clamp(25px,2.4vw,35px);letter-spacing:-.03em}.lead .itself p{font-size:18px;margin-bottom:18px}
   body:has(.index) #below{right:50%;translate:50% 0;width:auto;padding:0 30px}
 
   /* The two bars. They part from the middle when the page opens, and meet again when it closes (site.ts). */
   .rail{display:none}
   @media(min-width:1180px){
-    body:has(.index){--rail:clamp(148px,(100vw - 1090px)/2,290px)}.lead:has(.index){padding-inline:calc(var(--rail) + 34px)}
-    .rail{position:fixed;z-index:4;top:0;bottom:0;left:0;width:var(--rail);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:88px 38px 26px 0;background:url(../../assets/border/side-lines-left.svg) 100% 0/46px 72px repeat-y,url(../../assets/border/grit.webp),linear-gradient(90deg,color-mix(in srgb,var(--bg) 84%,#3c1e05),color-mix(in srgb,var(--bg) 96%,#3c1e05));box-shadow:4px 0 14px #3c1e0540}
-    .rail+.rail{left:auto;right:0;padding:88px 0 26px 38px;background:url(../../assets/border/side-lines.svg) 0 0/46px 72px repeat-y,url(../../assets/border/grit.webp),linear-gradient(270deg,color-mix(in srgb,var(--bg) 84%,#3c1e05),color-mix(in srgb,var(--bg) 96%,#3c1e05));box-shadow:-4px 0 14px #3c1e0540}
+    body:has(.index){--rail:clamp(154px,(100vw - 1090px)/2,290px)}.lead:has(.index){padding-inline:calc(var(--rail) + 30px);--out:70px}
+    .rail{position:fixed;z-index:4;top:0;bottom:0;left:0;width:var(--rail);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:88px 38px 26px 0;background:url(../../assets/border/side-lines-left.svg) calc(100% - 6px) 0/46px 72px repeat-y,radial-gradient(circle at 10px 36px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 33px,transparent 33.6px) calc(100% - 6px) 0/46px 72px repeat-y,radial-gradient(circle at 10px 0px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 25px,transparent 25.6px) calc(100% - 6px) 0/46px 72px repeat-y,radial-gradient(circle at 10px 72px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 25px,transparent 25.6px) calc(100% - 6px) 0/46px 72px repeat-y,linear-gradient(90deg,color-mix(in srgb,var(--bg) 84%,#3c1e05),color-mix(in srgb,var(--bg) 96%,#3c1e05)) 0 0/calc(100% - 42px) 100% no-repeat,url(../../assets/border/side-shade-left.svg) 100% 0/46px 72px repeat-y}
+    .rail+.rail{left:auto;right:0;padding:88px 0 26px 38px;background:url(../../assets/border/side-lines.svg) 6px 0/46px 72px repeat-y,radial-gradient(circle at 36px 36px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 33px,transparent 33.6px) 6px 0/46px 72px repeat-y,radial-gradient(circle at 36px 0px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 25px,transparent 25.6px) 6px 0/46px 72px repeat-y,radial-gradient(circle at 36px 72px,color-mix(in srgb,var(--bg) 96%,#3c1e05) 25px,transparent 25.6px) 6px 0/46px 72px repeat-y,linear-gradient(270deg,color-mix(in srgb,var(--bg) 84%,#3c1e05),color-mix(in srgb,var(--bg) 96%,#3c1e05)) 100% 0/calc(100% - 42px) 100% no-repeat,url(../../assets/border/side-shade.svg) 0 0/46px 72px repeat-y}
     .rail::before{content:"";position:absolute;z-index:-1;left:calc(50% - 19px);top:50%;width:100vh;height:28px;translate:-50% -50%;rotate:90deg;background:url(../../assets/border/braid.svg) 0 50%/48px 28px repeat-x;opacity:.8}.rail+.rail::before{left:calc(50% + 19px)}
-    .rail a{display:grid;justify-items:center;gap:5px;font-weight:700;font-size:15px;line-height:1.1;text-align:center;text-decoration:none;text-shadow:0 0 5px var(--bg),0 0 5px var(--bg),0 0 5px var(--bg),0 0 5px var(--bg)}.rail a:hover{text-decoration:underline}
+    .rail a{display:grid;justify-items:center;gap:5px;font-weight:700;font-size:15px;line-height:1.1;text-align:center;text-decoration:none}.rail b{font-size:14px;padding:3px 6px 4px;border-radius:2px;background:color-mix(in srgb,var(--bg) 70%,#fff);box-shadow:inset 0 0 0 1px #3c1e0566,0 2px 0 color-mix(in srgb,var(--bg) 52%,#3c1e05)}.rail a:hover b{text-decoration:underline}
     .medal{position:relative;display:grid;place-items:center;width:clamp(56px,9.8vh,104px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bg) 70%,#fff) 0 56%,transparent 57%),repeating-conic-gradient(color-mix(in srgb,var(--bg) 78%,#fff) 0 9deg,color-mix(in srgb,var(--bg) 78%,#3c1e05) 9deg 11.25deg,color-mix(in srgb,var(--bg) 86%,#fff) 11.25deg 22.5deg);box-shadow:inset 0 0 0 2px #3c1e0580,inset 0 2px 0 3px #ffffff70,0 5px 0 color-mix(in srgb,var(--bg) 52%,#3c1e05),0 9px 12px #3c1e0573;transition:translate .15s,box-shadow .15s}
     .medal::before{content:"";position:absolute;inset:19%;border-radius:50%;box-shadow:0 0 0 1.5px #3c1e0580,inset 0 2px 4px #3c1e0559}
     .medal .glyph{width:47%;height:47%}
+    @media(max-height:740px){.rail{padding-top:78px;padding-bottom:12px}.rail a{gap:3px}.rail b{padding-block:1px 2px}.medal{width:50px}}
     .rail a:hover .medal{translate:0 -3px;box-shadow:inset 0 0 0 2px #3c1e0580,inset 0 2px 0 3px #ffffff70,0 8px 0 color-mix(in srgb,var(--bg) 52%,#3c1e05),0 13px 14px #3c1e0573}
     .rail a[aria-current] .medal{translate:0 4px;background:radial-gradient(circle,#2b170c 0 56%,transparent 57%),repeating-conic-gradient(#f0d79c 0 9deg,#8a5d18 9deg 11.25deg,#dcb768 11.25deg 22.5deg);box-shadow:inset 0 0 0 2px #3c1e0580,0 1px 0 #3c1e05}.rail a[aria-current] .glyph{stroke:#f0d79c}.rail a[aria-current] .lit{display:none}
   }
   @media(max-width:1000px){.lead:has(.index) h1{margin-bottom:8px;height:auto}.seek{margin-left:0}.seek::before{inset-inline:calc(var(--pad)*-1)}}
   @media(max-width:760px){
-    .lead:has(.index){padding:84px 14px 72px}.lead:has(.index) h1{font-size:38px;line-height:1.1}.seek{top:60px;gap:10px}.seek::before{inset-inline:-14px}.seek kbd{display:none}.lead .seek p{position:absolute;right:0;bottom:calc(100% + 12px);font-size:16px}
+    .lead:has(.index){padding:84px 14px 72px;--out:14px}.lead:has(.index) h1{font-size:38px;line-height:1.1}.seek{top:60px;gap:10px}.seek::before{inset-inline:-14px}.seek kbd{display:none}.lead .seek p{position:absolute;right:0;bottom:calc(100% + 12px);font-size:16px}
     .seek input{padding-right:12px}#close{width:48px;padding:0}#close span{position:absolute;clip-path:inset(50%)}
     .kinds{flex-wrap:nowrap;overflow-x:auto;margin:4px -14px 18px;padding:4px 14px 12px;scrollbar-width:none}.kinds .block{flex:none}
     .tiles ul,ul.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.tiles .senior ul{grid-template-columns:1fr}.says strong{font-size:18px}.says small{font-size:15px}
     .senior a{display:flex}.senior .view{aspect-ratio:16/10;border-right:0;border-bottom:4px solid var(--edge)}.senior strong{font-size:23px}
-    .lead .tiles h2{gap:12px;font-size:20px}.tiles h2 span{min-height:52px;padding:7px 17px 7px 13px}.itself{grid-template-columns:1fr}
+    .lead .tiles h2{font-size:20px}.tiles h2 span{min-height:52px;padding:7px 17px 7px 13px}.itself{grid-template-columns:1fr}
   }
   @media(scripting:none){.seek label,.seek p,.kinds{display:none!important}.seek{justify-content:flex-end}}
   @media(prefers-reduced-motion:reduce){.view::after,.tiles a:is(:hover,:focus-visible) .view::after{transition:none!important}}
