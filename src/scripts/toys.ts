@@ -479,5 +479,56 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     for (let i = 0; i < 4; i++) { const leg = new T.Group; leg.rotation.y = i * Math.PI / 2 + .78; buoy.add(leg); add(leg, new T.CylinderGeometry(.005, .005, .15, 8), pink, .034, .124).rotation.z = .2; }
     add(buoy, new T.CylinderGeometry(.026, .026, .008, 24), pink, 0, .198); add(buoy, new T.CylinderGeometry(.012, .014, .028, 16), white, 0, .216); add(buoy, new T.SphereGeometry(.012, 16, 10), pink, 0, .232);
     add(buoy, new T.LatheGeometry([[.004, .046], [.012, .044], [.017, .03], [.02, .012], [.028, 0]].map(([x, y]) => new T.Vector2(x, y)), 28), new T.MeshStandardMaterial({ color: "#d9a545", metalness: 1, roughness: .28, side: T.DoubleSide }), 0, .11); add(buoy, new T.CylinderGeometry(.004, .004, .045, 8), pink, 0, .176);
+  },
+  /* A corner cafe with its rating in the window: the county's green sign and its widest smile. */
+  "kitchens"(g, { add, wood }) {
+    const ink = "#12332b", dark = paint(ink, .45, { clearcoat: .4 }), cream = paint("#f3eee0", .8), white = paint("#ffffff", .5, { clearcoat: .3 }), brass = new T.MeshStandardMaterial({ color: "#d9a545", metalness: 1, roughness: .3 }), iron = paint("#1b1f1d", .5, { metalness: .4 }), slate = paint("#8d9692", .9);
+    const W = 1.12, H = .98, D = .5, back = -.2, front = back + D / 2;   // the front wall's face
+    const face = (c: CanvasRenderingContext2D, x: number, y: number, r: number) => {
+      c.fillStyle = "#ffffff"; c.strokeStyle = ink; c.lineWidth = r * .13; c.lineCap = "round"; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+      for (const k of [-1, 1]) { c.beginPath(); c.arc(x + k * r * .38, y - r * .12, r * .19, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); }
+      c.fillStyle = ink; c.beginPath(); c.moveTo(x - r * .56, y + r * .16); c.quadraticCurveTo(x, y + r * .26, x + r * .56, y + r * .16); c.bezierCurveTo(x + r * .5, y + r * .84, x - r * .5, y + r * .84, x - r * .56, y + r * .16); c.fill();
+    };
+    // Pavement, floor, back and side walls; the front is built around the window and the door, so the room is real.
+    add(g, new RoundedBoxGeometry(1.36, .03, 1.02, 3, .01), slate, 0, .015, .02);
+    add(g, new T.BoxGeometry(W, .03, D), wood(), 0, .045, back);
+    const wall = paint("#e4573a", .85), room = paint("#f6dfae", .9, { emissive: "#ffc56b", emissiveIntensity: .35 });
+    add(g, new T.BoxGeometry(W, H, .04), wall, 0, .03 + H / 2, back - D / 2 + .02); for (const k of [-1, 1]) add(g, new T.BoxGeometry(.04, H, D), wall, k * (W / 2 - .02), .03 + H / 2, back);
+    add(g, new T.PlaneGeometry(W - .08, H - .06), room, 0, .03 + H / 2, back - D / 2 + .042).castShadow = false;
+    add(g, new T.BoxGeometry(W, .3, .04), wall, 0, .03 + H - .15, front - .02);                      // above the glass
+    add(g, new T.BoxGeometry(.66, .2, .05), dark, -.19, .13, front - .02); add(g, new RoundedBoxGeometry(.7, .022, .09, 2, .006), cream, -.19, .24, front);   // below the window, and its sill
+    for (const [x, w] of [[-.535, .05], [.165, .05], [.535, .05]]) add(g, new T.BoxGeometry(w, .69, .05), dark, x, .375, front - .02);
+    add(g, new T.BoxGeometry(W, .03, .05), dark, 0, .715, front - .02);
+    const glass = new T.MeshPhysicalMaterial({ color: "#dff0ea", roughness: .05, transparent: true, opacity: .16, clearcoat: 1, depthWrite: false });
+    const pane = add(g, new T.PlaneGeometry(.65, .46), glass, -.185, .48, front - .012); pane.castShadow = false;
+    // The door stands in its frame: a dark leaf with a tall pane and a brass pull.
+    add(g, new T.BoxGeometry(.32, .13, .03), dark, .35, .095, front - .025); for (const x of [.21, .49]) add(g, new T.BoxGeometry(.04, .66, .03), dark, x, .37, front - .025); add(g, new T.BoxGeometry(.32, .04, .03), dark, .35, .68, front - .025);
+    const doorGlass = add(g, new T.PlaneGeometry(.24, .5), glass, .35, .41, front - .02); doorGlass.castShadow = false; add(g, new T.CylinderGeometry(.007, .007, .16, 12), brass, .235, .39, front + .012); for (const y of [.325, .455]) add(g, new T.CylinderGeometry(.005, .005, .024, 10).rotateX(Math.PI / 2), brass, .235, y, front);
+    add(g, new RoundedBoxGeometry(.36, .03, .1, 2, .008), cream, .35, .045, front + .05);
+    // Inside: a counter with stacked bowls.
+    add(g, new T.BoxGeometry(.6, .28, .14), wood(), -.17, .2, back - .1); add(g, new T.BoxGeometry(.64, .02, .18), cream, -.17, .35, back - .1);
+    const bowl = new T.LatheGeometry([[0, 0], [.028, 0], [.03, .006], [.052, .022], [.062, .044], [.058, .044], [.048, .024], [0, .01]].map(([x, y]) => new T.Vector2(x, y)), 40);
+    for (const [x, n] of [[-.4, 4], [.06, 3]]) for (let i = 0; i < n; i++) add(g, bowl, i % 2 ? paint("#8cc152", .3, { clearcoat: .7 }) : white, x, .36 + i * .017, back - .1);
+    // The rating, large and against the glass: it stands on the sill.
+    const card = drawn(1024, c => { c.fillStyle = "#1f7a4a"; c.fillRect(0, 0, 1024, 1024); face(c, 512, 430, 320); c.fillStyle = "#ffffff"; c.textAlign = "center"; c.font = "700 176px 'Familjen Grotesk',sans-serif"; c.fillText("Excellent", 512, 940); });
+    const green = paint("#1f7a4a", .5); add(g, new T.BoxGeometry(.37, .37, .012), [green, green, green, green, new T.MeshStandardMaterial({ map: card, roughness: .5 }), green] as any, -.185, .25 + .185, front + .024);
+    // A striped awning with a scalloped edge, held by the wall.
+    const n = 12, aw = W + .06, stripe = aw / n, out = .25, drop = .13, slope = Math.hypot(out, drop), lean = Math.atan2(drop, out), cloth = [paint("#1f7a4a", .8, { side: T.DoubleSide }), paint("#fbf7ea", .8, { side: T.DoubleSide })];
+    const flap = new T.Shape; flap.moveTo(-stripe / 2, 0); flap.lineTo(stripe / 2, 0); flap.lineTo(stripe / 2, -.035); flap.absarc(0, -.035, stripe / 2, 0, Math.PI, true); const flaps = new T.ExtrudeGeometry(flap, { depth: .006, bevelEnabled: false, curveSegments: 16 });
+    for (let i = 0; i < n; i++) { const x = (i + .5) * stripe - aw / 2; add(g, new T.BoxGeometry(stripe, .008, slope), cloth[i % 2], x, .9 - drop / 2, front + out / 2).rotation.x = lean; add(g, flaps, cloth[i % 2], x, .9 - drop + .003, front + out - .006); }
+    // The cornice and the flat roof.
+    add(g, new RoundedBoxGeometry(W + .08, .05, D + .08, 3, .012), cream, 0, H + .055, back); add(g, new T.BoxGeometry(W - .02, .02, D - .02), slate, 0, H + .088, back);
+    add(g, new T.BoxGeometry(.16, .1, .13), paint("#c3cbc9", .4, { metalness: .6 }), .3, H + .148, back - .08); add(g, new T.CylinderGeometry(.03, .03, .1, 24), paint("#c3cbc9", .4, { metalness: .6 }), .3, H + .24, back - .08);
+    // The same face hangs over the corner on an iron arm, and turns.
+    const ax = W / 2 + .15, ay = .93; add(g, new T.BoxGeometry(.26, .014, .014), iron, W / 2 + .12, ay, front - .05); add(g, new T.BoxGeometry(.014, .12, .05), iron, W / 2 + .003, ay - .02, front - .05);
+    const hung = g.userData.alive = new T.Group; hung.position.set(ax, ay - .165, front - .05); hung.rotation.y = .25; g.add(hung);
+    const disc = drawn(512, c => { c.fillStyle = "#1f7a4a"; c.fillRect(0, 0, 512, 512); face(c, 256, 256, 188); }), print = new T.MeshStandardMaterial({ map: disc, roughness: .45 });
+    add(hung, new T.CylinderGeometry(.115, .115, .018, 56).rotateX(Math.PI / 2), green); add(hung, new T.TorusGeometry(.115, .009, 12, 56), brass); for (const k of [0, 1]) { const f = add(hung, new T.CircleGeometry(.112, 56), print, 0, 0, k ? -.0095 : .0095); f.rotation.y = k * Math.PI; f.castShadow = false; }
+    add(hung, new T.CylinderGeometry(.004, .004, .046, 8), iron, 0, .139);
+    // A table on the pavement, with a bowl of soup and chopsticks.
+    const tx = -.42, tz = .38; add(g, new T.CylinderGeometry(.075, .08, .012, 32), iron, tx, .036, tz); add(g, new T.CylinderGeometry(.01, .01, .19, 12), iron, tx, .135, tz); add(g, new T.CylinderGeometry(.125, .125, .014, 56), white, tx, .236, tz);
+    add(g, bowl, paint("#e4573a", .3, { clearcoat: .8 }), tx, .243, tz); add(g, new T.CylinderGeometry(.053, .046, .004, 32), paint("#e6b450", .25, { clearcoat: 1 }), tx, .277, tz);
+    for (const k of [0, 1]) add(g, new T.CylinderGeometry(.0028, .002, .15, 8).rotateZ(Math.PI / 2 - .12), wood(), tx + .035, .297, tz - .008 + k * .018).rotation.y = .25 + k * .06;
+    for (const [x, z] of [[-.66, .4], [-.2, .42]]) { add(g, new T.CylinderGeometry(.055, .055, .016, 40), wood(), x, .158, z); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; add(g, new T.CylinderGeometry(.005, .005, .122, 8), iron, x + Math.cos(a) * .038, .091, z + Math.sin(a) * .038); } }
   }
 };
