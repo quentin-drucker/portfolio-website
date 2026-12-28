@@ -13,7 +13,7 @@ import { toys } from "./toys";
 type Vec2 = [number, number];
 interface Exhibit { w: number; d: number; h: number; turn: number; near: number; top: number; [k: string]: any }
 export interface Where { view: string; object: string | null; colors: string[] }
-interface Options { root: string; order: string[]; about: Record<string, { area: Area; name: string }>; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void; raked(pixels: number, x: number): void; moving(ring: number, view: number): void; settled(): void; fronted(id: string): void }
+interface Options { root: string; order: string[]; about: Record<string, { area: Area; name: string; years?: string }>; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void; raked(pixels: number, x: number): void; moving(ring: number, view: number): void; settled(): void; fronted(id: string): void }
 
 // The visitor stands in the middle of a ring this wide. Its circumference is not the limit: objects wait in an endless queue, and only those near the front exist.
 const RAKE = { w: 32, h: 20, z: -6.5, px: 64 };   // the sand that can be raked: everything a visitor can see, at this many pixels to the unit
@@ -37,7 +37,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   // Each object: block size (d = 0 makes it round), height, turn, camera distance, room above.
   const EX: Record<string, Exhibit> = {
     "photograph-to-world": { w: 1.8, d: 1.4, h: .86, turn: .3, near: 4.6, top: 1.05 },
-    "swerve": { w: 3.65, d: 1.79, h: .30, turn: -.32, near: 5.3, top: .81, toy: .85 },
+    "swerve": { w: 3.65, d: 1.79, h: .68, turn: -.32, near: 5.3, top: .81, toy: .85 },
     "carcassonne": { w: 1.75, d: 1.75, h: .64, turn: -.35, near: 4.8, top: .8 },
     "claus-for-alarm": { w: 1.25, d: 0, h: .91, turn: -.2, near: 4.4, top: 1.35 },
     "photographs": { w: 1.3, d: 1.1, h: .78, turn: .3, near: 3.8, top: .5 },
@@ -243,8 +243,9 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   const scrap = (g: T.Object3D) => g.traverse((o: any) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if ((t as any)?.isTexture) (t as T.Texture).dispose(); m.dispose(); } });
   const fill = async (id: string) => {
     const e = EX[id], g = new T.Group, run = e.run; e.asked = true; if (e.foot.geometry === blank) e.foot.geometry = plinth(e.w, e.d, e.h, e.style);   // carved when it is first needed
-    if (!e.marked) {   // its plate, or its plaque
-      e.marked = true; const m = e.area === "senior" ? marks.plaque(about[id].name, e.wide, Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w) : marks.plate(e.area, e.w, e.d, e.h); light.then(() => prepare(m)).then(() => { if (e.area === "senior") { const g = new T.Group; g.name = id; g.add(m); scene.add(g); e.plaque = g; } else e.root.add(m); wake(); });
+    if (!e.marked) {   // its plate, and a plaque for the multi-year projects
+      e.marked = true; const { name, years } = about[id], m = marks.plate(e.area, e.w, e.d, e.h, years); light.then(() => prepare(m)).then(() => { e.root.add(m); wake(); });
+      if (e.area === "senior") { const g = new T.Group; g.name = id; g.add(marks.plaque(name, e.wide, Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w)); light.then(() => prepare(g)).then(() => { scene.add(g); e.plaque = g; wake(); }); }
     }
     await make[id](g, e).then(() => light).then(() => prepare(g)).catch((err: unknown) => console.warn(`Object ${id} did not load`, err));
     for (const f in files) delete files[f];   // the parsed files are only shared within one object
@@ -322,7 +323,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     const day = land.hour(pos - (EX.swerve.s ?? 0), [cr, cg, cb], view === "gallery" || view === "opening" ? 0 : 1, cam.position);
     U.low.value.set(...day.low); U.hills.value.set(...day.hills); U.lit.value.set(...day.sand); key.color.setRGB(...day.sun, T.SRGBColorSpace); key.intensity = day.power + (3.6 - day.power) * U.nm.value; scene.environmentIntensity = .8 - .3 * day.dark * (1 - U.nm.value); (scene.fog as T.Fog).color.setRGB(...day.low, T.SRGBColorSpace);
     const rising = land.rising() < 1; if (rising) r.shadowMap.needsUpdate = busy = true;
-    if (pos !== p0 || !stocked || rising) { stocked = !rising; const gaps: { n: number; s: number }[] = []; for (const e of all) { if (e.gap !== GAP || e.taken) continue; const s = pos + off(e.s + e.wide / 2 + GAP / 2, pos); if (Math.abs(s - pos) < 12) gaps.push({ n: Math.round((s - e.s) / LOOP) * all.length + e.i, s }); } land.stock(pos, small ? 8 : 13, gaps, fixed, LOOP); }
+    if (pos !== p0 || !stocked || rising) { stocked = !rising; const gaps: { n: number; s: number }[] = []; for (const e of all) { if (e.gap !== GAP || e.taken) continue; const s = pos + off(e.s + e.wide / 2 + GAP / 2, pos); if (Math.abs(s - pos) < 12) gaps.push({ n: Math.round((s - e.s) / LOOP) * all.length + e.i, s }); } land.stock(pos, narrow() ? 8 : small ? 10 : 13, gaps, fixed, LOOP); }
     const near = land.place(pos, lean / 1.3, U.nm.value, STONES); U.st.value.forEach((v, i) => { const q = near[i]; if (q) v.set(q.x, q.z, q.r, q.glow); else v.set(999, 999, 0, 0); });
     if (Math.abs(day.dark - inked) > .02) { inked = day.dark; document.documentElement.style.setProperty("--sky", day.dark > .42 ? "#fbf3e2" : "var(--ink)"); }
     if (fresh) drawRake();
@@ -384,9 +385,13 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   // Then the signs and fences, nearest first and one at a time. The garden rises once those in view are ready.
   let seen = () => {}; const nearby = new Promise<void>(done => seen = done);
   mine.then(async () => {
-    const queue = [...fixed].sort((a, b) => Math.abs(off(a.s, pos)) - Math.abs(off(b.s, pos))), inView = queue.filter(f => Math.abs(off(f.s, pos)) < 9).length; if (!inView) seen();
-    for (const [i, f] of queue.entries()) { if (f.hedge) await land.planted; const o = f.make(); if (o) { o.name = `${f.r ? "sign" : "fence"}: ${f.area}`; await prepare(o); f.body = o; stocked = false; wake(300); } if (i + 1 >= inView) seen(); await new Promise(r => setTimeout(r, 15)); }
-  }).catch(e => { console.warn("A sign did not load", e); seen(); });
+    const queue = [...fixed], from = (f: Fixed) => Math.abs(off(f.s, pos)), inView = queue.filter(f => from(f) < 9).length; if (!inView) seen();
+    for (let i = 1; queue.length; i++) {
+      const f = queue.sort((a, b) => from(a) - from(b)).shift()!;   // sorted each time: the visitor may have gone somewhere else meanwhile
+      try { if (f.hedge) await land.planted; const o = f.make(); if (o) { o.name = `${f.r ? "sign" : "fence"}: ${f.area}`; await prepare(o); f.body = o; stocked = false; wake(300); } } catch (e) { console.warn("A sign did not load", e); }
+      if (i >= inView) seen(); await new Promise(r => setTimeout(r, 15));
+    }
+  });
   (EX[view] ? mine : Promise.resolve()).then(() => { ownFirst = false; stock(); });
   cur.p.copy(to.p); cur.t.copy(to.t); cur.ox = to.ox; cur.oy = to.oy; U.nm.value = view === "opening" ? 1 : 0;
   function wire(on: boolean) { wired = on; for (const e of all) e.spin.traverse((m: any) => { if (m.isMesh) m.material.wireframe = on && e.id === view; }); wake(); }
@@ -410,7 +415,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   /** Go there at once, while a page covers the garden, and wait a moment for the object that will be seen first. */
   async function jump(where: Where) {
     ownFirst = true; setTimeout(() => { ownFirst = false; stock(); }, 1100);   // its neighbors are built after the move, or it would stutter
-    go(where); if (!front.asked) fill(front.id); pos = goal; lean = view === "gallery" ? 1.3 : 0; U.nm.value = view === "opening" ? 1 : 0; cur.p.copy(to.p); cur.t.copy(to.t); cur.ox = to.ox; cur.oy = to.oy;
+    go(where); if (!front.asked) fill(front.id); pos = goal; stocked = false; lean = view === "gallery" ? 1.3 : 0; U.nm.value = view === "opening" ? 1 : 0; cur.p.copy(to.p); cur.t.copy(to.t); cur.ox = to.ox; cur.oy = to.oy;
     for (const end = performance.now() + 500; !front.ready && performance.now() < end;) await new Promise(r => setTimeout(r, 30));
     if (front.ready) front.up = 1; r.shadowMap.needsUpdate = true; wake(); for (let i = 0; i < 3; i++) await new Promise(r => { requestAnimationFrame(r); setTimeout(r, 120); });   // drawn once before anyone sees it
   }

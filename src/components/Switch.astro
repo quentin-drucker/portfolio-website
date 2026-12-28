@@ -1,9 +1,9 @@
 ---
-// Something that is on or off. The scripts set aria-checked; the track shows it. Sound starts on.
-interface Props { id: string; icon: "sound" | "wire" }
-const { id, icon } = Astro.props;
+// Something that is on or off. The scripts set aria-checked; the track shows it. Sound starts on, and is always blue: bright when on, dark when off.
+interface Props { id: string; icon: "sound" | "wire"; title?: string }
+const { id, icon, title } = Astro.props, sound = icon === "sound";
 ---
-<button id={id} class="block switch" role="switch" aria-checked={id === "sound" ? "true" : "false"}>
-  <svg viewBox="0 0 24 24" aria-hidden="true">{icon === "sound" ? <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /> : <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />}</svg>
-  <span><slot /></span><i aria-hidden="true"></i>
+<button id={id} class:list={["block switch", { blue: sound }]} role="switch" aria-checked={sound ? "true" : "false"} aria-label={sound ? "Sound" : undefined} title={title}>
+  <svg viewBox="0 0 24 24" aria-hidden="true">{sound ? <><path class="horn" d="M3 9v6h4l5.5 4.500V4.500L7 9z" /><path class="yes" d="M15.800 9a4 4 0 0 1 0 6M18.500 6a8.200 8.200 0 0 1 0 12" /><path class="no" d="m16 9.500 5 5M21 9.500l-5 5" /></> : <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />}</svg>
+  <span><slot />{sound && <> <b>on</b></>}</span><i aria-hidden="true"></i>
 </button>

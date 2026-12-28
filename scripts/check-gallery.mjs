@@ -1,4 +1,5 @@
 // Turns the ring through every project and stops if a pedestal, its object or its plaque passes through a neighbor, a sign or a fence on the way, or a sign stands in a fence.
+// Also stops if signs and fences are missing after someone went to a project through All work and closed it.
 // Build first; needs Chrome and `npm install -g @playwright/cli`. Takes about a minute. Give an address to check another copy of the site.
 import { execSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -43,5 +44,11 @@ try {
   });
   console.log(`Looked at ${poses} moments: ${seen.length} projects, signs and fences.`);
   const bad = Object.entries(hits); for (const [pair, n] of bad) console.log(`PASSES THROUGH: ${pair} (${n} places)`);
-  console.log(bad.length ? "Move them apart (EX, GAP and BREAK in src/scripts/scene.ts)." : "Nothing touches."); process.exitCode = bad.length ? 1 : 0;
+  // All work moves the ring behind the page, so what stands there afterward must be the same as after turning to it.
+  const standing = () => page.evaluate(() => document.querySelector("#stage canvas").scene.children.flatMap(o => o.isGroup ? o.children : []).filter(o => /^(sign|fence):/.test(o.name) && o.visible && Math.abs(Math.atan2(o.position.x, -o.position.z)) < .95).length);
+  await page.click('header a[href$="/work/"]'); await page.waitForSelector("work-index"); await page.waitForTimeout(900); await page.click('work-index a[href$="/work/stir-the-stars/"]'); await page.waitForURL("**/stir-the-stars/"); await page.waitForTimeout(1600);
+  await page.keyboard.press("Escape"); await page.waitForURL("**/gallery/"); await page.waitForTimeout(2800); const closed = await standing();
+  for (const key of ["ArrowRight", "ArrowLeft"]) { await page.keyboard.press(key); await page.waitForTimeout(2300); } const turned = await standing(), whole = closed === turned && turned > 0;
+  console.log(whole ? `All ${turned} signs and fences stand after closing a project.` : `MISSING: ${closed} signs and fences after closing a project, ${turned} after turning there.`);
+  console.log(bad.length ? "Move them apart (EX, GAP and BREAK in src/scripts/scene.ts)." : "Nothing touches."); process.exitCode = bad.length || !whole ? 1 : 0;
 } finally { await browser.close(); server?.kill(); }

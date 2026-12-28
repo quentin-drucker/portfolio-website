@@ -9,8 +9,6 @@ let ctx: AudioContext | null = null, on = "AudioContext" in window, here = false
 let layers: Record<"rake" | "drag" | "air" | "wind", Layer>, noise: AudioBuffer;
 try { on &&= localStorage.getItem("sound") !== "off"; } catch { /* storage is blocked: nothing to remember */ }
 export const isOn = () => on;
-/** Whether sound can really be heard now, not just switched on. */
-export const isHeard = () => on && ctx?.state === "running";
 
 /** A stereo loop without a seam: the end is faded into what comes before the start. */
 function loop(c: AudioContext, seconds: number, fill: (out: Float32Array, side: number) => void) {
@@ -44,7 +42,7 @@ for (const e of ["blur", "focus"]) addEventListener(e, () => setTimeout(yieldFlo
 /** The audio engine, or null while the browser still waits for a click or key before it allows sound. */
 function ready() {
   if (!on || !here || document.hidden || busy() || !("AudioContext" in window)) return null;
-  if (!ctx) { build(); fetchGate(); breathe(); ctx!.onstatechange = () => { if (isHeard()) document.body.classList.add("sounding"); speakSoon(); }; }
+  if (!ctx) { build(); fetchGate(); breathe(); ctx!.onstatechange = () => { speakSoon(); }; }
   if (ctx!.state === "running") return ctx;
   ctx!.resume(); return null;
 }
@@ -98,27 +96,24 @@ export const settle = () => puff(.07, 600, 1.8, .35);
 // Every block sinks into sand when it is pressed, by mouse, finger or key.
 document.addEventListener("click", e => { if ((e.target as Element).closest?.(".block, .go")) puff(.24, 480, .3, .15); }, true);
 
-/** Every project sound plays for this many seconds, then fades away, in the gallery and on its own page. */
-const PLAYS = 5;
-let facing = "", close = false, waiting = 0, voice: { id: string; out: GainNode; since: number; stop(): void } | null = null;
+/** A project's sound plays once, when its page opens. It stays the voice, silent, until the visitor leaves, so it does not start again. */
+let facing = "", opened = false, waiting = 0, voice: { id: string; out: GainNode; stop(): void } | null = null;
 /** This project now stands in front. */
 export function face(id: string) { facing = id; if (voice && voice.id !== id) hushVoice(); speakSoon(); }
 /** The visitor is on the way to another page: only the project they chose, if any, may still be heard. */
 export function heading(id?: string) { clearTimeout(waiting); if (voice && voice.id !== id) hushVoice(); }
-/** A wait until the ring has come to rest, so that projects passing by stay silent. */
+/** A moment for the page to open first. */
 function speakSoon() { clearTimeout(waiting); waiting = window.setTimeout(speak, 550); }
 function speak() {
-  if (!close || voice || !voices[facing]) return; const c = ready(); if (!c) return;
+  if (!opened || voice || !voices[facing]) return; const c = ready(); if (!c) return;
   const [make, level] = voices[facing], out = c.createGain(); out.gain.value = 0; out.connect(c.destination); ease(out.gain, level, .12);
-  const since = c.currentTime; out.gain.setTargetAtTime(0, since + PLAYS, .6);
-  voice = { id: facing, out, since, stop: make(c, noise, out, () => c.currentTime < since + PLAYS - 1) };   // nothing new starts in the last second. It stays the voice, silent, until another project faces the visitor
+  voice = { id: facing, out, stop: make(c, noise, out) };
 }
 function hushVoice() { if (!voice) return; const { out, stop } = voice; voice = null; ease(out.gain, 0, .13); window.setTimeout(() => { stop(); out.disconnect(); }, 2000); }
 
-/** Whether this page has the switch, and whether a project is close enough to hear: in the gallery, or on its own page. Without the switch nothing may sound, so the wind dies down. `opened`: on its own page, not in the gallery. */
-export function arrive(hasSwitch: boolean, near: boolean, opened: boolean) {
-  here = hasSwitch; close = near; if (opened && voice && ctx!.currentTime > voice.since + PLAYS) hushVoice();   // opening a project that has gone quiet plays it once more
-  if (here) ready(); if (ctx) breathe(); if (near) speakSoon(); else hushVoice(); }
+/** Whether this page has the switch, and whether it is a project's own page. Without the switch nothing may sound, so the wind dies down. */
+export function arrive(hasSwitch: boolean, project: boolean) {
+  here = hasSwitch; opened = project; if (here) ready(); if (ctx) breathe(); if (opened) speakSoon(); else hushVoice(); }
 
 export function toggle() {
   on = !on; try { localStorage.setItem("sound", on ? "on" : "off"); } catch { /* not remembered */ }
