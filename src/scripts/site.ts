@@ -42,7 +42,7 @@ async function start() {
 
 function arrive() {
   const here = where(), wire = document.getElementById("wire");
-  if (first || !isWork(location.pathname)) scene?.go(here); else setTimeout(() => scene?.go(where()), 790);   // the garden holds still until the gate is open
+  if (first || !isWork(location.pathname)) scene?.go(here); else (gate ?? Promise.resolve()).then(() => scene?.go(where()));   // the garden holds still until the gate is open
   arrived = performance.now();
   document.querySelectorAll<HTMLElement>("[data-turn]").forEach(b => b.onclick = () => scene?.turn(+b.dataset.turn!));
   const quiet = document.getElementById("sound"), say = (on: boolean) => { quiet!.setAttribute("aria-checked", String(on)); quiet!.querySelector("b")!.textContent = on ? "on" : "off"; };
@@ -76,12 +76,12 @@ function press() {
   const as = (b?: HTMLElement) => { const { transform, boxShadow } = getComputedStyle(b ?? all[0]); return { transform, boxShadow }; }, up = as(all.find((_, i) => i !== now)), down = now < 0 ? null : as(all[now]);
   if (down) { all[now].animate([up, down], 260); all[place]?.animate([down, up], 260); }
 }
-/** All work is seen through a moon gate. The gate opens around the project in front, which shrinks into its tile. Closing, or choosing a project, grows the tile's picture back into the object, where the garden already waits. Pages without a project in front use the button that was pressed. */
+/** All work is seen through a moon gate. The gate opens around the project in front, which shrinks into its tile. Closing, or choosing a project, grows the tile's picture back into the object, where the garden already waits. Text pages, which have no project in front, use the top middle. */
 const isWork = (path: string) => path.replace(/\/?$/, "/") === home() + "work/", GATE = 440 / 500;   // the opening's share of the picture of the rim
-let pressed = { x: innerWidth / 2, y: innerHeight / 2 }, way: "opens" | "closes" | null = null, starts: { id?: string; x: number; y: number; r: number } | null = null;
-addEventListener("click", e => { const b = (e.target as Element).closest("a,button")?.getBoundingClientRect(); if (b) pressed = { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, true);
+let gate: Promise<unknown> | undefined, way: "opens" | "closes" | null = null, starts: { id?: string; x: number; y: number; r: number } | null = null, near = false, drawn = false;
+const middle = () => ({ x: innerWidth / 2, y: innerHeight * .3, r: 30 });
 const tile = (page: ParentNode, id?: string) => id ? page.querySelector<HTMLImageElement>(`.index .tiles a[href="${JSON.parse(stage().dataset.pages!)[id]}"] img`) : null;
-function pass(opens: boolean, at: NonNullable<typeof starts>) {
+async function pass(opens: boolean, at: NonNullable<typeof starts>) {
   const lead = document.querySelector<HTMLElement>(".lead:has(.index)"); if (!lead) return;
   const [sand, accent] = where().colors; lead.style.setProperty("--bg", sand); lead.style.setProperty("--ac", accent);   // the garden changes color, the list does not: redrawing it at every step is slow
   const { x, y, r } = at, img = tile(lead, at.id), far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / GATE, box = lead.getBoundingClientRect(), size = far / GATE;   // the rim ends outside the window
@@ -96,7 +96,14 @@ function pass(opens: boolean, at: NonNullable<typeof starts>) {
     const fly = add("fly"), copy = img.cloneNode() as HTMLImageElement; copy.removeAttribute("loading"); fly.append(copy); extra.push(fly); img.parentElement!.style.visibility = "hidden";
     all.push(fly.animate([{ ...round, opacity: 0 }, { ...round, opacity: 1, offset: .1 }, { opacity: 1, left: to.x + "px", top: to.y + "px", width: to.width + "px", height: to.height + "px", borderRadius: "0" }], time));
   }
-  root.classList.add("gating"); sound.gate(opens);
+  root.classList.add("gating");
+  if (opens && !drawn) {   // the first drawing of the list and the rim takes a moment: they are drawn half open, unseen, until pictures come steadily
+    const unseen = [lead, ...extra].map(e => e.animate({ opacity: [.01, .01] }, { duration: 1, fill: "both" })); for (const a of all) { a.pause(); a.currentTime = 400; }
+    const start = performance.now(); let last = start, steady = 0;
+    while (last - start < 100 || steady < 4 && last - start < 700) { await new Promise(requestAnimationFrame); const now = performance.now(); steady = now - last < 40 ? steady + 1 : 0; last = now; }
+    drawn = true; for (const a of unseen) a.cancel(); for (const a of all) { a.currentTime = 0; a.play(); }
+  }
+  sound.gate(opens);
   return Promise.allSettled(all.map(a => a.finished)).then(() => { for (const e of extra) e.remove(); if (opens) { if (img) img.parentElement!.style.visibility = ""; all[0].cancel(); root.classList.remove("gating"); } });   // closed, the list stays hidden until the next page is in
 }
 // Pointing at a project starts loading its object, so choosing it need not wait.
@@ -105,16 +112,16 @@ for (const e of ["pointerover", "pointerdown", "focusin"]) document.addEventList
   const href = (target as Element).closest?.(".index .tiles a")?.getAttribute("href"), id = href && Object.entries<string>(JSON.parse(stage().dataset.pages!)).find(([, page]) => page === href)?.[0]; clearTimeout(aimed); if (id) aimed = window.setTimeout(() => scene?.ahead(id), e === "pointerover" ? 120 : 0);
 });
 document.addEventListener("astro:before-preparation", e => {
-  const next = e as any, load = next.loader, opens = isWork(next.to.pathname), project = (view: string) => scene && ["gallery", "project"].includes(view); way = null; if (calm || opens === isWork(next.from.pathname)) return;
+  const next = e as any, load = next.loader, opens = isWork(next.to.pathname), project = (view: string) => scene && ["opening", "gallery", "project"].includes(view); way = null; if (calm || opens === isWork(next.from.pathname)) return;
   next.loader = async () => {
     if (opens) {
-      starts = project(where().view) ? scene!.spot() : { ...pressed, r: 30 };
+      near = where().view !== "opening"; starts = project(where().view) ? scene!.spot() : middle();
       await Promise.all([load(), document.getElementById("main")!.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: "forwards" }).finished]);
       const img = next.newDocument && tile(next.newDocument, starts.id); if (img) { const ahead = new Image(); ahead.src = img.getAttribute("src")!; await Promise.race([ahead.decode().catch(() => {}), new Promise(r => setTimeout(r, 250))]); }
     } else {
       await load(); if (!next.newDocument || next.signal.aborted) return;
-      const goal = where(next.newDocument), at = { ...pressed, r: 30 }; await scene?.jump(goal);   // the garden gets ready behind the list
-      await pass(false, project(goal.view) ? scene!.spot() : at);
+      const goal = where(next.newDocument); await scene?.jump(goal);   // the garden gets ready behind the list
+      await pass(false, project(goal.view) ? scene!.spot() : middle());
     }
     way = opens ? "opens" : "closes";
   };
@@ -122,8 +129,8 @@ document.addEventListener("astro:before-preparation", e => {
 document.addEventListener("astro:after-swap", () => {
   const mine = way; way = null; root.classList.remove("gating"); if (!mine) return;
   if (mine === "closes") { if (where().view !== "page") document.getElementById("main")!.animate([{ opacity: 0 }, { opacity: 1 }], 180); return; }
-  const img = tile(document, starts!.id), box = img?.getBoundingClientRect(); if (box && !scrollY && !location.hash && box.bottom > innerHeight) img!.closest("li")!.scrollIntoView({ block: "center", behavior: "instant" });   // the list opens where the project's tile is
-  pass(true, starts!);
+  const img = tile(document, starts!.id), box = img?.getBoundingClientRect(); if (near && box && !scrollY && !location.hash && box.bottom > innerHeight) img!.closest("li")!.scrollIntoView({ block: "center", behavior: "instant" });   // the list opens where the project's tile is; from the opening page, at its top
+  gate = pass(true, starts!);
 });
 /** Résumé, About and the story of the site slide in over the garden, and off again. Each part moves by the edge it is attached to, so no cut side shows: the panel from the right, the wide part below it from the bottom. On a phone both rise from below. Between two of these pages the panel stays and only its text changes. */
 function slide(opens: boolean) {

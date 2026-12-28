@@ -421,7 +421,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   }
   /** Where the project in front stands at rest, on screen: its middle and its half size. */
   function spot() {
-    const c = cam.clone(), y = (front.h + front.top) / 2, z = (EX[view] ? 0 : 1.3) - R; c.position.copy(to.p); c.lookAt(to.t); c.setViewOffset(W, H, to.ox, to.oy, W, H); c.updateMatrixWorld();
+    const c = cam.clone(), y = (front.h + front.top) / 2, z = (view === "gallery" ? 1.3 : 0) - R; c.position.copy(to.p); c.lookAt(to.t); c.setViewOffset(W, H, to.ox, to.oy, W, H); c.updateMatrixWorld();
     const x = v.set(0, y, z).project(c).x, up = v.y, side = v.set(Math.max(front.wide, front.h + front.top) / 2, y, z).project(c).x;
     return { id: front.id, x: (x + 1) / 2 * W, y: (1 - up) / 2 * H, r: Math.min((side - x) / 2 * W, W * .42) };
   }
