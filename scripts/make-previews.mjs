@@ -15,7 +15,7 @@ async function shoot(id) {
     const stage = document.querySelector("#stage"), all = JSON.parse(stage.dataset.pages); stage.dataset.pages = JSON.stringify({ [only]: all[only] });
   }, { once: true }), field(id, "object"));
   for (let go = 0; ; go++) try { await page.goto(`http://127.0.0.1:${port}/work/${id}/`); break; } catch (e) { if (go > 20) throw e; await page.waitForTimeout(300); }
-  await page.waitForSelector("body.live", { timeout: 40000 });
+  await page.waitForSelector("body.live", { timeout: 40000 }); await page.waitForSelector("#dawn", { state: "detached", timeout: 40000 });
   await page.evaluate(([name, note, wide]) => {
     document.querySelector("header nav").remove(); document.querySelector("#ways").remove();
     const card = document.createElement("div"), h = document.createElement("h1"), p = document.createElement("p");

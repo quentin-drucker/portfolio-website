@@ -5,6 +5,7 @@ import "@fontsource/familjen-grotesk/400.css";
 import "@fontsource/familjen-grotesk/600.css";
 import "@fontsource/familjen-grotesk/700.css";
 import "../styles/site.css";
+import Dawn from "../components/Dawn.astro";
 import Switch from "../components/Switch.astro";
 import { at, projects, HOME } from "../lib";
 
@@ -13,7 +14,7 @@ const { title, description, view, object, paint = HOME, preview = "preview.jpg",
 const full = title ? `${title}, Quentin Drucker` : "Quentin Drucker: computer science, art and 3D projects";
 const areas = Object.fromEntries((await projects()).filter(p => p.data.object).map(p => [p.data.object, { area: areaOf(p.data), name: p.data.name, years: p.data.years }]));
 const pages = Object.fromEntries((await projects()).filter(p => p.data.object).map(p => [p.data.object, p.data.external ?? at(`work/${p.id}/`)]));
-const places = [["Home", at()], ["Gallery", at("gallery/")], ["All work", at("work/"), "gold"], ["Résumé", at("resume/"), "tint pine"], ["About", at("about/"), "tint plum"]];
+const places = [["Home", at(), "tint walnut"], ["Gallery", at("gallery/"), "tint clay"], ["All work", at("work/"), "gold"], ["Résumé", at("resume/"), "tint pine"], ["About", at("about/"), "tint plum"]];
 const path = Astro.url.pathname.replace(/\/?$/, "/"), current = (href: string) => href === path ? "page" : view === "project" && href === at("gallery/") ? "true" : undefined;   // a project stands in the gallery
 const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(preview), Astro.site);
 ---
@@ -33,6 +34,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(
   <ClientRouter fallback="swap" />
 </head>
 <body class={view} data-object={object} data-sand={paint.sand} data-accent={paint.accent}>
+  {(view === "opening" || view === "gallery") && <Dawn />}
   <a class="skip" href="#main">Skip to content</a>
   <div id="stage" aria-hidden="true" transition:persist="stage" data-root={at()} data-pages={JSON.stringify(pages)} data-areas={JSON.stringify(areas)}></div>
   <header>

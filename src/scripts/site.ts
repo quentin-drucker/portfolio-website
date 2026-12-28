@@ -2,6 +2,7 @@
 import { navigate } from "astro:transitions/client";
 import type { createScene, Where } from "./scene";
 import * as sound from "./sound";
+import { rise } from "./dawn";
 
 const root = document.documentElement, calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const stage = () => document.getElementById("stage")!;
@@ -171,7 +172,7 @@ document.addEventListener("astro:before-swap", () => { place = [...document.quer
 document.addEventListener("astro:after-swap", () => { if (mode) document.body.classList.add(mode); scene?.repaint(); glide(); press(); });   // keep the current color; the scene eases to the new one
 document.addEventListener("astro:page-load", () => {
   const here = where();
-  if (first) { first = false; from = here.object; begin(); return; }
+  if (first) { first = false; from = here.object; begin(); let fonts = false; document.fonts.ready.then(() => fonts = true); rise(() => !fonts ? .3 * (1 - Math.exp(-performance.now() / 2500)) : mode === "flat" ? 1 : scene ? .3 + .7 * scene.built() : .3 * (1 - Math.exp(-performance.now() / 2500))); return; }
   begin();
   arrive();
   const front = document.querySelector<HTMLElement>("#labels .front");
