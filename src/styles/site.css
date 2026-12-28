@@ -239,3 +239,31 @@ video{display:block;width:100%;height:auto;background:#000}
   ::-webkit-scrollbar-thumb:hover{--wood:color-mix(in srgb,var(--ac) 48%,#b98534)}::-webkit-scrollbar-thumb:active{--wood:#2b170c}
   @supports not selector(::-webkit-scrollbar){html{scrollbar-color:color-mix(in srgb,var(--ac) 66%,#8a5d18) color-mix(in srgb,var(--bg) 84%,#3c1e05)}}
 }
+
+/* The opening screen. Its parts move only by transform and opacity, so they stay smooth while the garden is being built. --d is the gate, --cy its middle, --p how much has loaded. */
+#dawn{--p:0;--d:62vmin;--cy:41%;position:fixed;inset:0;z-index:20;overflow:hidden;color:#fbf0d6;animation:leave .5s 25s both}   /* leaves by itself if the script never comes */
+@media(scripting:none){#dawn{display:none}}
+#dawn .view{position:absolute;inset:0;transform-origin:50% var(--cy);background:linear-gradient(#12324a,#2a6072 17%,#6d9f9c 33%,#c4d3b2 47%,#f6e3b6 58%,#f2b777 68%,#e98f5a 78%)}
+#dawn :is(.sun,.rim,.rings){position:absolute;left:50%;top:var(--cy);width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%}
+#dawn .sun{background:radial-gradient(circle at 50% 34%,#f4a04c,#e2603a 46%,#b92f28 88%);scale:.89;translate:0 calc((1 - var(--p))*78%);transition:translate .62s cubic-bezier(.3,.6,.3,1);box-shadow:0 0 9vmin 1vmin #ffd48f8c}
+#dawn .rings i{position:absolute;inset:0;border:1.5px solid #fbf0d6;border-radius:50%;opacity:0;animation:ring 7.5s linear infinite}#dawn .rings i:nth-child(2){animation-delay:-2.5s}#dawn .rings i:nth-child(3){animation-delay:-5s}
+@keyframes ring{from{scale:1;opacity:.55}to{scale:2.3;opacity:0}}
+#dawn .rim{background:url(../assets/border/gate.svg) 0 0/100% 100%;rotate:-90deg;filter:drop-shadow(-6px 0 8px #0f2f4766)}
+#dawn .lit{filter:sepia(1) saturate(2.5) hue-rotate(-13deg) brightness(.92);-webkit-mask:conic-gradient(from 90deg,#000 calc(var(--p)*360deg),transparent 0);mask:conic-gradient(from 90deg,#000 calc(var(--p)*360deg),transparent 0)}
+#dawn .hills{position:absolute;left:0;top:calc(var(--cy) + var(--d)*.06);width:100%;height:calc(100% - var(--cy) - var(--d)*.06)}
+#dawn .cloud{position:absolute;width:clamp(210px,30vw,460px);fill:#fbf0d6;fill-opacity:.9;stroke:#d9a441;stroke-width:2;animation:cloud 16s ease-in-out infinite alternate}
+#dawn .one{left:4%;top:17%}#dawn .two{right:3%;top:47%;width:clamp(170px,23vw,350px);animation-delay:-9s;animation-direction:alternate-reverse}
+@keyframes cloud{from{translate:-14px}to{translate:26px}}
+#dawn .waves{position:absolute;left:-80px;bottom:0;width:calc(100% + 160px);height:clamp(128px,23vh,210px);animation:tide 9s linear infinite}@keyframes tide{to{translate:80px}}
+#dawn .pine{position:absolute;right:-6px;top:-8px;width:clamp(220px,33vw,520px);transform-origin:100% 20%;animation:sway 7s ease-in-out infinite alternate;filter:drop-shadow(0 7px 7px #0f2f4759)}@keyframes sway{from{rotate:-.7deg}to{rotate:.9deg}}
+#dawn .say{position:absolute;inset:auto 0 0;display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:max(22px,env(safe-area-inset-bottom));font-weight:600}#dawn .say p{margin:0;padding:5px 34px;font-size:18px;background:radial-gradient(closest-side,#0f2f47 55%,#0f2f4700)}
+#dawn .block{--bg:#e0b878;color:#1c140c}#dawn :focus-visible{outline-color:#fbf0d6}
+#dawn.led{animation:none}#dawn.open{pointer-events:none;animation:none}#dawn.open .say{opacity:0;transition:opacity .15s}
+#dawn .light{position:absolute;left:50%;top:var(--cy);width:calc(var(--d)*.892);height:calc(var(--d)*.892);translate:-50% -50%;border-radius:50%;background:radial-gradient(#fffaf0 30%,#ffe9b8 75%,#ffcf7d);opacity:0;transition:opacity .22s}#dawn.lit .light{opacity:1}
+/* The gate fills with light, which hides that a hole is cut, and the light clears while the visitor walks through. The rest stands still meanwhile: that is much less to draw. */
+#dawn.open .view{--hole:calc(var(--d)*.443);animation:through .85s cubic-bezier(.6,0,.75,.4) forwards;will-change:transform;-webkit-mask:radial-gradient(circle at 50% var(--cy),transparent var(--hole),#000 calc(var(--hole) + 1px));mask:radial-gradient(circle at 50% var(--cy),transparent var(--hole),#000 calc(var(--hole) + 1px))}#dawn.open .view *{animation-play-state:paused}#dawn.open .rings{display:none}
+#dawn.open .light{transition:none;animation:clear .55s ease-out forwards,through .85s cubic-bezier(.6,0,.75,.4) forwards}@keyframes clear{from{opacity:1}to{opacity:0}}
+@keyframes through{to{transform:scale(6.4)}}@keyframes leave{to{opacity:0;visibility:hidden}}
+@media(max-width:760px) and (orientation:portrait){#dawn{--d:74vw;--cy:39%}#dawn .one{left:-9%;top:14%}#dawn .two{right:-12%;top:57%}}
+@media(max-height:480px){#dawn{--cy:38%}#dawn .waves{height:112px}#dawn .say{gap:4px;padding-bottom:10px}}
+@media(prefers-reduced-motion:reduce){#dawn :is(.rings i,.cloud,.waves,.pine){animation:none}#dawn .sun{transition:none}#dawn.open{animation:leave .3s both}#dawn.open .view{animation:none;mask:none;-webkit-mask:none}#dawn .light{display:none}}

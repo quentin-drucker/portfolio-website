@@ -141,14 +141,15 @@ export function garden(small: boolean, R: number, root: string, load: (name: str
   // The stones were sculpted and baked by scripts/make-stones.py. The rest is made here, one piece at a time, so the page never freezes.
   const breathe = () => new Promise<void>(r => setTimeout(r)), G: Record<string, T.BufferGeometry> = {}, pines: { trunk: T.BufferGeometry; leaves: T.BufferGeometry }[] = [], tufts: T.BufferGeometry[] = [], hedges: T.BufferGeometry[] = []; let since = 0;
   const lamp = lantern(), panes = new T.CylinderGeometry(.2, .2, .22, 6, 1, true).translate(0, .93, 0);
-  let sown = () => {}; const planted = new Promise<void>(r => sown = r);   // the hedges are ready
+  let failed = false, sown = () => {}; const planted = new Promise<void>(r => sown = r);   // the hedges are ready
   const begin = () => (async () => {   // called once the ring itself is on screen
     rock.map = pic("Diffuse", true); rock.normalMap = pic("nor_gl");
     await 0; const stones = load("stones"); await breathe(); for (const s of [31, 32, 33]) { pines.push(pine(s, small)); await breathe(); } for (const s of [41, 42, 43]) { tufts.push(grass(s)); await breathe(); }
     for (const s of [51, 52]) { hedges.push(needles([{ x: 0, y: .2, z: 0, rx: .5, ry: .3, rz: .15 }], s, small ? 900 : 2300, .05, true)); await breathe(); } sown();
     (await stones).traverse((o: any) => { if (o.isMesh) { o.updateMatrixWorld(true); const g = o.geometry.clone(), q = g.attributes.position; g.setAttribute("position", new T.Float32BufferAttribute(Array.from({ length: q.count * 3 }, (_, i) => q.getComponent(i / 3 | 0, i % 3)), 3)); G[o.name] = g.applyMatrix4(o.matrixWorld); } });   // out of the packed form, which cannot hold more than 1
     const sample = new T.Group; sample.add(mesh(G.slab, rock), mesh(lamp, hewn), mesh(pines[0].trunk, trunk), mesh(pines[0].leaves, leaf), mesh(tufts[0], blades), mesh(panes, window)); await warm(sample);
-  })().then(() => { since = performance.now(); grown(); }).catch(e => console.warn("The garden did not load", e));
+  })().then(() => { since = performance.now() - (document.querySelector("#dawn:not(.open)") ? 900 : 0); grown(); })   // behind the opening screen it is simply there
+   .catch(e => { failed = true; console.warn("The garden did not load", e); });
   const some = <X>(list: X[], n: number) => list[Math.floor(n * list.length) % list.length];
 
   const low = ["boulder-c", "boulder-e", "slab", "boulder-a", "pebbles"], big = ["boulder-a", "boulder-b", "boulder-c", "boulder-d", "boulder-e", "boulder-f", "pair"], piles = ["stack-a", "stack-b", "stack-c"];
@@ -196,6 +197,7 @@ export function garden(small: boolean, R: number, root: string, load: (name: str
   }
   /** How far the garden has come up out of the sand since it loaded. */
   const rising = () => since ? Math.min(1, (performance.now() - since) / 900) : 1;
+  const risen = () => failed || since > 0 && rising() >= 1;
   const day = { low: [0, 0, 0] as RGB, top: [0, 0, 0] as RGB, hills: [0, 0, 0] as RGB, sun: [0, 0, 0] as RGB, sand: [0, 0, 0] as RGB, power: 0, dark: 0 }, glass = new T.Color("#3a2c1c"), lit = new T.Color("#ffc46b").multiplyScalar(1.7);
   /** The hour follows the ring. `own` (0 to 1) is how far the sky takes on the color of the project being read, `sand`. */
   function hour(turned: number, sand: RGB, own: number, camera: T.Vector3) {
@@ -204,5 +206,5 @@ export function garden(small: boolean, R: number, root: string, load: (name: str
     day.top = mix(mix(a.top, b.top, k), sand.map(c => c * .8 * shade) as RGB, w); day.low = mix(mix(a.low, b.low, k), mix(sand, [1, 1, 1], .35).map(c => c * shade) as RGB, w); day.hills = mix(mix(a.hills, b.hills, k), sand.map(c => c * .42 * shade) as RGB, w);
     U.top.value.set(...day.top); U.low.value.set(...day.low); U.hills.value.set(...day.hills); U.dark.value = day.dark; U.turn.value = turned / R; U.clock.value = t; sky.position.copy(camera); window.color.copy(glass).lerp(lit, clamp(day.dark * 1.3, 0, 1)); return day;
   }
-  return { group, stock, place, hour, rising, planted, hedge, begin };
+  return { group, stock, place, hour, rising, risen, planted, hedge, begin };
 }

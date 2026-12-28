@@ -9,7 +9,7 @@ const browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio"
 try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 640 } });
   for (let go = 0; ; go++) try { await page.goto(url + "gallery/"); break; } catch (e) { if (go > 20) throw e; await page.waitForTimeout(300); }
-  await page.waitForSelector("body.live", { state: "attached", timeout: 40000 });
+  await page.waitForSelector("body.live", { state: "attached", timeout: 40000 }); await page.waitForSelector("#dawn", { state: "detached", timeout: 40000 });
   await page.waitForFunction(() => document.querySelector("#stage canvas").scene, null, { timeout: 40000 });
   await page.waitForTimeout(4000);
   const { hits, seen, poses } = await page.evaluate(async () => {

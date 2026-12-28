@@ -170,7 +170,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   const tex = (n, srgb, rep = 1) => { const t = tl.load(`${root}textures/${n}.webp`, () => wake()); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   const pbr = (n, rep, o = {}) => new T.MeshPhysicalMaterial({ map: tex(n + "-Diffuse", true, rep), normalMap: tex(n + "-nor_gl", false, rep), roughnessMap: tex(n + "-arm", false, rep), roughness: 1, ...o });
   const plaster = new T.MeshStandardMaterial({ roughness: .92, envMapIntensity: .8 });
-  const ivory = new T.Color("#f4ecdc"), land = garden(small, R, root, n => glb(n), async o => { await prepare(o); await nearby; }, () => wake(2500)); scene.add(land.group); scene.fog = new T.Fog("#ffffff", 14, 62);
+  const ivory = new T.Color("#f4ecdc"), land = garden(small, R, root, n => glb(n), async o => { await prepare(o); await nearby; }, () => { stocked = false; wake(2500); }); scene.add(land.group); scene.fog = new T.Fog("#ffffff", 14, 62);
   const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = {}, glb = async n => (await (files[n] ??= gl.loadAsync(`${root}models/${n}.glb`).catch(() => gl.loadAsync(`${root}models/${n}.glb`)))).scene.clone();
   const place = async (g, n, s, x = 0, y = 0, z = 0, ry = 0, tint = "") => { const o = await glb(n); o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry; o.traverse((m: any) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true;
@@ -263,6 +263,11 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     for (const e of [...all].sort((a, b) => Math.abs(off(a.s, goal)) - Math.abs(off(b.s, goal)))) if (!e.asked && Math.abs(off(e.s, goal)) <= far) fill(e.id);
   }
 
+  // Behind the opening screen everything takes its place at once, unseen.
+  const veiled = () => !!document.querySelector("#dawn:not(.open)"), fog = Object.assign(new Image, { src: `${root}textures/mist.webp` }); let foggy = false; fog.decode().catch(() => {}).then(() => foggy = true);
+  /** How much of the first picture stands, from 0 to 1: the objects in view, the garden with its signs, and the mist. */
+  const built = () => { const near = all.filter(e => Math.abs(off(e.s, goal)) <= reach()), done = near.filter(e => e.up > .97).length; return (done + +land.risen() + +foggy) / (near.length + 2); };
+
   /* Camera and layout */
   const cur = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 }, to = { p: new T.Vector3, t: new T.Vector3, ox: 0, oy: 0 };
   let W = 1, H = 1, pos = 0, goal = 0, lean = 0, front = EX.swerve, mx = 0, my = 0, until = 0, running = false, last = 0, wob = 0, hot: string | null = null, grab = false, was: number | null = null, warm = false, turning = false, stocked = false, inked = 0, going = false;
@@ -331,7 +336,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     if (raked) { const a = (n - raked) / 1e3; U.rk.value = clamp((8 - a) / 2, 0, 1); if (a > 8 || calm && a > 6) { raked = 0; U.rk.value = 0; rx.clearRect(0, 0, RW, RH); lift(); rakeT.needsUpdate = true; } else busy = true; }
     for (const e of all) {
       const c = clamp(1.25 - Math.abs(e.off), 0, 1) * lean / 1.3; e.block.color.copy(plaster.color).lerp(ivory, .42); if (e.glow) e.block.color.lerp(e.glow, c * c * (3 - 2 * c) * .72);   // the block in front takes its project's color
-      const y0 = e.up; e.up += ((e.ready ? 1 : 0) - e.up) * (calm ? 1 : 1 - Math.exp(-dt * 4)); if (e.up > .999) e.up = 1;
+      const y0 = e.up; e.up += ((e.ready ? 1 : 0) - e.up) * (calm || veiled() ? 1 : 1 - Math.exp(-dt * 4)); if (e.up > .999) e.up = 1;
       e.root.position.y = -(1 - e.up) * (e.h + e.top + .4);
       const yw = e.yaw; e.yaw += (e.yawTo - e.yaw) * q9; const tr = U.tr.value[e.slot] ?? spareTr, a = e.root.rotation.y = e.turn + e.yaw - e.off / R; tr.x = Math.sin(a); tr.y = Math.cos(a); tr.w = e.d ? 0 : 1;
       const rr = e.ring; e.ring += ((hot === e.id || view === e.id ? 1.3 : .62) - e.ring) * (calm ? 1 : 1 - Math.exp(-dt * 5)); tr.z = e.ring * e.up;
@@ -426,5 +431,5 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     const x = v.set(0, y, z).project(c).x, up = v.y, side = v.set(Math.max(front.wide, front.h + front.top) / 2, y, z).project(c).x;
     return { id: front.id, x: (x + 1) / 2 * W, y: (1 - up) / 2 * H, r: Math.min((side - x) / 2 * W, W * .42) };
   }
-  return { go, jump, ahead: (id: string) => { if (!EX[id].asked) fill(id); }, wire, turn, spot, repaint: () => paint(css(pal[0]), css(pal[1])) };
+  return { go, jump, built, ahead: (id: string) => { if (!EX[id].asked) fill(id); }, wire, turn, spot, repaint: () => paint(css(pal[0]), css(pal[1])) };
 }
