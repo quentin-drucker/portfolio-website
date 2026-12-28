@@ -121,5 +121,18 @@ export function signs(wood: (color: string) => T.MeshPhysicalMaterial) {
     const lead = [[.7, .36]].map(([w, h]) => at(group(mesh(box(w + .07, h + .07, .03, 0, 0, 0, .012), walnut), at(board(w, h, .012, brass, face(w, h, "#e9c074", "#2a1604", two.length > 1 ? [[two[0], .3, .34], [two[1], .3, .68]] : [[name, .3]], { metal: .45, rough: .36, border: .035, deep: .8 })), 0, 0, .02)), 0, .62, 0, 0, -.62))[0];
     return at(group(mesh(post(0, 0, .56), brass), lead), -Math.min(wide / 2 - .12, .95), 0, deep / 2 + .32);
   }
-  return { sign: (area: Area, more = false) => area === "toys" ? kit.toys(more) : kit[area](), fence, ropeEnd, plate, plaque };
+  /** A first-place rosette on a brass stand, for a project that won something: pleated ribbon around a gold button, with two tails. */
+  const silk = (color: string, sheen: string) => new T.MeshPhysicalMaterial({ color, roughness: .62, sheen: .8, sheenColor: new T.Color(sheen), sheenRoughness: .4, side: T.DoubleSide });
+  function pleats(r0: number, r1: number, n: number, deep: number) {
+    const g = new T.RingGeometry(r0, r1, n * 2, 1).toNonIndexed(), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), far = Math.hypot(x, y) > (r0 + r1) / 2; if (Math.round(Math.atan2(y, x) / Math.PI * n + n * 2) % 2) { p.setZ(i, -deep * (far ? 1 : .45)); if (far) p.setXY(i, x * .955, y * .955); } }
+    g.computeVertexNormals(); return g;
+  }
+  function rosette(wide: number, deep: number) {
+    const blue = silk("#1746a8", "#7fa8ff"), cream = silk("#f3e6c4", "#ffffff"), gold = face(1, 1, "#eec46a", "#2a1604", [["1st", .5, .49]], { metal: .5, rough: .33, deep: 1 });
+    const tail = (rz: number, z: number, m: T.Material) => { const s = new T.Shape([[-.062, 0], [.062, 0], [.07, -.36], [0, -.3], [-.07, -.36]].map(([x, y]) => new T.Vector2(x, y))); return at(mesh(new T.ExtrudeGeometry(s, { depth: .006, bevelEnabled: false }), m), 0, -.08, z, rz); };
+    const head = group(tail(.3, -.03, blue), tail(-.3, -.03, blue), tail(0, -.024, cream), mesh(pleats(.1, .235, 22, .03), blue), at(mesh(pleats(.08, .165, 18, .02), cream), 0, 0, .018), at(mesh(new T.CylinderGeometry(.112, .118, .02, 40).rotateX(Math.PI / 2), brass), 0, 0, .026), at(mesh(new T.CircleGeometry(.102, 40), gold), 0, 0, .0372));
+    return at(group(mesh(post(0, -.05, .5), brass), at(head, 0, .66, 0, 0, -.14)), -(wide / 2 - .16), 0, deep / 2 + .34);
+  }
+  return { sign: (area: Area, more = false) => area === "toys" ? kit.toys(more) : kit[area](), fence, ropeEnd, plate, plaque, rosette };
 }

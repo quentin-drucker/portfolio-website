@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { render } from "astro:content";
 import Page from "../../layouts/Page.astro";
+import Glyph from "../../components/Glyph.astro";
 import Tags from "../../components/Tags.astro";
 import { at, projects } from "../../lib";
 import { work } from "../../facts";
@@ -16,6 +17,7 @@ const preview = existsSync(`public/previews/${project.id}.jpg`) ? `previews/${pr
 const study = headings.length > 0;   // a page with sections is a case study and gets the full width below its opening
 ---
 <Page title={name} heading={headline} description={description} object={object} paint={paint} preview={preview} facts={work(project, preview ?? "preview.jpg")} more={study ? more : undefined}>
+  {project.data.award && <p slot="prize" class="tags prize"><span class="award"><Glyph name="award" />{project.data.award}</span>{project.data.note}</p>}
   {links.length > 0 && <div class="links">{links.map((l, i) => <a class={i ? "block" : "go"} href={l.href}>{l.label}</a>)}</div>}
   <Tags of={project.data} link />
   {study && <p class="intro">{description}</p>}

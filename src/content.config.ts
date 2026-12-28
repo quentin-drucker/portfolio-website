@@ -21,7 +21,8 @@ const projects = defineCollection({
     senior: z.boolean().default(false),     // one of the big research projects of several years: listed first, behind the velvet ropes
     years: z.string().optional(),           // how long that took, for its brass plate: "Junior to senior year"
     course: z.boolean().default(false),     // a class project: a tag and a filter
-    more: z.string().default("Read the study"),   // the link down to a case study
+    award: z.string().optional(),           // the place it took, "1st place": a blue ribbon wherever it is shown. `note` says what it won
+  more: z.string().default("Read the study"),   // the link down to a case study
     partner: z.string().optional(),         // who it was made with, for search engines; say so in `made` too
     made: z.string().optional(),            // tools, credits, advisor
     ai: z.boolean().default(false),         // adds one line saying AI sped up the work; leave it out where `made` or the text says more
