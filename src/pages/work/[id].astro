@@ -24,7 +24,7 @@ const study = headings.length > 0;   // a page with sections is a case study and
   {study && <div id="study" class="study" slot="study"><Content /></div>}
   <nav id="ways" slot="ways" aria-label="Projects">
     <a class="block" data-way="back" href={at("gallery/")} aria-keyshortcuts="Escape"><kbd>Esc</kbd><span>Back<span class="long"> to gallery</span></span></a>
-    <a class="block" data-way="previous" href={at(`work/${previous.id}/`)} aria-label={`Previous project: ${previous.data.name}`} aria-keyshortcuts="ArrowLeft"><b>←</b><span><small>Previous</small><span class="long">{previous.data.name}</span></span></a>
-    <a class="block" data-way="next" href={at(`work/${next.id}/`)} aria-label={`Next project: ${next.data.name}`} aria-keyshortcuts="ArrowRight"><span><small>Next</small><span class="long">{next.data.name}</span></span><b>→</b></a>
+    <a class="block tint indigo" title={previous.data.name} data-way="previous" href={at(`work/${previous.id}/`)} aria-label={`Previous project: ${previous.data.name}`} aria-keyshortcuts="ArrowLeft"><b>←</b><span><small>Previous</small><span class="long">{previous.data.name}</span></span></a>
+    <a class="block tint indigo" title={next.data.name} data-way="next" href={at(`work/${next.id}/`)} aria-label={`Next project: ${next.data.name}`} aria-keyshortcuts="ArrowRight"><span><small>Next</small><span class="long">{next.data.name}</span></span><b>→</b></a>
   </nav>
 </Page>
