@@ -1,9 +1,9 @@
 ---
-// Everything a project counts as. With `link`, each one opens All work showing only that kind.
+// What a project won, and everything it counts as. With `link`, each one opens All work showing only that kind.
 import Glyph, { type GlyphName } from "./Glyph.astro";
 import { TAGS, tagsOf } from "../areas";
 import { at } from "../lib";
-interface Props { of: Parameters<typeof tagsOf>[0]; link?: boolean; [k: string]: unknown }
+interface Props { of: Parameters<typeof tagsOf>[0] & { award?: string }; link?: boolean; [k: string]: unknown }
 const { of, link, ...rest } = Astro.props;
 ---
-<span class="tags" {...rest}>{tagsOf(of).map(tag => link ? <a href={at(`work/?show=${tag}`)}><Glyph name={tag as GlyphName} />{TAGS[tag]}</a> : <span data-tag={tag}><Glyph name={tag as GlyphName} />{TAGS[tag]}</span>)}</span>
+<span class="tags" {...rest}>{of.award && !link && <span class="award"><Glyph name="award" />{of.award}</span>}{tagsOf(of).map(tag => link ? <a href={at(`work/?show=${tag}`)}><Glyph name={tag as GlyphName} />{TAGS[tag]}</a> : <span data-tag={tag}><Glyph name={tag as GlyphName} />{TAGS[tag]}</span>)}</span>

@@ -13,7 +13,7 @@ import { toys } from "./toys";
 type Vec2 = [number, number];
 interface Exhibit { w: number; d: number; h: number; turn: number; near: number; top: number; [k: string]: any }
 export interface Where { view: string; object: string | null; colors: string[] }
-interface Options { root: string; order: string[]; about: Record<string, { area: Area; name: string; years?: string }>; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void; raked(pixels: number, x: number): void; moving(ring: number, view: number): void; settled(): void; fronted(id: string): void }
+interface Options { root: string; order: string[]; about: Record<string, { area: Area; name: string; years?: string; award?: string }>; calm: boolean; first: Where; open(id: string): void; enter(): void; paint(sand: string, accent: string): void; lost(): void; raked(pixels: number, x: number): void; moving(ring: number, view: number): void; settled(): void; fronted(id: string): void }
 
 // The visitor stands in the middle of a ring this wide. Its circumference is not the limit: objects wait in an endless queue, and only those near the front exist.
 const RAKE = { w: 32, h: 20, z: -6.5, px: 64 };   // the sand that can be raked: everything a visitor can see, at this many pixels to the unit
@@ -245,9 +245,9 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   const scrap = (g: T.Object3D) => g.traverse((o: any) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material ?? []].flat()) { for (const t of Object.values(m)) if ((t as any)?.isTexture) (t as T.Texture).dispose(); m.dispose(); } });
   const fill = async (id: string) => {
     const e = EX[id], g = new T.Group, run = e.run; e.asked = true; if (e.foot.geometry === blank) e.foot.geometry = plinth(e.w, e.d, e.h, e.style);   // carved when it is first needed
-    if (!e.marked) {   // its plate, and a plaque for the multi-year projects
-      e.marked = true; const { name, years } = about[id], m = marks.plate(e.area, e.w, e.d, e.h, years); light.then(() => prepare(m)).then(() => { e.root.add(m); wake(); });
-      if (e.area === "senior") { const g = new T.Group; g.name = id; g.add(marks.plaque(name, e.wide, Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w)); light.then(() => prepare(g)).then(() => { scene.add(g); e.plaque = g; wake(); }); }
+    if (!e.marked) {   // its plate, and a plaque for the multi-year projects or a rosette for a winner
+      e.marked = true; const { name, years, award } = about[id], m = marks.plate(e.area, e.w, e.d, e.h, years); light.then(() => prepare(m)).then(() => { e.root.add(m); wake(); });
+      if (e.area === "senior" || award) { const g = new T.Group; g.name = id; g.add(award ? marks.rosette(e.wide, e.d || e.w) : marks.plaque(name, e.wide, Math.cos(e.turn) * e.d + Math.abs(Math.sin(e.turn)) * e.w)); light.then(() => prepare(g)).then(() => { scene.add(g); e.plaque = g; wake(); }); }
     }
     await make[id](g, e).then(() => light).then(() => prepare(g)).catch((err: unknown) => console.warn(`Object ${id} did not load`, err));
     for (const f in files) delete files[f];   // the parsed files are only shared within one object

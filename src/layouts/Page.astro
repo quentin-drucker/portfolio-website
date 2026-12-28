@@ -12,6 +12,7 @@ const Cue = more ? "a" : "button";   // `more` names the link down to `study`; a
   <article>
     <div class="hero">
       <div class="lead">
+        <slot name="prize" />
         <h1 tabindex="-1">{heading}</h1>
         <slot />
       </div>

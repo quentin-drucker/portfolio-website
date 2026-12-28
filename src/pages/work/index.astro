@@ -9,7 +9,7 @@ const all = await projects();
 const areas = (Object.keys(AREAS) as Area[]).map(area => ({ area, list: all.filter(p => areaOf(p.data) === area) })).filter(a => a.list.length);
 /** The words of a page, once each, without its code. */
 const said = (body = "") => [...new Set(body.replace(/^(import|export) .*$/gm, "").replace(/\]\([^)]*\)/g, "]").replace(/<[^>]*>|\{[^}]*\}/g, " ").toLowerCase().match(/[a-z\u00c0-\u024f]{4,}/g) ?? [])].join(" ");
-const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name: d.name, note: d.note, find: `${d.find} ${tagsOf(d).map(t => TAGS[t]).join(" ")} ${AREAS[areaOf(d)]}`, text: `${d.description} ${d.headline ?? ""}`, made: d.made ?? "", body: said(body) })),
+const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name: d.name, note: d.note, find: `${d.find} ${d.award ?? ""} ${tagsOf(d).map(t => TAGS[t]).join(" ")} ${AREAS[areaOf(d)]}`, text: `${d.description} ${d.headline ?? ""}`, made: d.made ?? "", body: said(body) })),
   { name: "How this site was made", note: "", find: "portfolio website this site design astro typescript three.js webgl sand garden behind the scenes", text: "", made: "", body: "" }];
 ---
 <Page title="All work" description="Every project by Quentin Drucker, with a picture of each: research, games, generative worlds and web toys. Search them by name, topic or tool.">
@@ -29,7 +29,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
       {areas.map(({ area, list }) => <section class={area}><h2 id={area}><span><Glyph name={area} />{AREAS[area]}</span></h2><ul role="list">{list.map(({ id, data: d }) =>
         <li data-kinds={tagsOf(d).join(" ")} style={`--own:${d.glow ?? d.paint?.sand ?? "#d8a545"};--sand:${d.paint?.sand ?? "#d8a545"}`}>
           <a href={d.external ?? at(`work/${id}/`)} target={d.external && "_blank"}>
-            <span class="view" data-about={d.description}>{pictured(id) && <img src={at(`thumbs/${id}.webp`)} alt="" width="530" height="398" loading="lazy" decoding="async">}</span>
+            <span class="view" data-about={d.description}>{pictured(id) && <img src={at(`thumbs/${id}.webp`)} alt="" width="530" height="398" loading="lazy" decoding="async">}{d.award && <span class="won"><Glyph name="award" /></span>}</span>
             <span class="says"><strong>{d.name}</strong><small>{d.note}</small>{d.senior && <span class="more">{d.description}</span>}<Tags of={d} /><em></em></span>
           </a>
         </li>)}</ul></section>)}
@@ -122,6 +122,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
   .tiles a:is(:hover,:focus-visible){--deep:11px}.tiles a:active{--deep:1px}.tiles a:focus-visible{outline-offset:2px}
   .view{position:relative;display:block;aspect-ratio:10/7;overflow:hidden;background:var(--sand);border-bottom:4px solid var(--edge)}.lead .view img{margin:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;transition:scale .5s cubic-bezier(.2,.7,.2,1);transform-origin:50% 62%}.tiles a:is(:hover,:focus-visible) img{scale:1.1}
   .says{flex:1;display:flex;flex-direction:column;gap:5px;padding:11px 13px 15px}.says strong{font-size:19px;line-height:1.12;letter-spacing:-.015em;text-wrap:balance}.tiles a:hover strong{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}.says small{font-size:15.5px;line-height:1.3}.says em{font-size:14.5px;line-height:1.3;font-style:normal;font-weight:700}.says em:empty{display:none}
+  .won{position:absolute;left:8px;top:8px;display:grid;place-items:center;width:30%;max-width:54px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 28%,#3f74cc,#1c469c 62%,#143274);box-shadow:0 0 0 2.5px #f4dfa4,0 4px 9px #0007}.won .glyph{width:70%;height:70%;stroke:#fbedc4;stroke-width:2.4}.won .lit{display:none}
   .tiles .tags{margin-top:auto;padding-top:7px}.tags [data-on]{box-shadow:0 0 0 2px var(--ink)}
   .senior a{display:grid;grid-template-columns:minmax(0,12fr) minmax(0,11fr)}.senior .view{aspect-ratio:auto;border:0;border-right:4px solid var(--edge);min-height:220px}.lead .senior .view img{object-position:32% 50%}.senior .says{justify-content:center;padding:16px 20px}.senior strong{font-size:25px}.senior small{font-size:16px}.senior .more{font-size:16px;line-height:1.4;margin-top:5px}
   .found .more{display:none}ul.found{grid-template-columns:repeat(auto-fill,minmax(min(236px,46%),1fr))}
