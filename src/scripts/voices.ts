@@ -21,6 +21,7 @@ import enamelFile from "../assets/sounds/enamel.mp3?url";
 import tickFile from "../assets/sounds/tick.wav?url";
 import dropsFile from "../assets/sounds/drops.mp3?url";
 import typewriterFile from "../assets/sounds/typewriter.mp3?url";
+import bowlsFile from "../assets/sounds/bowls.mp3?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Noise through one band, running until stopped. */
@@ -142,5 +143,6 @@ export const voices: Record<string, [Voice, number, string]> = {
   "rattle-the-desk": [take(blocksFile), LEVEL, "wooden blocks tumbling"],
   "street-names": [take(enamelFile), LEVEL, "glass notes"],
   "shipwrecks": [shipBell, .04, "a ship's bell"],
+  "kitchens": [take(bowlsFile), LEVEL, "tuned bowls"],
   "what-a-dollar-was": [take(coinFile), LEVEL, "a dropped coin"],
 };

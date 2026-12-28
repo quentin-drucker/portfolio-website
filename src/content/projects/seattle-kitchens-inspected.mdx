@@ -1,0 +1,29 @@
+---
+name: Seattle Kitchens, Inspected
+note: Look up a restaurant before you eat there
+description: "A map of more than 4,400 places to eat in Seattle, each with its food safety rating and what the inspector found."
+find: map city washington king county restaurant health department hygiene grade yelp dining cafe bar food truck government open data
+order: 20.5
+kinds: [tools]
+object: kitchens
+paint: { sand: "#d3dc9c", accent: "#12332b" }
+glow: "#1f9a55"
+links:
+  - { label: Look up a restaurant, href: "https://quentin-drucker.github.io/seattle-kitchens-inspected/" }
+  - { label: Trailer, href: "https://quentin-drucker.github.io/seattle-kitchens-inspected/trailer.mp4" }
+  - { label: Code, href: "https://github.com/quentin-drucker/seattle-kitchens-inspected" }
+made: "December 2026. JavaScript, MapLibre and GitHub Actions. AI was leveraged to expedite my development process. Inspection records from Public Health — Seattle & King County, neighborhoods from the City of Seattle, and map and cuisine data © OpenStreetMap contributors. Not affiliated with the county."
+---
+import Film from "../../components/Film.astro";
+
+<Film src="https://quentin-drucker.github.io/seattle-kitchens-inspected/trailer.mp4" level={0.6} poster="media/toys/kitchens.jpg" label="A map of Seattle covered in small rating faces. A search opens one restaurant's green Excellent sign and its inspections, then the map tilts and the camera flies over downtown in 3D" small="media/small/seattle-kitchens-inspected.mp4" sections={[[0, "The whole city"], [4.8, "Look up a restaurant"], [16.8, "Rankings and the city"], [23.4, "Downtown in 3D"]]}>Filmed in the site itself. It starts silently. Click or tap it for sound.</Film>
+
+Restaurants in King County post a sign with a smiley face in the window. This puts every one of those signs on a map. Search for a place, and the sign fills the panel, with the date of the last inspection, what the inspector found in plain English, and past inspections back to 2021.
+
+The interesting part was finding out what the signs mean. I expected the rating to follow the total points on an inspection. It matches the county's rating for only 73% of places. Counting just the high-risk violations, the ones most likely to make someone sick, matches 99%. So that is what the site shows first, and what orders the rankings.
+
+I did not number the restaurants from best to worst. More than half of the rated places are Excellent, and many of them have exactly the same score, so an exact rank would be made up. The rankings are four groups, and each page says how a place compares with similar kitchens.
+
+The county's records have no map positions, and no cuisine. The positions come from matching addresses with the county's own address list. The cuisines come from OpenStreetMap or, for about 700 places, from the restaurant's name, and those are labeled as guesses. About 1,800 places still have none.
+
+There is no server. A job on GitHub is set to fetch the new inspections every morning, test them and publish the site. If the data looks broken, the last good version stays up. A rating describes past inspections, not tonight's dinner, and the site says so.
