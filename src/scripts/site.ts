@@ -42,7 +42,7 @@ async function start() {
 
 function arrive() {
   const here = where(), wire = document.getElementById("wire");
-  if (first || !isWork(location.pathname)) scene?.go(here); else setTimeout(() => scene?.go(where()), 1230);   // the garden holds still until the gate is open
+  if (first || !isWork(location.pathname)) scene?.go(here); else setTimeout(() => scene?.go(where()), 790);   // the garden holds still until the gate is open
   arrived = performance.now();
   document.querySelectorAll<HTMLElement>("[data-turn]").forEach(b => b.onclick = () => scene?.turn(+b.dataset.turn!));
   const quiet = document.getElementById("sound"), say = (on: boolean) => { quiet!.setAttribute("aria-checked", String(on)); quiet!.querySelector("b")!.textContent = on ? "on" : "off"; };
@@ -85,7 +85,7 @@ function pass(opens: boolean, at: NonNullable<typeof starts>) {
   const lead = document.querySelector<HTMLElement>(".lead:has(.index)"); if (!lead) return;
   const [sand, accent] = where().colors; lead.style.setProperty("--bg", sand); lead.style.setProperty("--ac", accent);   // the garden changes color, the list does not: redrawing it at every step is slow
   const { x, y, r } = at, img = tile(lead, at.id), far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / GATE, box = lead.getBoundingClientRect(), size = far / GATE;   // the rim ends outside the window
-  const time: KeyframeAnimationOptions = { duration: opens ? 1190 : 1130, easing: opens ? "cubic-bezier(.45,0,.4,1)" : "cubic-bezier(.6,0,.55,1)", direction: opens ? "normal" : "reverse", fill: "both" };
+  const time: KeyframeAnimationOptions = { duration: 750, easing: opens ? "cubic-bezier(.45,0,.4,1)" : "cubic-bezier(.6,0,.55,1)", direction: opens ? "normal" : "reverse", fill: "both" };
   const add = (name: string) => { const e = document.createElement("div"); e.className = name; e.ariaHidden = "true"; document.body.append(e); return e; };
   const hole = (r: number) => `circle(${r}px at ${x - box.x}px ${y - box.y}px)`, rim = add("gate"), all = [lead.animate([{ clipPath: hole(0) }, { clipPath: hole(img ? 0 : r), offset: .1 }, { clipPath: hole(r), offset: .1 }, { clipPath: hole(far) }], time)];
   Object.assign(rim.style, { left: x - size + "px", top: y - size + "px", width: size * 2 + "px", height: size * 2 + "px" });
