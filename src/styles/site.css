@@ -17,7 +17,7 @@ h1,h2,h3{font-weight:600;text-wrap:balance}p{text-wrap:pretty}
 /* The 3D scene sits behind every page; without it, a still picture does. */
 #stage,#stage canvas,#stage img{position:fixed;inset:0;width:100%;height:100%}#stage{z-index:0}
 #stage img{object-fit:cover}
-main{position:relative;z-index:1;pointer-events:none}main a,main button,.lead,.study{pointer-events:auto}
+main{position:relative;z-index:1;pointer-events:none}.page main{overflow-x:clip}main a,main button,.lead,.study{pointer-events:auto}
 /* Top bar: where you can go. Name on the left, places in the middle, sound on the right. */
 header{position:fixed;z-index:5;inset:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:12px var(--pad) 20px;pointer-events:none}header>*,header nav>*{pointer-events:auto}
 :is(.page,.project) header,.gallery:not(.live) header{background:linear-gradient(var(--bg) 78%,transparent)}   /* text scrolls under it */
@@ -118,7 +118,7 @@ html{overscroll-behavior-y:none}.project .hero:last-child .lead{padding-bottom:1
 :where(.lead,.study)::after{inset:-43px 0 auto;height:46px;z-index:-2;background:#3c1e05;opacity:.28}
 @media(min-width:761px){
   .lead{--shape:url(../assets/border/side-shape.svg) 0 0/46px 72px repeat-y;--lines:url(../assets/border/side-lines.svg) 0 0/46px 72px repeat-y}
-  .lead::before,.lead::after{position:fixed;inset:0 calc(var(--panel) - 10px) auto auto;width:46px;height:100vh}.lead::after{margin-right:7px}   /* fixed: it reaches both ends of the window at any scroll position */
+  .lead::before,.lead::after{position:fixed;inset:var(--at,0) calc(var(--panel) - 10px) auto auto;width:46px;height:100vh}.lead::after{margin-right:7px}   /* fixed: it reaches both ends of the window at any scroll position */
 }
 .lead h1{font-size:clamp(36px,3.9vw,58px);line-height:1;letter-spacing:-.035em;margin:0 0 20px}
 .lead p{margin:0 0 14px;max-width:60ch}.lead img{display:block;width:100%;height:auto;margin:22px 0 8px}.lead .intro{font-size:20px;line-height:1.45}

@@ -121,9 +121,32 @@ document.addEventListener("astro:before-preparation", e => {
 });
 document.addEventListener("astro:after-swap", () => {
   const mine = way; way = null; root.classList.remove("gating"); if (!mine) return;
-  if (mine === "closes") { document.getElementById("main")!.animate([{ opacity: 0 }, { opacity: 1 }], 180); return; }
+  if (mine === "closes") { if (where().view !== "page") document.getElementById("main")!.animate([{ opacity: 0 }, { opacity: 1 }], 180); return; }
   const img = tile(document, starts!.id), box = img?.getBoundingClientRect(); if (box && !scrollY && !location.hash && box.bottom > innerHeight) img!.closest("li")!.scrollIntoView({ block: "center", behavior: "instant" });   // the list opens where the project's tile is
   pass(true, starts!);
+});
+/** Résumé, About and the story of the site slide in over the garden, and off again: from the side, or from below on a phone. Between two of them the panel stays and only its text changes. */
+function slide(opens: boolean) {
+  const panel = document.querySelector<HTMLElement>("article"), lead = panel?.querySelector(".lead"); if (!panel || !lead) return;
+  const wide = (panel.querySelector(".study")?.getBoundingClientRect().top ?? innerHeight) < innerHeight; panel.style.setProperty("--at", scrollY + "px");   // while it moves, its border hangs on the panel, not on the window
+  const away = phone.matches ? `0 ${innerHeight}px` : `${wide ? innerWidth : innerWidth - lead.getBoundingClientRect().x + 60}px 0`;
+  const time: KeyframeAnimationOptions = opens ? { duration: 340, easing: "cubic-bezier(.2,.75,.25,1)" } : { duration: 230, easing: "cubic-bezier(.5,0,.9,.5)" }; time.fill = opens ? "backwards" : "forwards";
+  if (!opens) document.getElementById("below")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: "forwards" });
+  const move = panel.animate(opens ? [{ translate: away }, { translate: "0 0" }] : [{ translate: "0 0" }, { translate: away }], time); 
+  if (opens) { move.pause(); requestAnimationFrame(() => requestAnimationFrame(() => move.play())); move.finished.then(() => panel.style.removeProperty("--at"), () => {}); }   // the new page's first, heavy frames pass before it moves
+  return move;
+}
+let slid = false;
+document.addEventListener("astro:before-preparation", e => {
+  const next = e as any, load = next.loader; slid = where().view === "page" && !isWork(next.from.pathname); if (calm || !slid || isWork(next.to.pathname)) return;
+  next.loader = async () => {
+    await load(); if (!next.newDocument || next.signal.aborted || where(next.newDocument).view === "page") return;
+    await slide(false)?.finished.catch(() => {});
+  };
+});
+document.addEventListener("astro:after-swap", () => {
+  if (calm || where().view !== "page" || document.querySelector(".index")) return;   // All work has its gate
+  if (slid) document.querySelector(".lead")?.animate([{ opacity: .2 }, { opacity: 1 }], 160); else slide(true);
 });
 let before = "";   // where Close returns to: the opening page, the gallery or a text page, never the project just read
 document.addEventListener("astro:before-swap", e => { const { pathname } = (e as any).from; if (!pathname.startsWith(home() + "work/")) before = pathname; });
