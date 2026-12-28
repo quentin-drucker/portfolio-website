@@ -9,7 +9,7 @@ const where = (page = document): Where => { const b = page.body; return { view: 
 const paint = (sand: string, accent: string) => { root.style.setProperty("--bg", sand); root.style.setProperty("--ac", accent); };
 const home = () => stage().dataset.root!, to = (path: string) => navigate(home() + path);
 
-/** The button under the ring opens whatever stands in front, and its sound begins. */
+/** The button under the ring opens whatever stands in front. */
 function fronted(id: string) {
   sound.face(id);
   const held = document.activeElement as HTMLElement | null; if (held?.matches("#labels a") && held.dataset.object !== id) held.blur();   // a label that is no longer in front does not stay selected
@@ -45,8 +45,8 @@ function arrive() {
   if (first || !isWork(location.pathname)) scene?.go(here); else setTimeout(() => scene?.go(where()), 480);   // the garden holds still until the gate is open
   arrived = performance.now();
   document.querySelectorAll<HTMLElement>("[data-turn]").forEach(b => b.onclick = () => scene?.turn(+b.dataset.turn!));
-  const quiet = document.getElementById("sound"), say = (on: boolean) => { quiet!.setAttribute("aria-checked", String(on)); document.body.classList.toggle("sounding", sound.isHeard()); };
-  sound.arrive(!!quiet, here.view === "gallery" || here.view === "project", here.view === "project");   // sounds play only where the switch for them is in reach
+  const quiet = document.getElementById("sound"), say = (on: boolean) => { quiet!.setAttribute("aria-checked", String(on)); quiet!.querySelector("b")!.textContent = on ? "on" : "off"; };
+  sound.arrive(!!quiet, here.view === "project");   // sounds play only where the switch for them is in reach
   if (quiet) { say(sound.isOn()); quiet.onclick = () => say(sound.toggle()); }
   if (wire) wire.onclick = () => { const on = wire.getAttribute("aria-checked") !== "true"; wire.setAttribute("aria-checked", String(on)); scene?.wire(on); };
 }

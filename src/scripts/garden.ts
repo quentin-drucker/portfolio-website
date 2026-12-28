@@ -181,7 +181,8 @@ export function garden(small: boolean, R: number, root: string, load: (name: str
     if (!since) return; const seen = new Set<string>, want = (id: string, make: () => Item | null) => { seen.add(id); if (!items.has(id)) items.set(id, make()); };
     const back = small ? 4.4 : 3.3, near = 4.4; for (let i = Math.floor((pos - wide) / back); i <= (pos + wide) / back; i++) want("back" + i, () => grow("back", i, (i + .5) * back / R));
     for (const g of gaps) want("gap" + g.n, () => grow("gap", g.n, g.s / R)); if (!small) for (let i = Math.floor((pos - 13) / near); i <= (pos + 13) / near; i++) want("near" + i, () => grow("near", i, (i + .5) * near / R));
-    fixed.forEach((f, i) => { const body = f.body; if (!body) return; const turn = Math.round((pos - f.s) / lap), s = f.s + turn * lap; if (Math.abs(s - pos) < wide) want(`fixed${i}/${turn}`, () => { group.add(body); return { a: s / R, far: f.far, size: 1, r: f.r, near: false, lamp: false, fixed: true, body }; }); });
+    fixed.forEach((f, i) => { const body = f.body, s = f.s + Math.round((pos - f.s) / lap) * lap; if (!body || Math.abs(s - pos) >= wide) return;
+      want(`fixed${i}`, () => { group.add(body); return { a: 0, far: f.far, size: 1, r: f.r, near: false, lamp: false, fixed: true, body }; }); items.get(`fixed${i}`)!.a = s / R; });   // one body for every lap, so only its place changes
     for (const [id, it] of items) if (!seen.has(id)) { if (it) group.remove(it.body); items.delete(id); }
   }
   /** `open`: 1 in the gallery, where stones also lie close to the visitor. `above`: 1 on the opening page, which is seen from overhead and has no signs, fences or pines. Returns the stones the sand is raked around, the ones in view first. */

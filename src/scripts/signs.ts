@@ -1,4 +1,4 @@
-// What marks the areas of the gallery: a sign and a fence of its own for each, a small plate on every pedestal, and a brass plaque for each senior project.
+// What marks the areas of the gallery: a sign and a fence of its own for each, a small plate on every pedestal, and a brass plaque for each multi-year project.
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -49,7 +49,7 @@ export function signs(wood: (color: string) => T.MeshPhysicalMaterial) {
 
   const kit = {
     senior() {
-      const plate = board(1.2, .56, .03, brass, face(1.2, .56, "#e9c074", "#2a1604", [[AREAS.senior, .27]], { metal: .45, rough: .36, border: .035, deep: 1 })), screws = mergeGeometries([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => ball(.014, x * .632, 1.12 + y * .31, .034).toNonIndexed()));
+      const plate = board(1.2, .56, .03, brass, face(1.2, .56, "#e9c074", "#2a1604", [["Multi-year", .25, .36], ["research", .25, .66]], { metal: .45, rough: .36, border: .035, deep: 1 })), screws = mergeGeometries([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => ball(.014, x * .632, 1.12 + y * .31, .034).toNonIndexed()));
       return group(mesh(mergeGeometries([post(-.55, -.05, 1.62), post(.55, -.05, 1.62)]), brass), mesh(box(1.4, .76, .06, 0, 1.12, 0, .02), walnut), at(plate, 0, 1.12, .035), mesh(screws, brass));
     },
     games() {   // a carved board on chains
@@ -76,8 +76,8 @@ export function signs(wood: (color: string) => T.MeshPhysicalMaterial) {
       const front = face(1.1, .5, "#f6f3e6", "#17463a", [[AREAS.tools, .34]], { border: .035, rough: .22 }), edge = new T.MeshStandardMaterial({ color: "#17463a", roughness: .25 }), bolts = mergeGeometries([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => ball(.013, x * .51, 1.24 + y * .21, .034)));
       return group(mesh(mergeGeometries([pole(.032, .032, 1.62, -.4, 0, -.03), pole(.032, .032, 1.62, .4, 0, -.03), ball(.044, -.4, 1.64, -.03), ball(.044, .4, 1.64, -.03), pole(.09, .08, .03, -.4, 0, -.03), pole(.09, .08, .03, .4, 0, -.03)]), iron), at(board(1.1, .5, .03, edge, front), 0, 1.24, .018), mesh(bolts, iron));
     },
-    course() {   // a chalkboard that folds
-      const frame = [box(.07, 1.24, .05, -.53, .6), box(.07, 1.24, .05, .53, .6), box(1.13, .07, .05, 0, 1.19), box(1.13, .07, .05, 0, .3)], slate = at(board(1, .84, .02, iron, face(1, .84, "#26332f", "#eef0e6", [["Made for", .2, .4], ["a class", .2, .62]], { chalk: true, rough: .95 })), 0, .745, 0);
+    studies() {   // a chalkboard that folds
+      const frame = [box(.07, 1.24, .05, -.53, .6), box(.07, 1.24, .05, .53, .6), box(1.13, .07, .05, 0, 1.19), box(1.13, .07, .05, 0, .3)], slate = at(board(1, .84, .02, iron, face(1, .84, "#26332f", "#eef0e6", [["Board game", .2, .4], ["research", .2, .62]], { chalk: true, rough: .95 })), 0, .745, 0);
       const back = mesh(mergeGeometries(frame.slice(0, 3).map(g => g.clone())), oak); back.rotation.x = .2; back.position.set(0, 0, -.42); const lead = group(mesh(mergeGeometries(frame), oak), slate, mesh(weld([[bar(.012, .09, .2, .345, .035, 8), "#f4f1e6"], [bar(.012, .07, .34, .345, .04, 8), "#e8b9a8"]], false), stone)); lead.rotation.x = -.14; return group(lead, back);
     }
   };
@@ -94,7 +94,7 @@ export function signs(wood: (color: string) => T.MeshPhysicalMaterial) {
       for (let i = 0; i < n; i++) { const h = .44 + r(i) * .05, s = new T.Shape([[-.05, -.1], [.05, -.1], [.05, h - .05], [0, h], [-.05, h - .05]].map(([x, y]) => new T.Vector2(x, y))); bits.push([new T.ExtrudeGeometry(s, { depth: .014, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 1 }).translate(((i + .5) / n - .5) * w, 0, 0), colors[(i + k * n) % 9]]); }
       for (const y of [.13, .32]) bits.push([box(w, .04, .02, 0, y, -.018), "#d8ccb2"]); return group(mesh(weld(bits), paint));
     }
-    if (area === "course") {   // tied bamboo
+    if (area === "studies") {   // tied bamboo
       const cane = (g: T.BufferGeometry) => bits.push([g, r(bits.length) > .5 ? "#b49a58" : "#a48c4c"]), knots = (x: number, y: number, along: boolean) => bits.push([new T.TorusGeometry(.0225, .005, 5, 10).rotateX(along ? 0 : Math.PI / 2).rotateY(along ? Math.PI / 2 : 0).translate(x, y, 0), "#7a6634"]);
       const n = Math.max(2, Math.round(w / .3)); cane(pole(.034, .032, .74, -w / 2, -.06)); for (let i = 1; i < n; i++) { const x = (i / n - .5) * w, h = i % 2 ? .64 : .56; cane(pole(.021, .019, h, x, -.05, i % 2 ? .02 : -.02, 9)); for (const y of [.12, .33]) knots(x, y, false); }
       for (const y of [.14, .32, .5]) { cane(bar(.019, w, 0, y, 0, 9)); knots(-w * .2, y, true); knots(w * .27, y, true); } for (let i = 0; i < n; i++) for (const y of [.14, .5]) bits.push([new T.TorusGeometry(.03, .008, 5, 9).rotateX(.8).translate((i / n - .5) * w, y, 0), "#2e2219"]); return group(mesh(weld(bits), paint));
@@ -105,20 +105,21 @@ export function signs(wood: (color: string) => T.MeshPhysicalMaterial) {
     return null;   // art has a hedge, which the garden grows
   }
 
-  const plates = new Map<Area, T.MeshStandardMaterial>;
-  /** The small plate on a pedestal that says which area it belongs to. `d` = 0 for a round one. */
-  function plate(area: Area, w: number, d: number, h: number) {
-    const m = Math.min(1, h / .62), low = .226 * m, tall = Math.min(.17, (h - .401 * m) * .72), wide = tall * 4.4, look = { senior: ["#c9974a", "#3a2208"], games: ["#7a5236", "#f6e7c8"], art: ["#f3ecdd", "#2c211a"], toys: ["#f1e6cf", "#b2402f"], tools: ["#17463a", "#f6f3e6"], course: ["#26332f", "#eef0e6"] }[area];
-    if (!plates.has(area)) plates.set(area, face(4.4, 1, look[0], look[1], [[AREAS[area], .5]], { border: .016, deep: .5, rough: .5 }));
-    const g = new T.BoxGeometry(wide, tall, .022, d ? 1 : 16, 1, 1), p = g.attributes.position, edge = plates.get(area)!; if (!d) { const R = w / 2 - .066; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / R, q = R + p.getZ(i); p.setX(i, Math.sin(a) * q); p.setZ(i, Math.cos(a) * q - R); } g.computeVertexNormals(); }
-    const side = new T.MeshStandardMaterial({ color: look[0], roughness: .5 }), o = mesh(g, [side, side, side, side, edge, side]); o.position.set(0, low + (h - .401 * m) / 2, (d || w) / 2 - .066); return o;
+  const plates = new Map<string, T.MeshStandardMaterial>;
+  /** The small plate on a pedestal that says which area it belongs to. `d` = 0 for a round one. With `years`, a larger one in brass. */
+  function plate(area: Area, w: number, d: number, h: number, years = "") {
+    const m = Math.min(1, h / .62), low = .226 * m, tall = Math.min(years ? .25 : .17, (h - .401 * m) * (years ? 1 : .72)), wide = tall * 4.4, look = { senior: ["#c9974a", "#3a2208"], games: ["#7a5236", "#f6e7c8"], art: ["#f3ecdd", "#2c211a"], toys: ["#f1e6cf", "#b2402f"], tools: ["#17463a", "#f6f3e6"], studies: ["#26332f", "#eef0e6"] }[area], id = area + years;
+    if (!plates.has(id)) plates.set(id, years ? face(4.4, 1, "#e9c074", "#2a1604", [[AREAS[area], .36, .36], [years, .25, .7]], { metal: .45, rough: .36, border: .016, deep: .8 }) : face(4.4, 1, look[0], look[1], [[AREAS[area], .5]], { border: .016, deep: .5, rough: .5 }));
+    const g = new T.BoxGeometry(wide, tall, .022, d ? 1 : 16, 1, 1), p = g.attributes.position, edge = plates.get(id)!; if (!d) { const R = w / 2 - .066; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / R, q = R + p.getZ(i); p.setX(i, Math.sin(a) * q); p.setZ(i, Math.cos(a) * q - R); } g.computeVertexNormals(); }
+    const side = new T.MeshStandardMaterial({ color: look[0], roughness: .5 }), o = mesh(g, [side, side, side, side, edge, side]); o.position.set(years && w > 2 ? .42 : 0, low + (h - .401 * m) / 2, (d || w) / 2 - .066); return o;
   }
-  /** The velvet rope at one end of the senior projects, from the fence behind them toward the visitor. It ends behind the sign. */
+  /** The velvet rope at one end of the multi-year projects, from the fence behind them toward the visitor. It ends behind the sign. */
   const ropeEnd = () => { const y = .645, z = 1.5; return group(mesh(mergeGeometries([post(0, 0), post(0, z)]), brass), mesh(new T.TubeGeometry(new Sag(new T.Vector3(0, y, 0), new T.Vector3(0, y, z), .17), 26, .026, 10), velvet)); };
-  /** The brass plaque in front of a senior project. It comes forward with the project, so it stays within the project's own width. */
+  /** The brass plaque in front of a multi-year project. It comes forward with the project, so it stays within the project's own width. */
   function plaque(name: string, wide: number, deep: number) {
-    const lead = [[.7, .36]].map(([w, h]) => at(group(mesh(box(w + .07, h + .07, .03, 0, 0, 0, .012), walnut), at(board(w, h, .012, brass, face(w, h, "#e9c074", "#2a1604", [[name, .27, .38], ["Senior project", .19, .68]], { metal: .45, rough: .36, border: .035, deep: .8 })), 0, 0, .02)), 0, .62, 0, 0, -.62))[0];
-    return at(group(mesh(post(0, 0, .56), brass), lead), -wide / 2 + .12, 0, deep / 2 + .32);
+    const two = name.split(/ (?=to )/);   // "Learning" over "to Swerve"
+    const lead = [[.7, .36]].map(([w, h]) => at(group(mesh(box(w + .07, h + .07, .03, 0, 0, 0, .012), walnut), at(board(w, h, .012, brass, face(w, h, "#e9c074", "#2a1604", two.length > 1 ? [[two[0], .3, .34], [two[1], .3, .68]] : [[name, .3]], { metal: .45, rough: .36, border: .035, deep: .8 })), 0, 0, .02)), 0, .62, 0, 0, -.62))[0];
+    return at(group(mesh(post(0, 0, .56), brass), lead), -Math.min(wide / 2 - .12, .95), 0, deep / 2 + .32);
   }
   return { sign: (area: Area, more = false) => area === "toys" ? kit.toys(more) : kit[area](), fence, ropeEnd, plate, plaque };
 }

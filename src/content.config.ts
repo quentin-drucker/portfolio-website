@@ -18,14 +18,16 @@ const projects = defineCollection({
     paint: z.object({ sand: hex, accent: hex }).optional(),   // the color the whole scene turns
     glow: hex.optional(),                   // colors its block when it is centered in the gallery; without it, the paint color does
     links: z.array(z.object({ label: z.string(), href: z.url() })).default([]),   // the first is the main button
-    senior: z.boolean().default(false),     // a senior research project: listed first on All work
-    course: z.boolean().default(false),     // made for a class: has its own group on All work
+    senior: z.boolean().default(false),     // one of the big research projects of several years: listed first, behind the velvet ropes
+    years: z.string().optional(),           // how long that took, for its brass plate: "Junior to senior year"
+    course: z.boolean().default(false),     // made for a class: a tag and a filter
     more: z.string().default("Read the study"),   // the link down to a case study
     partner: z.string().optional(),         // who it was made with, for search engines; say so in `made` too
     made: z.string().optional(),            // tools, credits, advisor
     ai: z.boolean().default(false),         // adds one line saying AI sped up the work; leave it out where `made` or the text says more
     external: z.url().optional(),           // no page here: the list links straight out
-  }).refine(p => p.external || p.paint, "A project with its own page needs a paint color"),
+  }).refine(p => p.senior === !!p.years, "`senior` and `years` go together")
+    .refine(p => p.external || p.paint, "A project with its own page needs a paint color"),
 });
 
 export const collections = { projects };

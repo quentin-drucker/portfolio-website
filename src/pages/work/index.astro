@@ -1,16 +1,15 @@
 ---
+import Tags from "../../components/Tags.astro";
 import Glyph, { type GlyphName } from "../../components/Glyph.astro";
 import Page from "../../layouts/Page.astro";
-import { AREAS, areaOf, type Area } from "../../areas";
+import { AREAS, areaOf, TAGS, tagsOf, type Area, type Tag } from "../../areas";
 import { at, projects } from "../../lib";
 import { pictured } from "../thumbs/[id].webp";
 const all = await projects();
-const kinds = { research: "Research", games: "Games", toys: "Web toys", art: "Art and pictures", tools: "Tools and data" };
 const areas = (Object.keys(AREAS) as Area[]).map(area => ({ area, list: all.filter(p => areaOf(p.data) === area) })).filter(a => a.list.length);
-const mark: Record<string, GlyphName> = { research: "senior" };
 /** The words of a page, once each, without its code. */
 const said = (body = "") => [...new Set(body.replace(/^(import|export) .*$/gm, "").replace(/\]\([^)]*\)/g, "]").replace(/<[^>]*>|\{[^}]*\}/g, " ").toLowerCase().match(/[a-z\u00c0-\u024f]{4,}/g) ?? [])].join(" ");
-const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name: d.name, note: d.note, find: `${d.find} ${d.kinds.map(k => kinds[k]).join(" ")} ${AREAS[areaOf(d)]}`, text: `${d.description} ${d.headline ?? ""}`, made: d.made ?? "", body: said(body) })),
+const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name: d.name, note: d.note, find: `${d.find} ${tagsOf(d).map(t => TAGS[t]).join(" ")} ${AREAS[areaOf(d)]}`, text: `${d.description} ${d.headline ?? ""}`, made: d.made ?? "", body: said(body) })),
   { name: "How this site was made", note: "", find: "portfolio website this site design astro typescript three.js webgl sand garden behind the scenes", text: "", made: "", body: "" }];
 ---
 <Page title="All work" description="Every project by Quentin Drucker, with a picture of each: research, games, generative worlds and web toys. Search them by name, topic or tool.">
@@ -23,15 +22,15 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
       <p role="status">{all.length} projects</p>
       <a id="close" class="block tint lacquer" href={at("gallery/")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg><span>Close</span></a>
     </form>
-    <div class="kinds" role="group" aria-label="Show"><button class="block" data-kind="" aria-pressed="true">Everything <small>{all.length}</small></button>{Object.entries(kinds).map(([kind, label]) => <button class="block" data-kind={kind} aria-pressed="false"><Glyph name={mark[kind] ?? kind as GlyphName} />{label} <small>{all.filter(p => p.data.kinds.includes(kind as any)).length}</small></button>)}</div>
+    <div class="kinds" role="group" aria-label="Show"><button class="block" data-kind="" aria-pressed="true">All <small>{all.length}</small></button>{Object.entries(TAGS).map(([kind, label]) => <button class="block" data-kind={kind} aria-pressed="false"><Glyph name={kind as GlyphName} />{label} <small>{all.filter(p => tagsOf(p.data).includes(kind as Tag)).length}</small></button>)}</div>
     <div class="none" hidden><p></p><button class="block" type="button">Show everything</button></div>
     <ul class="found tiles" role="list" aria-label="Search results" hidden></ul>
     <div class="tiles">
       {areas.map(({ area, list }) => <section class={area}><h2 id={area}><span><Glyph name={area} />{AREAS[area]}</span></h2><ul role="list">{list.map(({ id, data: d }) =>
-        <li data-kinds={d.kinds.join(" ")} style={`--own:${d.glow ?? d.paint?.sand ?? "#d8a545"};--sand:${d.paint?.sand ?? "#d8a545"}`}>
+        <li data-kinds={tagsOf(d).join(" ")} style={`--own:${d.glow ?? d.paint?.sand ?? "#d8a545"};--sand:${d.paint?.sand ?? "#d8a545"}`}>
           <a href={d.external ?? at(`work/${id}/`)} target={d.external && "_blank"}>
             <span class="view" data-about={d.description}>{pictured(id) && <img src={at(`thumbs/${id}.webp`)} alt="" width="530" height="398" loading="lazy" decoding="async">}</span>
-            <span class="says"><strong>{d.name}</strong><small>{d.note}</small>{d.senior && <span class="more">{d.description}</span>}<em></em></span>
+            <span class="says"><strong>{d.name}</strong><small>{d.note}</small>{d.senior && <span class="more">{d.description}</span>}<Tags of={d} /><em></em></span>
           </a>
         </li>)}</ul></section>)}
     </div>
@@ -59,7 +58,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
         const query = input.value.trim(), was = move && !calm.matches ? new Map(items.filter(li => li.offsetWidth).map(li => [li, li.getBoundingClientRect()])) : null;
         const hits = query ? find(query) : [], own = hits.some(h => !items[h.i]), shown = query ? hits.filter(h => items[h.i]) : items.map((_, i) => ({ i, word: null })), fits = shown.filter(h => !kind || items[h.i].dataset.kinds!.split(" ").includes(kind));
         for (const [i, li] of items.entries()) { li.hidden = true; if (!query) homes[i].append(li); }
-        for (const { i, word } of fits) { const li = items[i]; li.hidden = false; if (query) found.append(li); li.querySelector("em")!.textContent = word && `Matches “${word}”`; }
+        for (const { i, word } of fits) { const li = items[i]; li.hidden = false; if (query) found.append(li); for (const t of li.querySelectorAll<HTMLElement>("[data-tag]")) t.toggleAttribute("data-on", t.dataset.tag === kind); li.querySelector("em")!.textContent = word && `Matches “${word}”`; }
         found.hidden = !query || !fits.length; for (const s of sections) s.hidden = !!query || !s.querySelector("li:not([hidden])");
         for (const b of buttons) { b.setAttribute("aria-pressed", String(b.dataset.kind === kind)); b.querySelector("small")!.textContent = String(shown.filter(h => !b.dataset.kind || items[h.i].dataset.kinds!.split(" ").includes(b.dataset.kind)).length); }
         itself.hidden = !!query && !own; none.hidden = !!fits.length || own;
@@ -75,7 +74,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
       for (const [i, a] of jumps.entries()) a.onclick = e => { e.preventDefault(); if (kind || input.value) { input.value = kind = ""; change(); } marks[i].scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" }); };
       const near = () => { const seen = marks.filter(m => m.offsetWidth && m.getBoundingClientRect().top < innerHeight * .45).at(-1) ?? marks[0]; for (const [i, a] of jumps.entries()) a.toggleAttribute("aria-current", marks[i] === seen); };
       addEventListener("scroll", near, { passive: true, signal }); near();
-      const keep = () => history.replaceState(history.state, "", location.pathname + (input.value.trim() ? `?q=${encodeURIComponent(input.value.trim())}` : "") + (kind ? `#${kind}` : ""));
+      const keep = () => { const to = new URLSearchParams(); if (input.value.trim()) to.set("q", input.value.trim()); if (kind) to.set("show", kind); history.replaceState(history.state, "", location.pathname + (to.size ? `?${to}` : "")); };
       const change = () => { show(); keep(); setTimeout(() => dispatchEvent(new Event("scroll")), 360); };   // once the tiles are in place, the "More below" bar looks again at how long the page is
       for (const b of buttons) b.onclick = () => { kind = b.dataset.kind!; change(); };
       none.querySelector("button")!.onclick = () => { input.value = kind = ""; change(); input.focus(); };
@@ -84,7 +83,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
       form.onsubmit = e => { e.preventDefault(); if (input.value.trim()) (this.querySelector<HTMLElement>(".found li:not([hidden]) a") ?? (itself.hidden ? null : itself.querySelector("a")))?.click(); };   // Enter opens the best match
       addEventListener("keydown", e => { if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches("input,textarea")) return; e.preventDefault(); input.focus(); input.select(); }, { signal });
 
-      const asked = new URLSearchParams(location.search).get("q") ?? "", hash = location.hash.slice(1); if (buttons.some(b => b.dataset.kind === hash)) kind = hash;
+      const from = new URLSearchParams(location.search), asked = from.get("q") ?? "", only = from.get("show"); if (buttons.some(b => b.dataset.kind === only)) kind = only!;
       input.value = asked; if (asked || kind) show(false);
     }
   }
@@ -106,7 +105,7 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
   .seek kbd{position:absolute;right:13px;font:600 14px/1 "Familjen Grotesk",system-ui,sans-serif;padding:4px 8px;border:1px solid;border-radius:2px;pointer-events:none}.seek input:is(:focus,:not(:placeholder-shown))~kbd{display:none}
   .lead .seek p{margin:0;min-width:92px;font-weight:700;text-align:right;white-space:nowrap}
   #close{min-height:46px;gap:8px}#close svg{width:18px;height:18px;stroke-width:3}
-  .kinds{display:flex;flex-wrap:wrap;gap:12px 8px;margin:10px 0 24px}.kinds .block{padding:0 12px;gap:7px;font-size:16px}.kinds .glyph{width:20px;height:20px;stroke:currentColor;stroke-width:2.8;margin-left:-2px}.kinds .lit{display:none}.kinds small{opacity:.78;font-size:14.5px;min-width:1em}
+  .kinds{display:flex;flex-wrap:wrap;gap:12px 6px;margin:10px 0 24px}.kinds .block{padding:0 10px;gap:6px;font-size:15.5px}.kinds .glyph{width:20px;height:20px;stroke:currentColor;stroke-width:2.8;margin-left:-2px}.kinds .lit{display:none}.kinds small{opacity:.78;font-size:14.5px;min-width:1em}
   .none{padding:34px 0 60px}.lead .none p{font-size:20px;font-weight:600;margin:0 0 18px;overflow-wrap:anywhere}
 
   /* Each kind has a sign from the gallery, hanging on a cord that runs from bar to bar */
@@ -122,8 +121,9 @@ const index = [...areas.flatMap(a => a.list).map(({ data: d, body }) => ({ name:
   .tiles a{--deep:5px;--edge:color-mix(in srgb,var(--own) 76%,#3c1e05);display:flex;flex-direction:column;height:100%;border-radius:3px;overflow:hidden;text-decoration:none;color:var(--ink);background:color-mix(in srgb,var(--own) 9%,#fff8e8);box-shadow:0 var(--deep) 0 var(--edge),0 calc(var(--deep) + 4px) 10px #3c1e054d;transform:translateY(calc(5px - var(--deep)));transition:transform .16s,box-shadow .16s}
   .tiles a:is(:hover,:focus-visible){--deep:11px}.tiles a:active{--deep:1px}.tiles a:focus-visible{outline-offset:2px}
   .view{position:relative;display:block;aspect-ratio:10/7;overflow:hidden;background:var(--sand);border-bottom:4px solid var(--edge)}.lead .view img{margin:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;transition:scale .5s cubic-bezier(.2,.7,.2,1);transform-origin:50% 62%}.tiles a:is(:hover,:focus-visible) img{scale:1.1}
-  .says{display:grid;gap:5px;padding:11px 13px 15px}.says strong{font-size:19px;line-height:1.12;letter-spacing:-.015em;text-wrap:balance}.tiles a:hover strong{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}.says small{font-size:15.5px;line-height:1.3}.says em{font-size:14.5px;line-height:1.3;font-style:normal;font-weight:700}.says em:empty{display:none}
-  .senior a{display:grid;grid-template-columns:minmax(0,12fr) minmax(0,11fr)}.senior .view{aspect-ratio:auto;border:0;border-right:4px solid var(--edge);min-height:220px}.lead .senior .view img{object-position:32% 50%}.senior .says{align-content:center;padding:16px 20px}.senior strong{font-size:25px}.senior small{font-size:16px}.senior .more{font-size:16px;line-height:1.4;margin-top:5px}
+  .says{flex:1;display:flex;flex-direction:column;gap:5px;padding:11px 13px 15px}.says strong{font-size:19px;line-height:1.12;letter-spacing:-.015em;text-wrap:balance}.tiles a:hover strong{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}.says small{font-size:15.5px;line-height:1.3}.says em{font-size:14.5px;line-height:1.3;font-style:normal;font-weight:700}.says em:empty{display:none}
+  .tiles .tags{margin-top:auto;padding-top:7px}.tags [data-on]{box-shadow:0 0 0 2px var(--ink)}
+  .senior a{display:grid;grid-template-columns:minmax(0,12fr) minmax(0,11fr)}.senior .view{aspect-ratio:auto;border:0;border-right:4px solid var(--edge);min-height:220px}.lead .senior .view img{object-position:32% 50%}.senior .says{justify-content:center;padding:16px 20px}.senior strong{font-size:25px}.senior small{font-size:16px}.senior .more{font-size:16px;line-height:1.4;margin-top:5px}
   .found .more{display:none}ul.found{grid-template-columns:repeat(auto-fill,minmax(min(236px,46%),1fr))}
   /* Rest on a project and what it is slides up over the picture */
   @media(hover:hover){.tiles section:not(.senior) .view::after,.found .view::after{content:attr(data-about) / "";position:absolute;inset:0;overflow:hidden;display:grid;align-content:safe center;padding:8px 12px;font-size:15px;line-height:1.25;font-weight:600;background:color-mix(in srgb,var(--own) 14%,#fff8e8);translate:0 101%;transition:translate .26s cubic-bezier(.2,.7,.2,1)}.tiles a:is(:hover,:focus-visible) .view::after{translate:0 0;transition-delay:.55s}}
