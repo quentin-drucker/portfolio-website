@@ -55,6 +55,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     "street-names": { w: 1.6, d: 1.4, h: .66, turn: -.22, near: 4, top: .95, toy: 1.22 },
     "museum-of-one-color": { w: 1.6, d: 1.3, h: .66, turn: -.38, near: 4.1, top: 1.1, toy: 1.22 },
     "wobbly-creatures": { w: 1.6, d: 1.3, h: .66, turn: -.2, near: 4, top: 1, toy: 1.22 },
+    "love-letter": { w: 1.55, d: 1.45, h: .66, turn: -.2, near: 4.1, top: 1.2, toy: 1.12 },
     "pandemic": { w: 1.5, d: 0, h: .66, turn: 0, near: 4.1, top: 1.2, toy: 1.22 },
     "catan": { w: 1.75, d: 0, h: .66, turn: 0, near: 4, top: .35, toy: 1.22 },
     "north-pole": { w: 1.7, d: 0, h: .66, turn: 0, near: 4.2, top: 1.2 },

@@ -3,6 +3,7 @@
 export type Voice = (c: AudioContext, noise: AudioBuffer, out: AudioNode) => () => void;
 import diceFile from "../assets/sounds/dice.mp3?url";
 import tilesFile from "../assets/sounds/tiles.mp3?url";
+import cardsFile from "../assets/sounds/cards.mp3?url";
 import blocksFile from "../assets/sounds/blocks.mp3?url";
 import feetFile from "../assets/sounds/feet.mp3?url";
 import stepsFile from "../assets/sounds/steps.mp3?url";
@@ -119,6 +120,7 @@ export const voices: Record<string, [Voice, number, string]> = {
   "photograph-to-world": [take(leavesFile), LEVEL, "wind in the trees"],
   "swerve": [take(streetFile), LEVEL, "cars on a city street"],
   "carcassonne": [take(tilesFile), LEVEL, "tiles laid on a table"],
+  "love-letter": [take(cardsFile), LEVEL, "cards shuffled and dealt"],
   "claus-for-alarm": [take(snowFile), LEVEL, "winter wind"],
   "photographs": [shutter, .68, "a camera shutter"],
   "jelly": [take(jellyFile), LEVEL, "a wobble"],

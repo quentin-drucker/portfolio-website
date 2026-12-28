@@ -7,6 +7,7 @@ import land from "../data/land.json";
 import seattle from "../data/streets.json";
 import seafloor from "../data/seafloor.json";
 import portrait from "../assets/toys/portrait-in-letters.webp";
+import loveCards from "../assets/toys/love-letter-cards.webp";
 
 type Add = (g: T.Object3D, geo: T.BufferGeometry, mat: T.Material, x?: number, y?: number, z?: number) => T.Mesh;
 interface Tools { add: Add; wood: () => T.Material; small: boolean }
@@ -331,6 +332,31 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     const big = g.userData.alive = new T.Group; big.position.set(.03, .024, .04); big.rotation.y = -.25; g.add(big); const inner = new T.Group; inner.position.x = -.06; big.add(inner); creature(inner, "#8fd14f", .4);
     const kid = new T.Group; kid.position.set(-.33, .036, .27); kid.scale.setScalar(.42); kid.rotation.y = -.15; g.add(kid); creature(kid, "#ff8fc0", 2.1);
     const cap = new T.Group; cap.position.set(.4, .02, -.3); g.add(cap); add(cap, new T.CylinderGeometry(.03, .045, .2, 18), paint("#f3e8d2", .8), 0, .1); add(cap, new T.SphereGeometry(.14, 30, 14, 0, 7, 0, 1.6), paint("#c8261d", .4, { clearcoat: .5 }), 0, .17).scale.y = .8; for (let i = 0; i < 9; i++) { const a = i * 2.4, e = .35 + (i % 3) * .38; add(cap, new T.SphereGeometry(.015, 8, 6), white, Math.sin(e) * Math.cos(a) * .138, .17 + Math.cos(e) * .111, Math.sin(e) * Math.sin(a) * .138); }
+  },
+
+  /* The Princess as a paper theater: the game's own seven sheets, set apart inside a box, with cards and favor tokens in front of it */
+  async "love-letter"(g, { add }) {
+    const sheet = new Image; sheet.src = loveCards.src; await sheet.decode();
+    const map = new T.Texture(sheet); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; map.needsUpdate = true;
+    const W = .66, H = W * 1.397, D = .2, navy = paint("#232c6b", .6), gold = paint("#e9a83c", .45, { clearcoat: .4 }), cream = paint("#fff4dc", .85), red = paint("#b9232b", .4, { clearcoat: .5 });
+    const ink = new T.MeshStandardMaterial({ map, alphaTest: .4, alphaToCoverage: true, roughness: .85, side: T.DoubleSide, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: .12 });
+    /** Picture `i` of the sheet, five to a row. */
+    const cut = (i: number, w = W) => { const p = new T.PlaneGeometry(w, w * 1.397), uv = p.attributes.uv; for (let n = 0; n < 4; n++) uv.setXY(n, (i % 5 + uv.getX(n)) / 5, 1 - ((i / 5 | 0) + 1 - uv.getY(n)) / 2); return p; };
+    const stage = new T.Group; stage.position.set(0, 0, -.17); g.add(stage);
+    let turned = 0; g.userData.alive = { rotation: { get y() { return turned; }, set y(v: number) { turned = v; stage.rotation.y = Math.sin(v * 1.4) * .55; } } };   // sways, so she never turns her back
+    add(stage, new T.CylinderGeometry(.43, .45, .05, 72), gold, 0, .025); add(stage, new T.CylinderGeometry(.405, .405, .012, 72), navy, 0, .056);
+    const box = new T.Group; box.position.set(0, .062, 0); stage.add(box);
+    for (const k of [-1, 1]) { add(box, new RoundedBoxGeometry(.03, H + .06, D + .04, 3, .008), navy, k * (W / 2 + .015), H / 2 + .03); add(box, new T.BoxGeometry(W + .002, .03, D + .04), navy, 0, k > 0 ? H + .045 : .015); add(box, new RoundedBoxGeometry(.03, H + .06, .016, 3, .006), gold, k * (W / 2 + .015), H / 2 + .03, D / 2 + .022); add(box, new RoundedBoxGeometry(W + .06, .03, .016, 3, .006), gold, 0, k > 0 ? H + .045 : .015, D / 2 + .022); }
+    add(box, new T.BoxGeometry(W + .002, H + .002, .02), navy, 0, H / 2 + .03, -D / 2 - .008); add(box, cut(8, W * .94).rotateY(Math.PI), ink, 0, H / 2 + .03, -D / 2 - .0195);
+    [0, .045, .165, .085, .102, .118, .195].forEach((z, i) => add(box, cut(i), ink, 0, H / 2 + .03, -D / 2 + .004 + z));
+    // Played cards on the table, each lying on the one before
+    const flat = (i: number, x: number, z: number, turn: number, y: number) => { const c = new T.Group; c.position.set(x, y, z); c.rotation.y = turn; g.add(c); add(c, new RoundedBoxGeometry(.3, .008, .419, 2, .003), cream, 0, .004); add(c, cut(i, .3).rotateX(-Math.PI / 2), ink, 0, .0086).castShadow = false; };
+    flat(8, -.5, .43, .5, 0); flat(9, -.4, .47, .16, .009); flat(7, -.28, .5, -.14, .018);
+    // Wax-red tokens with a heart, three stacked and two beside them
+    const seal = drawn(256, c => { c.fillStyle = "#b9232b"; c.fillRect(0, 0, 256, 256); c.strokeStyle = c.fillStyle = "#f6cf74"; c.lineWidth = 8; c.beginPath(); c.arc(128, 128, 104, 0, 7); c.stroke(); c.beginPath(); c.moveTo(128, 190); c.bezierCurveTo(40, 128, 72, 62, 128, 102); c.bezierCurveTo(184, 62, 216, 128, 128, 190); c.fill(); });
+    const coin = new T.LatheGeometry([[0, 0], [.08, 0], [.092, .008], [.095, .022], [.092, .036], [.082, .044], [0, .044]].map(([x, y]) => new T.Vector2(x, y)), 56), face = new T.CircleGeometry(.08, 48).rotateX(-Math.PI / 2), print = new T.MeshPhysicalMaterial({ map: seal, roughness: .4, clearcoat: .5 });
+    const token = (x: number, y: number, z: number, turn: number) => { const o = new T.Group; o.position.set(x, y, z); o.rotation.y = turn; g.add(o); add(o, coin, red); add(o, face, print, 0, .0446).castShadow = false; };
+    token(.36, 0, .43, .2); token(.367, .044, .425, -.5); token(.358, .088, .432, .1); token(.56, 0, .5, .3); token(.2, 0, .55, -.25);
   },
 
   /* The world, with cities, the routes between them and cubes of four diseases, and the team of four standing around it */
