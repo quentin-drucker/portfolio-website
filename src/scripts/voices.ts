@@ -21,6 +21,7 @@ import enamelFile from "../assets/sounds/enamel.mp3?url";
 import tickFile from "../assets/sounds/tick.wav?url";
 import dropsFile from "../assets/sounds/drops.mp3?url";
 import typewriterFile from "../assets/sounds/typewriter.mp3?url";
+import keysFile from "../assets/sounds/keys.mp3?url";
 import bowlsFile from "../assets/sounds/bowls.mp3?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -138,6 +139,7 @@ export const voices: Record<string, [Voice, number, string]> = {
   "north-pole": [sleigh, .42, "distant sleigh bells"],
   "stitch-the-sky": [take(clothFile), LEVEL, "thread drawn through cloth"],
   "cpu-scheduler": [clock, .36, "a steady clock"],
+  "pixel-office-for-ai-agents": [take(keysFile), LEVEL, "someone typing"],
   "marble-run-music-box": [notes, .16, "soft notes"],
   "fake-sale-detector": [doorbell, .11, "a shop bell"],
   "rattle-the-desk": [take(blocksFile), LEVEL, "wooden blocks tumbling"],

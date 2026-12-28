@@ -1,0 +1,33 @@
+---
+name: Pixel Office for AI Agents
+note: AI helpers as people you can manage
+description: A pixel-art office where each AI helper is a person at a desk. Click one to see its work, talk to it or let it go.
+find: agent office claude code subagents multi agent orchestration monitor dashboard cubicle workers employees team boss pixel art hire fire checklist voice typing dictation plugin
+order: 16.5
+kinds: [tools]
+object: pixel-office-for-ai-agents
+paint: { sand: "#cbb2c9", accent: "#3b2f47" }
+glow: "#9a4f8f"
+links:
+  - { label: Try the demo, href: "https://quentin-drucker.github.io/pixel-office-for-ai-agents/" }
+  - { label: Code, href: "https://github.com/quentin-drucker/pixel-office-for-ai-agents" }
+ai: true
+made: "December 2026. Python and JavaScript, with the art drawn in code. I designed and directed it, and built it with Claude Code. Not affiliated with Anthropic."
+---
+import Film from "../../components/Film.astro";
+
+<Film src="https://quentin-drucker.github.io/pixel-office-for-ai-agents/trailer.mp4" level={0.6} poster="media/toys/office.jpg" label="A pixel-art office where AI agents work in cubicles, chat over coffee, get hired and fired, and show their work when clicked" small="media/small/pixel-office-for-ai-agents.mp4" sections={[[0, "Good morning"], [12.5, "Look at their work"], [30, "Coffee break"], [40, "Hire, message, stop, fire"], [60, "Every chat, and its history"]]}>Filmed in the office itself, with made-up agents. It starts silently. Click or tap it for sound.</Film>
+
+When an AI coding assistant takes on a big job, it often splits the work between several helpers, called agents. You mostly see a list of names. I wanted to know what they were doing, so I gave them an office.
+
+Every agent of a Claude Code chat gets a cubicle, a name plate with the time worked, and a lit sign with its latest step, taken from the log it writes. Click someone to see their checklist, the pictures they looked at and the lines they changed. You can send them a message, give them a new role, hire someone or let someone go. The big desk is Claude, who runs the team, and talking to it there is the same conversation as the chat. You can type or speak, and Tab fills in a suggested next message.
+
+The hard part was that a web page can't control an agent. Only Claude can. So a click leaves a note, a small script notices it and wakes Claude, and Claude does what you asked. That takes a few seconds, and at first it looked broken: I fired someone, and they just sat there. Now an envelope flies from desk to desk, and someone who is fired packs a box and walks out. When there is an answer you haven't seen, an exclamation mark hops over Claude's head.
+
+It runs on your own computer, and a click never counts as permission for something risky, like deleting files. That still needs a yes in the chat.
+
+*All offices* puts every open chat on one street, with the earlier ones below to look back at. Agents who are done get coffee, nap on the couch and joke about the boss. Neighbors chat while they work: "Hey Pickle, still on for movie night?" That part is made up. The office has quiet sounds too, and a battery that shows how much of my Claude plan is left.
+
+![A pixel-art office: Claude at a big desk in front, and a row of cubicles below, each with a person, a name plate and a lit sign saying what they are doing. A break room with a couch, a vending machine and a coffee machine](../../assets/toys/pixel-office.webp)
+
+The live demo is an office of made-up agents building a bakery's website. Nobody there can really read your messages, but you can click, hire and fire as much as you like.
