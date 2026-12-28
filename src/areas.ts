@@ -5,6 +5,6 @@ export type Area = keyof typeof AREAS;
 interface Sorted { senior: boolean; course: boolean; kinds: string[] }
 export const areaOf = (p: Sorted): Area => p.senior ? "senior" : p.kinds.includes("research") ? "studies" : (p.kinds.find(k => k in AREAS) ?? "tools") as Area;
 /** Everything a project counts as. These are the filters on All work, and are shown on each project. */
-export const TAGS = { research: "Research", games: AREAS.games, art: AREAS.art, toys: AREAS.toys, tools: AREAS.tools, course: "Made for a class" } as const;
+export const TAGS = { research: "Research", games: AREAS.games, art: AREAS.art, toys: AREAS.toys, tools: AREAS.tools, course: "Class project" } as const;
 export type Tag = keyof typeof TAGS;
 export const tagsOf = (p: Sorted) => [...p.kinds, ...(p.course ? ["course"] : [])] as Tag[];

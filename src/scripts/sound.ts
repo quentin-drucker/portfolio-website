@@ -88,7 +88,8 @@ const fetchGate = () => { fetch(gateFile).then(r => r.arrayBuffer()).then(b => c
 export function gate(opens: boolean) {
   here ||= !!document.getElementById("sound"); const c = ready(); if (!c || !gates) return;
   const s = c.createBufferSource(); take = (take + 1 + Math.floor(Math.random() * 3)) % 4;   // never the same take twice in a row
-  s.buffer = gates; s.playbackRate.value = .97 + Math.random() * .06; s.connect(c.destination); s.start(0, (take + (opens ? 0 : 4)) * .8, .75);
+  s.buffer = gates; s.playbackRate.value = .97 + Math.random() * .06; s.connect(c.destination); s.start(c.currentTime + .7, (take + (opens ? 0 : 4)) * .8, .75);
+  puff(.05, 420, 1.1, .6);   // sand gives way while the gate moves; the recording ends with it
 }
 
 /** An object came to rest in front: the sand lets out a breath. */

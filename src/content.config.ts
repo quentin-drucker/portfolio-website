@@ -20,7 +20,7 @@ const projects = defineCollection({
     links: z.array(z.object({ label: z.string(), href: z.url() })).default([]),   // the first is the main button
     senior: z.boolean().default(false),     // one of the big research projects of several years: listed first, behind the velvet ropes
     years: z.string().optional(),           // how long that took, for its brass plate: "Junior to senior year"
-    course: z.boolean().default(false),     // made for a class: a tag and a filter
+    course: z.boolean().default(false),     // a class project: a tag and a filter
     more: z.string().default("Read the study"),   // the link down to a case study
     partner: z.string().optional(),         // who it was made with, for search engines; say so in `made` too
     made: z.string().optional(),            // tools, credits, advisor

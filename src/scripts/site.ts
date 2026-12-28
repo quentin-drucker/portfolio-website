@@ -42,7 +42,7 @@ async function start() {
 
 function arrive() {
   const here = where(), wire = document.getElementById("wire");
-  if (first || !isWork(location.pathname)) scene?.go(here); else setTimeout(() => scene?.go(where()), 480);   // the garden holds still until the gate is open
+  if (first || !isWork(location.pathname)) scene?.go(here); else setTimeout(() => scene?.go(where()), 1230);   // the garden holds still until the gate is open
   arrived = performance.now();
   document.querySelectorAll<HTMLElement>("[data-turn]").forEach(b => b.onclick = () => scene?.turn(+b.dataset.turn!));
   const quiet = document.getElementById("sound"), say = (on: boolean) => { quiet!.setAttribute("aria-checked", String(on)); quiet!.querySelector("b")!.textContent = on ? "on" : "off"; };
@@ -85,7 +85,7 @@ function pass(opens: boolean, at: NonNullable<typeof starts>) {
   const lead = document.querySelector<HTMLElement>(".lead:has(.index)"); if (!lead) return;
   const [sand, accent] = where().colors; lead.style.setProperty("--bg", sand); lead.style.setProperty("--ac", accent);   // the garden changes color, the list does not: redrawing it at every step is slow
   const { x, y, r } = at, img = tile(lead, at.id), far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / GATE, box = lead.getBoundingClientRect(), size = far / GATE;   // the rim ends outside the window
-  const time: KeyframeAnimationOptions = { duration: opens ? 440 : 380, easing: opens ? "cubic-bezier(.45,0,.4,1)" : "cubic-bezier(.6,0,.55,1)", direction: opens ? "normal" : "reverse", fill: "both" };
+  const time: KeyframeAnimationOptions = { duration: opens ? 1190 : 1130, easing: opens ? "cubic-bezier(.45,0,.4,1)" : "cubic-bezier(.6,0,.55,1)", direction: opens ? "normal" : "reverse", fill: "both" };
   const add = (name: string) => { const e = document.createElement("div"); e.className = name; e.ariaHidden = "true"; document.body.append(e); return e; };
   const hole = (r: number) => `circle(${r}px at ${x - box.x}px ${y - box.y}px)`, rim = add("gate"), all = [lead.animate([{ clipPath: hole(0) }, { clipPath: hole(img ? 0 : r), offset: .1 }, { clipPath: hole(r), offset: .1 }, { clipPath: hole(far) }], time)];
   Object.assign(rim.style, { left: x - size + "px", top: y - size + "px", width: size * 2 + "px", height: size * 2 + "px" });
@@ -121,9 +121,33 @@ document.addEventListener("astro:before-preparation", e => {
 });
 document.addEventListener("astro:after-swap", () => {
   const mine = way; way = null; root.classList.remove("gating"); if (!mine) return;
-  if (mine === "closes") { document.getElementById("main")!.animate([{ opacity: 0 }, { opacity: 1 }], 180); return; }
+  if (mine === "closes") { if (where().view !== "page") document.getElementById("main")!.animate([{ opacity: 0 }, { opacity: 1 }], 180); return; }
   const img = tile(document, starts!.id), box = img?.getBoundingClientRect(); if (box && !scrollY && !location.hash && box.bottom > innerHeight) img!.closest("li")!.scrollIntoView({ block: "center", behavior: "instant" });   // the list opens where the project's tile is
   pass(true, starts!);
+});
+/** Résumé, About and the story of the site slide in over the garden, and off again. Each part moves by the edge it is attached to, so no cut side shows: the panel from the right, the wide part below it from the bottom. On a phone both rise from below. Between two of these pages the panel stays and only its text changes. */
+function slide(opens: boolean) {
+  const lead = document.querySelector<HTMLElement>("article .lead"), study = document.querySelector<HTMLElement>("article .study"); if (!lead) return;
+  const up = `0 ${innerHeight + 60}px`, top = study?.getBoundingClientRect().top ?? 0; lead.style.setProperty("--at", scrollY + "px");   // while it moves, its border hangs on the panel, not on the window
+  const time: KeyframeAnimationOptions = opens ? { duration: 340, easing: "cubic-bezier(.2,.75,.25,1)", fill: "backwards" } : { duration: 230, easing: "cubic-bezier(.5,0,.9,.5)", fill: "forwards" };
+  const move = (e: HTMLElement, away: Keyframe, home: Keyframe) => e.animate(opens ? [away, home] : [home, away], time);
+  const all = [move(lead, { translate: phone.matches ? up : `${lead.offsetWidth + 60}px 0` }, { translate: "0 0" })];
+  if (study) all.push(top < 0 ? move(study, { opacity: 0 }, { opacity: 1 }) : move(study, { translate: phone.matches ? up : `0 ${Math.max(0, innerHeight - top) + 60}px` }, { translate: "0 0" }));   // deep in the text its top border is out of sight, so it fades
+  if (opens) { for (const m of all) m.pause(); requestAnimationFrame(() => requestAnimationFrame(() => all.forEach(m => m.play()))); all[0].finished.then(() => lead.style.removeProperty("--at"), () => {}); }   // the new page's first, heavy frames pass before it moves
+  document.getElementById("below")?.animate(opens ? [{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: opens ? 520 : 100, fill: "forwards" });   // the bar comes after its panel and goes before it
+  return Promise.allSettled(all.map(m => m.finished));
+}
+let slid = false;
+document.addEventListener("astro:before-preparation", e => {
+  const next = e as any, load = next.loader; slid = where().view === "page" && !isWork(next.from.pathname); if (calm || !slid || isWork(next.to.pathname)) return;
+  next.loader = async () => {
+    await load(); if (!next.newDocument || next.signal.aborted || where(next.newDocument).view === "page") return;
+    await slide(false);
+  };
+});
+document.addEventListener("astro:after-swap", () => {
+  if (calm || where().view !== "page" || document.querySelector(".index")) return;   // All work has its gate
+  if (slid) document.querySelector(".lead")?.animate([{ opacity: .2 }, { opacity: 1 }], 160); else slide(true);
 });
 let before = "";   // where Close returns to: the opening page, the gallery or a text page, never the project just read
 document.addEventListener("astro:before-swap", e => { const { pathname } = (e as any).from; if (!pathname.startsWith(home() + "work/")) before = pathname; });
