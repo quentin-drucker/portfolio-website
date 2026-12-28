@@ -125,23 +125,24 @@ document.addEventListener("astro:after-swap", () => {
   const img = tile(document, starts!.id), box = img?.getBoundingClientRect(); if (box && !scrollY && !location.hash && box.bottom > innerHeight) img!.closest("li")!.scrollIntoView({ block: "center", behavior: "instant" });   // the list opens where the project's tile is
   pass(true, starts!);
 });
-/** Résumé, About and the story of the site slide in over the garden, and off again: from the side, or from below on a phone. Between two of them the panel stays and only its text changes. */
+/** Résumé, About and the story of the site slide in over the garden, and off again. Each part moves by the edge it is attached to, so no cut side shows: the panel from the right, the wide part below it from the bottom. On a phone both rise from below. Between two of these pages the panel stays and only its text changes. */
 function slide(opens: boolean) {
-  const panel = document.querySelector<HTMLElement>("article"), lead = panel?.querySelector(".lead"); if (!panel || !lead) return;
-  const wide = (panel.querySelector(".study")?.getBoundingClientRect().top ?? innerHeight) < innerHeight; panel.style.setProperty("--at", scrollY + "px");   // while it moves, its border hangs on the panel, not on the window
-  const away = phone.matches ? `0 ${innerHeight}px` : `${wide ? innerWidth : innerWidth - lead.getBoundingClientRect().x + 60}px 0`;
-  const time: KeyframeAnimationOptions = opens ? { duration: 340, easing: "cubic-bezier(.2,.75,.25,1)" } : { duration: 230, easing: "cubic-bezier(.5,0,.9,.5)" }; time.fill = opens ? "backwards" : "forwards";
-  if (!opens) document.getElementById("below")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: "forwards" });
-  const move = panel.animate(opens ? [{ translate: away }, { translate: "0 0" }] : [{ translate: "0 0" }, { translate: away }], time); 
-  if (opens) { move.pause(); requestAnimationFrame(() => requestAnimationFrame(() => move.play())); move.finished.then(() => panel.style.removeProperty("--at"), () => {}); }   // the new page's first, heavy frames pass before it moves
-  return move;
+  const lead = document.querySelector<HTMLElement>("article .lead"), study = document.querySelector<HTMLElement>("article .study"); if (!lead) return;
+  const up = `0 ${innerHeight + 60}px`, top = study?.getBoundingClientRect().top ?? 0; lead.style.setProperty("--at", scrollY + "px");   // while it moves, its border hangs on the panel, not on the window
+  const time: KeyframeAnimationOptions = opens ? { duration: 340, easing: "cubic-bezier(.2,.75,.25,1)", fill: "backwards" } : { duration: 230, easing: "cubic-bezier(.5,0,.9,.5)", fill: "forwards" };
+  const move = (e: HTMLElement, away: Keyframe, home: Keyframe) => e.animate(opens ? [away, home] : [home, away], time);
+  const all = [move(lead, { translate: phone.matches ? up : `${lead.offsetWidth + 60}px 0` }, { translate: "0 0" })];
+  if (study) all.push(top < 0 ? move(study, { opacity: 0 }, { opacity: 1 }) : move(study, { translate: phone.matches ? up : `0 ${Math.max(0, innerHeight - top) + 60}px` }, { translate: "0 0" }));   // deep in the text its top border is out of sight, so it fades
+  if (opens) { for (const m of all) m.pause(); requestAnimationFrame(() => requestAnimationFrame(() => all.forEach(m => m.play()))); all[0].finished.then(() => lead.style.removeProperty("--at"), () => {}); }   // the new page's first, heavy frames pass before it moves
+  document.getElementById("below")?.animate(opens ? [{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: opens ? 520 : 100, fill: "forwards" });   // the bar comes after its panel and goes before it
+  return Promise.allSettled(all.map(m => m.finished));
 }
 let slid = false;
 document.addEventListener("astro:before-preparation", e => {
   const next = e as any, load = next.loader; slid = where().view === "page" && !isWork(next.from.pathname); if (calm || !slid || isWork(next.to.pathname)) return;
   next.loader = async () => {
     await load(); if (!next.newDocument || next.signal.aborted || where(next.newDocument).view === "page") return;
-    await slide(false)?.finished.catch(() => {});
+    await slide(false);
   };
 });
 document.addEventListener("astro:after-swap", () => {
