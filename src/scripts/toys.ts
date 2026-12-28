@@ -480,7 +480,7 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     add(buoy, new T.CylinderGeometry(.026, .026, .008, 24), pink, 0, .198); add(buoy, new T.CylinderGeometry(.012, .014, .028, 16), white, 0, .216); add(buoy, new T.SphereGeometry(.012, 16, 10), pink, 0, .232);
     add(buoy, new T.LatheGeometry([[.004, .046], [.012, .044], [.017, .03], [.02, .012], [.028, 0]].map(([x, y]) => new T.Vector2(x, y)), 28), new T.MeshStandardMaterial({ color: "#d9a545", metalness: 1, roughness: .28, side: T.DoubleSide }), 0, .11); add(buoy, new T.CylinderGeometry(.004, .004, .045, 8), pink, 0, .176);
   },
-  /* One cubicle of the office, a cube for every pixel of the page's own drawing: somebody in headphones, typing */
+  /* One cubicle of the office, a cube for every pixel of the page's own drawing: Pickle from the demo, typing under a lit sign */
   "pixel-office-for-ai-agents"(g, { add }) {
     const U = .0213, ink = "#2f2438", r = dice(31), clay = new T.MeshStandardMaterial({ vertexColors: true, roughness: .82 }), all = new T.Group; g.add(all);
     type Dye = string | ((x: number, y: number, z: number) => string | null);
@@ -511,14 +511,17 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     const c = cubes(), { fill } = c;
     // Floorboards, and three walls of teal cloth with a pale rail on top.
     fill(-1, 0, 0, W + 2, 2, D, (x, _, z) => z % 6 === 5 || (x + 40 + (z / 6 | 0) * 17) % 26 === 0 ? "#6b4a3d" : ["#8d6350", "#956a55", "#855c4a"][((z / 6 | 0) * 5 + ((x + 40 + (z / 6 | 0) * 17) / 26 | 0)) % 3]);
-    const cloth: Dye = (_, y) => y > 36 ? "#e9dcc3" : y === 36 || y < 4 ? "#3f626c" : r() < .07 ? "#6f9aa1" : "#5d8790";
-    fill(0, 2, 0, W, 37, 2, cloth); fill(0, 2, 2, 2, 37, 31, cloth); fill(W - 2, 2, 2, 2, 37, 23, cloth);
-    for (const x of [18, 35]) fill(x, 4, 1, 1, 32, 1, "#4b717b"); fill(0, 2, 33, 2, 37, 1, ink); fill(W - 2, 2, 25, 2, 37, 1, ink);
-    // The desk goes around the corner, with two drawers in front.
+    const cloth: Dye = (_, y) => y > 33 ? "#e9dcc3" : y === 33 || y < 4 ? "#3f626c" : r() < .07 ? "#6f9aa1" : "#5d8790";
+    fill(0, 2, 0, W, 34, 2, cloth); fill(0, 2, 2, 2, 34, 31, cloth); fill(W - 2, 2, 2, 2, 34, 23, cloth);
+    for (const x of [18, 35]) fill(x, 4, 1, 1, 29, 1, "#4b717b"); fill(0, 2, 33, 2, 34, 1, ink); fill(W - 2, 2, 25, 2, 34, 1, ink);
+    // The sign stands on two posts on the back wall, and a speech bubble stands on the sign, as in the office.
+    for (const x of [7, 44]) fill(x, 36, 0, 3, 4, 2, ink); fill(0, 40, 0, W, 11, 3, (x, y, z) => z === 2 && x > 0 && x < W - 1 && y > 40 && y < 50 ? "#17131f" : y === 50 ? "#5b4a69" : ink);
+    fill(30, 51, 0, 3, 1, 3, "#fffdf8"); fill(30, 52, 0, 5, 1, 3, "#fffdf8");
+    fill(27, 53, 0, 18, 8, 3, (x, y, z) => (x === 27 || x === 44) && (y === 53 || y === 60) ? null : z === 2 && (y === 56 || y === 57) && x > 29 && x < 42 && x % 5 < 2 ? ink : "#fffdf8");
+    // The desk goes around the corner, with a name plate in front.
     const top: Dye = (x, _, z) => (x * 3 + z * 7) % 23 === 0 ? "#dcab70" : "#eabd82";
     fill(2, 16, 5, 16, 2, 21, top); fill(2, 16, 25, 50, 2, 15, top); fill(2, 16, 39, 50, 1, 1, "#c98f58"); fill(17, 16, 5, 1, 1, 20, "#c98f58"); fill(3, 2, 6, 2, 14, 18, "#9c683d");
-    fill(3, 2, 36, 48, 14, 3, (x, y, z) => { const k = x < 27 ? x - 5 : x - 29; return z === 38 && y > 4 && y < 15 && k > -1 && k < 20 && (k === 0 || k === 19 || y === 5 || y === 14) ? "#8a5a3a" : y < 3 ? "#8a5a3a" : "#b67e4d"; });
-    for (const x of [12, 36]) fill(x, 10, 39, 6, 1, 1, "#f3d081");
+    fill(3, 2, 36, 48, 14, 3, (_, y) => y < 3 ? "#8a5a3a" : "#b67e4d"); fill(4, 3, 39, 46, 12, 1, (x, y) => (x === 4 || x === 49) && (y === 3 || y === 14) ? null : x === 4 || x === 49 || y === 3 || y === 14 ? ink : "#5c3a2a");
     // On the desk: keyboard, coffee and a plant.
     fill(26, 18, 27, 16, 1, 6, "#d8cfc4"); fill(27, 19, 28, 14, 1, 4, (x, _, z) => (x + z) % 2 ? "#fbf6ec" : "#b9afbb");
     fill(45, 18, 31, 5, 5, 5, (x, y, z) => { const e = +(x === 45 || x === 49) + +(z === 31 || z === 35); return !e ? "#7a4a2d" : y === 19 ? "#f2b632" : "#fbf6ec"; }); fill(44, 19, 33, 1, 3, 1, "#fbf6ec");
@@ -550,8 +553,28 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     const code = drawn(1, () => 0), pen = (code.image.width = 18, code.image.height = 12, code.image.getContext("2d")!) as CanvasRenderingContext2D; code.magFilter = T.NearestFilter; code.minFilter = T.LinearFilter; code.generateMipmaps = false;
     add(desk, new T.PlaneGeometry(18 * U, 12 * U), new T.MeshStandardMaterial({ map: code, roughness: .35, emissive: "#ffffff", emissiveMap: code, emissiveIntensity: .75 }), 0, 11 * U, 2.15 * U).castShadow = false;
     const lines = Array.from({ length: 12 }, (_, i) => [[0, 2, 4, 2][i % 4], 4 + Math.floor(r() * 8), ["#f3d081", "#94bd8c", "#e498ac", "#a9c4e6"][Math.floor(r() * 4)]] as const);
+    // What is written on the plate and on the sign. Every light of the sign is one cube wide.
+    const board = (w: number, h: number, size: number) => { const t = drawn(1, () => 0), k = t.image as HTMLCanvasElement; k.width = w * size; k.height = h * size; const p = k.getContext("2d")!; p.scale(size, size); return [t, p] as const; };
+    const [plate, words] = board(44, 10, 16); words.fillStyle = "#5c3a2a"; words.fillRect(0, 0, 44, 10); words.fillStyle = "#f3bd4a"; words.fillRect(0, 0, 1.4, 10); words.textBaseline = "alphabetic";
+    const write = (text: string, x: number, y: number, size: number, dye: string) => { words.fillStyle = dye; words.font = `700 ${size}px 'Familjen Grotesk',sans-serif`; words.fillText(text, x, y); };
+    write("Pickle", 3, 4.8, 5.2, "#fbf6ec"); write("Order form builder", 3, 8.9, 3.7, "#ecd3ae"); words.textAlign = "right"; write("10 min", 42.6, 4.7, 4.2, "#ffd873");
+    add(room, new T.PlaneGeometry(44 * U, 10 * U), new T.MeshStandardMaterial({ map: plate, roughness: .7 }), 27 * U, 9 * U, 40.1 * U).castShadow = false;
+    const [lit, lamp] = board(52, 9, 8), word = [
+      "#   #  ###  ####  #   # ### #   #  ### ",
+      "#   # #   # #   # #  #   #  ##  # #   #",
+      "#   # #   # #   # # #    #  ##  # #    ",
+      "# # # #   # ####  ##     #  # # # # ###",
+      "# # # #   # # #   # #    #  #  ## #   #",
+      "## ## #   # #  #  #  #   #  #  ## #   #",
+      "#   #  ###  #   # #   # ### #   #  ### "];
+    const show = (beat: number) => {
+      lamp.fillStyle = "#17131f"; lamp.shadowBlur = 0; lamp.fillRect(0, 0, 52, 9); lamp.fillStyle = "#7dffa8"; lamp.shadowColor = "#2fe07a"; lamp.shadowBlur = 7;
+      for (let y = 0; y < 7; y++) for (let x = 0; x < 46; x++) if (x < 5 ? x % 2 === 0 && 7 - y <= 2 + Math.abs((beat + x * 3) % 8 - 4) : word[y][x - 7] === "#") lamp.fillRect(x + 3.08, y + 1.08, .84, .84);
+      lit.needsUpdate = true;
+    };
+    add(room, new T.PlaneGeometry(52 * U, 9 * U), new T.MeshStandardMaterial({ map: lit, roughness: .5, emissive: "#ffffff", emissiveMap: lit, emissiveIntensity: .9 }), 27 * U, 45.5 * U, 3.1 * U).castShadow = false;
     const type = (beat: number) => {
-      arms.forEach((a, k) => { a.rotation.x = .07 - (beat % 2 === k ? .13 : 0); }); neck.rotation.x = .05 + (beat % 8 < 4 ? .035 : 0);
+      show(beat); arms.forEach((a, k) => { a.rotation.x = .07 - (beat % 2 === k ? .13 : 0); }); neck.rotation.x = .05 + (beat % 8 < 4 ? .035 : 0);
       const row = beat / 10 | 0; pen.fillStyle = "#2b3350"; pen.fillRect(0, 0, 18, 12); for (let i = 0; i < 5; i++) { const [x, w, dye] = lines[(row + i) % 12], n = i < 4 ? w : Math.min(w, 1 + beat % 10); pen.fillStyle = dye; pen.fillRect(1 + x, 1 + i * 2, n, 1); if (i === 4 && beat % 2) { pen.fillStyle = "#ffffff"; pen.fillRect(2 + x + n, 9, 1, 1); } } code.needsUpdate = true;
     };
     let turned = 0, last = 7; type(last); g.userData.alive = { rotation: { get y() { return turned; }, set y(v: number) { turned = v; all.rotation.y = Math.sin(v * 1.2) * .1; const beat = 7 + (v * 12 | 0); if (beat !== last) type(last = beat); } } };   // types and sways a little, so the open side stays in front
