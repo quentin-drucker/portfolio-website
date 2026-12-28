@@ -1,0 +1,87 @@
+---
+name: How Much of Love Letter Is Luck?
+note: A card game, taken apart
+headline: Skill rules a table of two. Luck runs a table of six
+description: Does the card game Love Letter reward skill? Millions of simulated rounds say it depends on how many people sit down.
+find: board game cards princess guard spy bluffing deduction card counting simulation statistics probability game theory monte carlo ai bot strategy three.js paper theater
+order: 3.5
+kinds: [research, games]
+object: love-letter
+paint: { sand: "#b6b9dc", accent: "#2a2f78" }
+glow: "#e4577a"
+links:
+  - { label: Play it, href: "https://quentin-drucker.github.io/how-much-of-love-letter-is-luck/play.html" }
+  - { label: All results, href: "https://quentin-drucker.github.io/how-much-of-love-letter-is-luck/results.html" }
+  - { label: Code, href: "https://github.com/quentin-drucker/how-much-of-love-letter-is-luck" }
+ai: true
+made: Independent project, 2026. JavaScript, three.js. Love Letter was designed by Seiji Kanai; the 2019 edition is illustrated by Andrew Bosley and published by Z-Man Games. This is an unofficial fan project, and not affiliated with any of them.
+---
+import { Image } from "astro:assets";
+import Film from "../../components/Film.astro";
+import Lines from "../../components/Lines.astro";
+import Hundred from "../../components/love-letter/Hundred.astro";
+import looks from "../../assets/love-letter-looks.webp";
+import data from "../../data/love-letter.json";
+
+export const seats = ["2 players", "3", "4", "5", "6 players"];
+
+## The question
+
+Love Letter is played with 21 cards. You hold one, draw one, and play one of the two. Each card does something small: a Guard guesses what someone holds, a Baron compares two hands, a Handmaid keeps you safe for a turn. The last player standing wins the round, or the highest card if the deck runs out.
+
+It takes a few minutes, and losing often feels like bad luck. I wanted to know how often it really is.
+
+<Film src="https://quentin-drucker.github.io/how-much-of-love-letter-is-luck/trailer.mp4" level={0.7} poster="media/love-letter/film.jpg" label="A layered paper Princess card tilts, cards are dealt on a starry table, a Guard guesses a rival's card, the table changes through several looks, and a last guess wins the game" sections={[[0, "The Princess"], [3.75, "Playing a card"], [13.1, "Five looks"], [16.9, "Advice"], [19.7, "Watching"], [22.5, "The last guess"]]}>The project's trailer. It starts silently. Click or tap it for sound.</Film>
+
+## One strong player, many tables
+
+I built two kinds of player. The casual one knows the rules and plays sensibly, but never counts cards. The strong one tracks every card it has seen and weighs what each rival could still be holding.
+
+Then I sat one strong player down with casual ones. Each square below is one game out of a hundred, played to the last favor token. The black line is what an equal share would give.
+
+<figure class="wide"><Hundred /><figcaption>Games won by the strong player among casual rivals. Filled squares are its wins, and everything under the black line is an equal share. Every percentage is within 0.3 points.</figcaption></figure>
+
+With two players, skill mostly decides the game: the strong player wins 85 percent. With six it wins 27 percent. That is still well above its share of 17, but it loses most evenings.
+
+The length of a game matters as much as the cards. In a single two-player round, the same strong player wins only 67 percent of the time. Playing to six tokens is what turns a small edge into a large one.
+
+## The same cards, played twice
+
+There is a more direct way to see luck. I dealt 200,000 two-player games, then played each deal again with the players in each other's chairs.
+
+In 50 percent of them the same chair won both times, so the cards settled it. In 41 percent the strong player won from both sides. The casual player managed that in 9 percent.
+
+## Which style wins
+
+I also wrote players with a temperament: aggressive, defensive, greedy for high cards, always chasing the Spy. None of the extremes came out on top. The best was a mix whose weights evolved over many generations of play, and the mix it settled on was different for each table size.
+
+The only thing that beat it was thinking ahead. A player that imagines 1,000 ways the round could go before each move won 57 percent of its two-player games against the evolved mix.
+
+<div class="wide pair">
+<figure><Lines steps={seats} max={70} series={[{ name: "Princess", values: data.princess, strong: true }, { name: "Equal share", values: data.fair, dashed: true }]} /><figcaption>How often you win a round when you are dealt the Princess. The dashed line is an equal share.</figcaption></figure>
+<figure><Lines steps={seats} max={70} series={[{ name: "Baron", values: data.baron, strong: true }, { name: "Equal share", values: data.fair, dashed: true }]} /><figcaption>The same for the Baron, one of the best cards for two players and one of the worst for six.</figcaption></figure>
+</div>
+
+The Princess surprised me most. She is the highest card, but playing or discarding her knocks you out. With three players, being dealt her slightly hurts. With six, she wins 63 percent of rounds. The reason is the deck: with six players, 99 percent of rounds run until it is empty, and then the highest card wins.
+
+The Countess talks too much. You must play her when you also hold the King or a Prince, so playing her is a confession. Depending on the table, her player really had one of those cards 48 to 74 percent of the time. Counting cards alone would suggest about 18.
+
+## How it works
+
+The rules live in an engine with no graphics, so the simulations and the game in the browser run the same code. Every computer player gets only what a person in that seat could see. Tests check this, along with the awkward cases: everyone protected at once, a Prince when the deck is empty, a tie for the highest card.
+
+I wrote down the questions and how I would measure them before the main runs. The deals used for tuning were kept apart from the ones used for results, and players swapped chairs on the same deals, so nobody was handed a better set of cards.
+
+The board game's own art belongs to its publisher, so I made ten new characters and four ways to draw them. The default is a paper theater, where each card is seven cut sheets at different depths. My own deck, photographed and straightened, is there as a fifth look.
+
+<figure class="wide"><Image src={looks} alt="The same Love Letter table in four looks: a navy and rose block print, stained glass light on a stone floor, embroidery on linen, and the real cards on green cloth" widths={[640, 1100, 1600]} sizes="100vw" style="display:block;width:100%;height:auto" /><figcaption>One moment of one game in four of the five looks: block print, stained glass, embroidery and the real deck.</figcaption></figure>
+
+At the table you can ask for advice. It deals the unseen cards in 2,000 ways that fit what you know, plays each of your moves to the end, and shows how often it won.
+
+## What it cannot claim
+
+- These are computer players. Nobody has tested them against people yet.
+- "Best" means the best of what I tried, not perfect play.
+- None of them bluff on purpose, and bluffing is a good part of the fun.
+- "Casual" is my idea of a casual player. A different one would move the numbers.
+- I checked the rules against published rules for the 2019 edition, not against every printing.

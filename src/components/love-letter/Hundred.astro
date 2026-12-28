@@ -1,0 +1,17 @@
+---
+// One hundred games at each table size: a filled square is a game the strong player won, the outline is an equal share.
+import data from "../../data/love-letter.json";
+const tables = data.casual.map((won, i) => ({ players: i + 2, won, fair: data.fair[i] }));
+---
+<div class="hundred" role="img" aria-label={tables.map(t => `${t.players} players: the card counter wins ${t.won}% of games, an equal share is ${t.fair}%`).join("; ")}>
+  {tables.map(t => <div>
+    <svg viewBox="-1 -1 102 102" aria-hidden="true">{Array.from({ length: 100 }, (_, i) => <rect class:list={{ won: i < Math.round(t.won) }} x={i % 10 * 10 + 1} y={91 - Math.floor(i / 10) * 10} width="8" height="8" rx="1.5" />)}
+      <path d={(f => `M0 ${100 - Math.ceil(f / 10) * 10}H${(f % 10 || 10) * 10}V${100 - Math.floor(f / 10) * 10 - (f % 10 ? 0 : 0)}H100`)(Math.round(t.fair))} /></svg>
+    <p><strong>{Math.round(t.won)}</strong> of 100<br />{t.players} players</p></div>)}
+</div>
+<style>
+  .hundred{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,2.4vw,26px);padding-top:10px}
+  svg{display:block;width:100%;height:auto;overflow:visible}rect{fill:none;stroke:var(--ink);stroke-width:.8;opacity:.45}.won{fill:var(--ac);stroke:var(--ac);opacity:1}
+  path{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}p{margin:10px 0 0;font-size:15px;line-height:1.35;text-align:center}strong{font-size:1.5em}
+  @media(max-width:760px){.hundred{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:20px}.hundred>div{grid-column:span 2}.hundred>div:nth-child(4){grid-column:2/span 2}}
+</style>
