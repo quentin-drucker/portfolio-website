@@ -16,10 +16,10 @@ const preview = existsSync(`public/previews/${project.id}.jpg`) ? `previews/${pr
 const study = headings.length > 0;   // a page with sections is a case study and gets the full width below its opening
 ---
 <Page title={name} heading={headline} description={description} object={object} paint={paint} preview={preview} facts={work(project, preview ?? "preview.jpg")} more={study ? more : undefined}>
+  {links.length > 0 && <div class="links">{links.map((l, i) => <a class={i ? "block" : "go"} href={l.href}>{l.label}</a>)}</div>}
   <Tags of={project.data} link />
   {study && <p class="intro">{description}</p>}
   {!study && <Content />}
-  {links.length > 0 && <div class="links">{links.map((l, i) => <a class={i ? "block" : "go"} href={l.href}>{l.label}</a>)}</div>}
   {made && <p class="made">{made}{ai && " I used AI to speed up development."}</p>}
   {study && <div id="study" class="study" slot="study"><Content /></div>}
   <nav id="ways" slot="ways" aria-label="Projects">
