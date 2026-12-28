@@ -1,0 +1,29 @@
+---
+name: Pixel Office for AI Agents
+note: AI helpers as people you can manage
+description: A pixel-art office where each AI helper is a person at a desk. Click one to see its work, message it or stop it.
+find: agent office claude code subagents multi agent orchestration monitor dashboard cubicle workers employees pixel art hire fire
+order: 16.5
+kinds: [tools]
+object: pixel-office-for-ai-agents
+paint: { sand: "#cbb2c9", accent: "#3b2f47" }
+glow: "#9a4f8f"
+links:
+  - { label: Try the demo, href: "https://quentin-drucker.github.io/pixel-office-for-ai-agents/" }
+  - { label: Code, href: "https://github.com/quentin-drucker/pixel-office-for-ai-agents" }
+ai: true
+made: "December 2026. Python and JavaScript, with the art drawn in code. I designed and directed it, and built it with Claude Code. Not affiliated with Anthropic."
+---
+![A pixel-art office: Claude at a big desk in front, and a row of cubicles below, each with a person, a name plate and a speech bubble saying what they are doing](../../assets/toys/pixel-office.webp)
+
+When an AI coding assistant takes on a big job, it often splits the work between several helpers, called agents. You mostly see a list of names. I wanted to know what they were doing, so I gave them an office.
+
+Every agent of a Claude Code chat gets a cubicle, a face and a name. Their screens and speech bubbles follow what they are really doing, taken from the log each one writes. Click someone to read a short summary of their work, send them a message, give them a new role, or let them go. An empty desk is for hiring. The big desk in front is Claude, who runs the team, and talking to it there is the same conversation as the chat.
+
+The hard part was that a web page can't control an agent. Only Claude can. So a click leaves a note, a small script notices it and wakes Claude, and Claude does what you asked. That takes a few seconds, and at first it looked broken: I fired someone, and they just sat there. Now you see every step. An envelope flies from desk to desk, the agent thinks about your message, and someone who is fired packs a box and walks out.
+
+It all stays on your own computer. Each office has a secret key, and an independent review turned up a real problem with it: after an office closed, its key could have been sent to whatever program took its place. Now an office has to prove who it is first. A click also never counts as permission for something risky, like deleting files. That still needs a yes in the chat.
+
+*All offices* puts every open chat on one street, with the sky at your time of day, and keeps the earlier ones to look back at. The art is drawn in code, and there is nothing to install besides the plugin and Python.
+
+The live demo is an office of made-up agents building a bakery's website. Nobody there can really read your messages, but you can click, hire and fire as much as you like.

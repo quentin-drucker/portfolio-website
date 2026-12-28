@@ -480,6 +480,83 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     add(buoy, new T.CylinderGeometry(.026, .026, .008, 24), pink, 0, .198); add(buoy, new T.CylinderGeometry(.012, .014, .028, 16), white, 0, .216); add(buoy, new T.SphereGeometry(.012, 16, 10), pink, 0, .232);
     add(buoy, new T.LatheGeometry([[.004, .046], [.012, .044], [.017, .03], [.02, .012], [.028, 0]].map(([x, y]) => new T.Vector2(x, y)), 28), new T.MeshStandardMaterial({ color: "#d9a545", metalness: 1, roughness: .28, side: T.DoubleSide }), 0, .11); add(buoy, new T.CylinderGeometry(.004, .004, .045, 8), pink, 0, .176);
   },
+  /* One cubicle of the office, a cube for every pixel of the page's own drawing: somebody in headphones, typing */
+  "pixel-office-for-ai-agents"(g, { add }) {
+    const U = .0213, ink = "#2f2438", r = dice(31), clay = new T.MeshStandardMaterial({ vertexColors: true, roughness: .82 }), all = new T.Group; g.add(all);
+    type Dye = string | ((x: number, y: number, z: number) => string | null);
+    /** A model made of cubes. `fill` paints a block of them, and the last coat wins; `mesh` keeps only the faces that can be seen, a little darker in the corners. */
+    const cubes = () => {
+      const at = new Map<number, string>(), key = (x: number, y: number, z: number) => (x + 100) * 65536 + (y + 100) * 256 + z + 100;
+      const fill = (x: number, y: number, z: number, w: number, h: number, d: number, dye: Dye) => { for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) for (let k = z; k < z + d; k++) { const c = typeof dye === "string" ? dye : dye(i, j, k); if (c) at.set(key(i, j, k), c); else at.delete(key(i, j, k)); } };
+      const mesh = (to: T.Object3D, x = 0, y = 0, z = 0) => {
+        const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [], dyes = new Map<string, T.Color>(), full = (p: number[]) => at.has(key(p[0], p[1], p[2]));
+        for (const [k, c] of at) {
+          const p = [Math.floor(k / 65536) - 100, (Math.floor(k / 256) & 255) - 100, (k & 255) - 100]; let dye = dyes.get(c); if (!dye) dyes.set(c, dye = new T.Color(c));
+          for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
+            const o = [...p]; o[a] += s; if (full(o)) continue;
+            const b = (a + 1) % 3, d = (a + 2) % 3, n = pos.length / 3, dark: number[] = [];
+            for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+              const e = [...o], f = [...o], q = [...o]; e[b] += u; f[d] += v; q[b] += u; q[d] += v; const near = full(e) && full(f) ? 3 : +full(e) + +full(f) + +full(q), shade = 1 - near * .13; dark.push(near);
+              const m = [...p]; m[a] += s > 0 ? 1 : 0; m[b] += u > 0 ? 1 : 0; m[d] += v > 0 ? 1 : 0; pos.push(m[0] * U, m[1] * U, m[2] * U); nor.push(+(a === 0) * s, +(a === 1) * s, +(a === 2) * s); col.push(dye.r * shade, dye.g * shade, dye.b * shade);
+            }
+            const t = dark[0] + dark[2] > dark[1] + dark[3] ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3]; if (s < 0) t.reverse(); idx.push(...t.map(i => n + i));
+          }
+        }
+        const geo = new T.BufferGeometry; geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); geo.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); geo.setAttribute("color", new T.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+        return add(to, geo, clay, x * U, y * U, z * U);
+      };
+      return { fill, mesh };
+    };
+    const W = 54, D = 45, room = new T.Group; room.position.set(-W / 2 * U, 0, -D / 2 * U); all.add(room);
+    const c = cubes(), { fill } = c;
+    // Floorboards, and three walls of teal cloth with a pale rail on top.
+    fill(-1, 0, 0, W + 2, 2, D, (x, _, z) => z % 6 === 5 || (x + 40 + (z / 6 | 0) * 17) % 26 === 0 ? "#6b4a3d" : ["#8d6350", "#956a55", "#855c4a"][((z / 6 | 0) * 5 + ((x + 40 + (z / 6 | 0) * 17) / 26 | 0)) % 3]);
+    const cloth: Dye = (_, y) => y > 36 ? "#e9dcc3" : y === 36 || y < 4 ? "#3f626c" : r() < .07 ? "#6f9aa1" : "#5d8790";
+    fill(0, 2, 0, W, 37, 2, cloth); fill(0, 2, 2, 2, 37, 31, cloth); fill(W - 2, 2, 2, 2, 37, 23, cloth);
+    for (const x of [18, 35]) fill(x, 4, 1, 1, 32, 1, "#4b717b"); fill(0, 2, 33, 2, 37, 1, ink); fill(W - 2, 2, 25, 2, 37, 1, ink);
+    // The desk goes around the corner, with two drawers in front.
+    const top: Dye = (x, _, z) => (x * 3 + z * 7) % 23 === 0 ? "#dcab70" : "#eabd82";
+    fill(2, 16, 5, 16, 2, 21, top); fill(2, 16, 25, 50, 2, 15, top); fill(2, 16, 39, 50, 1, 1, "#c98f58"); fill(17, 16, 5, 1, 1, 20, "#c98f58"); fill(3, 2, 6, 2, 14, 18, "#9c683d");
+    fill(3, 2, 36, 48, 14, 3, (x, y, z) => { const k = x < 27 ? x - 5 : x - 29; return z === 38 && y > 4 && y < 15 && k > -1 && k < 20 && (k === 0 || k === 19 || y === 5 || y === 14) ? "#8a5a3a" : y < 3 ? "#8a5a3a" : "#b67e4d"; });
+    for (const x of [12, 36]) fill(x, 10, 39, 6, 1, 1, "#f3d081");
+    // On the desk: keyboard, coffee and a plant.
+    fill(26, 18, 27, 16, 1, 6, "#d8cfc4"); fill(27, 19, 28, 14, 1, 4, (x, _, z) => (x + z) % 2 ? "#fbf6ec" : "#b9afbb");
+    fill(45, 18, 31, 5, 5, 5, (x, y, z) => { const e = +(x === 45 || x === 49) + +(z === 31 || z === 35); return !e ? "#7a4a2d" : y === 19 ? "#f2b632" : "#fbf6ec"; }); fill(44, 19, 33, 1, 3, 1, "#fbf6ec");
+    fill(4, 18, 32, 6, 4, 6, (_, y) => y > 20 ? "#dc9668" : "#c98058"); fill(5, 21, 33, 4, 1, 4, "#5c3a28");
+    for (const [x, z, h, a, b] of [[7, 35, 6, 0, 0], [5, 34, 4, -1, 0], [8, 34, 4, 1, 0], [6, 36, 4, 0, 1]]) for (let j = 0; j < h; j++) { const k = j > 2 ? j - 2 : 0; fill(x + a * k - (j === h - 2 ? 1 : 0), 22 + j, z + b * k, j === h - 2 ? 3 : 1, 1, j === h - 2 ? 2 : 1, j > 3 ? "#7fae76" : "#5b8a5c"); }
+    // The chair, and whoever sits in it.
+    const seat: Dye = (x, y) => x === 22 || x === 45 || y > 32 ? "#4a4058" : "#665876";
+    fill(22, 14, 7, 24, 20, 3, seat); for (const x of [22, 45]) fill(x, 33, 7, 1, 1, 3, () => null); fill(24, 9, 8, 20, 2, 14, "#4a4058"); fill(33, 3, 14, 2, 6, 2, ink); fill(28, 2, 14, 12, 1, 2, ink); fill(33, 2, 9, 2, 1, 12, ink);
+    fill(28, 11, 11, 5, 4, 14, "#4d6496"); fill(35, 11, 11, 5, 4, 14, "#4d6496"); fill(28, 2, 23, 5, 10, 3, "#4d6496"); fill(35, 2, 23, 5, 10, 3, "#4d6496");
+    fill(26, 11, 11, 16, 15, 9, (x, y, z) => { const side = x === 26 || x === 41, end = z === 11 || z === 19; return y === 25 && (side || end) || side && end ? null : z === 19 && (x === 31 || x === 36) && y > 20 && y < 24 ? "#fbf6ec" : z === 19 && x === 33 && y < 24 ? "#b17f2b" : y > 23 ? "#eec26c" : "#d9a13f"; });
+    for (const x of [23, 42]) fill(x, 18, 12, 3, 7, 6, (i, y) => y === 24 && (i === 23 || i === 44) ? null : "#d9a13f");
+    c.mesh(room);
+    // The head looks over at the screen.
+    const h = cubes(), hair = (x: number, y: number, z: number) => y > 11 && x > 2 && x < 8 && z > 5 ? "#966548" : (x * 5 + z * 3 + y) % 11 === 0 ? "#5f3c2a" : "#704833";
+    h.fill(0, 0, 0, 14, 12, 12, (x, y, z) => +(x === 0 || x === 13) + +(y === 0) + +(z === 0 || z === 11) > 1 ? null : "#ecbb92"); h.fill(4, -2, 3, 6, 2, 6, "#cf9269");
+    h.fill(-1, 1, -1, 16, 13, 14, (x, y, z) => {
+      const rim = +(x === -1 || x === 14) + +(y === 13) + +(z === -1 || z === 12), inside = x > -1 && x < 14 && y < 12 && z > -1 && z < 12; if (rim > 1) return null;
+      if (inside) return +(x === 0 || x === 13) + +(z === 0 || z === 11) > 1 ? z > 5 && y < 8 ? null : "#553424" : "#ecbb92";
+      return y > 10 || z < 4 || (z < 8 && y > 4) || (z === 12 ? y > (x < 5 ? 8 : 9) : z < 12 && y > 7) ? hair(x, y, z) : null;
+    });
+    for (const x of [3, 9]) { h.fill(x, 4, 11, 2, 3, 1, ink); h.fill(x, 6, 11, 1, 1, 1, "#fffdf8"); } h.fill(1, 3, 11, 2, 1, 1, "#e59a86"); h.fill(11, 3, 11, 2, 1, 1, "#e59a86"); h.fill(6, 4, 11, 2, 1, 1, "#d99b74"); h.fill(5, 2, 11, 1, 1, 1, "#8a4a40"); h.fill(6, 1, 11, 2, 1, 1, "#8a4a40"); h.fill(8, 2, 11, 1, 1, 1, "#8a4a40");
+    for (const x of [-3, 15]) h.fill(x, 2, 3, 2, 7, 6, (_, y, z) => (y === 2 || y === 8) && (z === 3 || z === 8) ? null : y > 6 ? "#7690bf" : "#4d6496"); h.fill(-2, 9, 5, 1, 5, 2, "#7690bf"); h.fill(15, 9, 5, 1, 5, 2, "#7690bf"); h.fill(-1, 14, 5, 16, 1, 2, "#7690bf");
+    const neck = new T.Group; neck.position.set(34 * U, 26 * U, 15 * U); neck.rotation.y = -.3; room.add(neck); h.mesh(neck, -7, 1, -6);
+    // Two arms from the elbow, turned in toward the keys.
+    const arms = [-1, 1].map(k => { const a = cubes(), o = new T.Group; a.fill(-2, -2, -2, 4, 4, 10, (x, y) => (x === -2 || x === 1) && y === 1 ? null : "#d9a13f"); a.fill(-2, -2, 7, 4, 4, 1, "#b17f2b"); a.fill(-2, -2, 8, 4, 3, 3, "#ecbb92"); o.position.set((34 + k * 9) * U, 22 * U, 20.5 * U); o.rotation.y = -k * .46; room.add(o); a.mesh(o); return o; });
+    // The monitor, turned so that both the typist and the visitor can read it.
+    const s = cubes(), desk = new T.Group; s.fill(-5, 0, -3, 10, 1, 6, "#aaa1ae"); s.fill(-2, 1, -2, 4, 3, 2, "#8a7f8f"); s.fill(-11, 3, -1, 22, 16, 3, (x, y, z) => (x === -11 || x === 10) && (y === 3 || y === 18) ? null : z === 1 && x > -10 && x < 9 && y > 4 && y < 17 ? ink : "#d8cfc4"); s.fill(-7, 5, -3, 14, 11, 2, "#b9afa6"); s.fill(7, 3, 2, 1, 1, 1, "#94bd8c");
+    desk.position.set(10.5 * U, 18 * U, 16 * U); desk.rotation.y = .84; room.add(desk); s.mesh(desk);
+    const code = drawn(1, () => 0), pen = (code.image.width = 18, code.image.height = 12, code.image.getContext("2d")!) as CanvasRenderingContext2D; code.magFilter = T.NearestFilter; code.minFilter = T.LinearFilter; code.generateMipmaps = false;
+    add(desk, new T.PlaneGeometry(18 * U, 12 * U), new T.MeshStandardMaterial({ map: code, roughness: .35, emissive: "#ffffff", emissiveMap: code, emissiveIntensity: .75 }), 0, 11 * U, 2.15 * U).castShadow = false;
+    const lines = Array.from({ length: 12 }, (_, i) => [[0, 2, 4, 2][i % 4], 4 + Math.floor(r() * 8), ["#f3d081", "#94bd8c", "#e498ac", "#a9c4e6"][Math.floor(r() * 4)]] as const);
+    const type = (beat: number) => {
+      arms.forEach((a, k) => { a.rotation.x = .07 - (beat % 2 === k ? .13 : 0); }); neck.rotation.x = .05 + (beat % 8 < 4 ? .035 : 0);
+      const row = beat / 10 | 0; pen.fillStyle = "#2b3350"; pen.fillRect(0, 0, 18, 12); for (let i = 0; i < 5; i++) { const [x, w, dye] = lines[(row + i) % 12], n = i < 4 ? w : Math.min(w, 1 + beat % 10); pen.fillStyle = dye; pen.fillRect(1 + x, 1 + i * 2, n, 1); if (i === 4 && beat % 2) { pen.fillStyle = "#ffffff"; pen.fillRect(2 + x + n, 9, 1, 1); } } code.needsUpdate = true;
+    };
+    let turned = 0, last = 7; type(last); g.userData.alive = { rotation: { get y() { return turned; }, set y(v: number) { turned = v; all.rotation.y = Math.sin(v * 1.2) * .1; const beat = 7 + (v * 12 | 0); if (beat !== last) type(last = beat); } } };   // types and sways a little, so the open side stays in front
+  },
+
   /* A corner cafe with its rating in the window: the county's green sign and its widest smile. */
   "kitchens"(g, { add, wood }) {
     const ink = "#12332b", dark = paint(ink, .45, { clearcoat: .4 }), cream = paint("#f3eee0", .8), white = paint("#ffffff", .5, { clearcoat: .3 }), brass = new T.MeshStandardMaterial({ color: "#d9a545", metalness: 1, roughness: .3 }), iron = paint("#1b1f1d", .5, { metalness: .4 }), slate = paint("#8d9692", .9);
