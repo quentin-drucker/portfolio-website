@@ -1,4 +1,4 @@
-"""Turn the CARLA project's held-out evaluation logs into the data behind the Learning to Swerve page.
+"""Turn the CARLA project's held-out evaluation logs into the data behind the Reinforcement Learning for Hazard Avoidance page.
 
 Usage: python scripts/export-swerve.py "C:/path/to/Carla Project"
 Writes src/data/swerve.json (every outcome) and public/data/swerve/<n>.json (motion, one file per encounter).
