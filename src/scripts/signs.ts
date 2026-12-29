@@ -117,8 +117,8 @@ export function signs(wood: (color: string) => T.MeshPhysicalMaterial) {
   const ropeEnd = () => { const y = .645, z = 1.5; return group(mesh(mergeGeometries([post(0, 0), post(0, z)]), brass), mesh(new T.TubeGeometry(new Sag(new T.Vector3(0, y, 0), new T.Vector3(0, y, z), .17), 26, .026, 10), velvet)); };
   /** The brass plaque in front of a multi-year project. It comes forward with the project, so it stays within the project's own width. */
   function plaque(name: string, wide: number, deep: number) {
-    const two = name.split(/ (?=to )/);   // "Learning" over "to Swerve"
-    const lead = [[.7, .36]].map(([w, h]) => at(group(mesh(box(w + .07, h + .07, .03, 0, 0, 0, .012), walnut), at(board(w, h, .012, brass, face(w, h, "#e9c074", "#2a1604", two.length > 1 ? [[two[0], .3, .34], [two[1], .3, .68]] : [[name, .3]], { metal: .45, rough: .36, border: .035, deep: .8 })), 0, 0, .02)), 0, .62, 0, 0, -.62))[0];
+    const two = name.length < 20 ? name.split(/ (?=to )/) : name.split(" ").reduce<string[]>((l, w) => { const last = l.at(-1); if (last && last.length + w.length < 16) l[l.length - 1] = `${last} ${w}`; else l.push(w); return l; }, []);   // "Photograph" over "to World"; a long name wraps into short lines
+    const lead = [[.7, .36]].map(([w, h]) => at(group(mesh(box(w + .07, h + .07, .03, 0, 0, 0, .012), walnut), at(board(w, h, .012, brass, face(w, h, "#e9c074", "#2a1604", two.length > 1 ? two.map((t, i) => [t, two.length > 2 ? .225 : .3, .51 + (i - (two.length - 1) / 2) * (two.length > 2 ? .24 : .34)] as [string, number, number]) : [[name, .3]], { metal: .45, rough: .36, border: .035, deep: .8 })), 0, 0, .02)), 0, .62, 0, 0, -.62))[0];
     return at(group(mesh(post(0, 0, .56), brass), lead), -Math.min(wide / 2 - .12, .95), 0, deep / 2 + .32);
   }
   /** A first-place rosette on a brass stand, for a project that won something: pleated ribbon around a gold button, with two tails. */
