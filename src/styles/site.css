@@ -125,7 +125,6 @@ html{overscroll-behavior-y:none}.project .hero:last-child .lead{padding-bottom:1
 .lead figure{margin:0 0 30px}.lead table{border-collapse:collapse;margin:0 0 22px}.lead :is(th,td){text-align:left;padding:7px 28px 7px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 35%,transparent)}
 .lead h2{font-size:24px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}.lead ul+h2{margin-top:52px}
 .todo{display:inline-block;padding:8px 12px;border:2px dashed;font-weight:600}   /* a gap to fill; never published */
-#switches{position:fixed;left:var(--pad);bottom:104px;z-index:1;display:flex;flex-wrap:wrap;gap:12px;max-width:calc(53vw - var(--pad) - 60px)}#switches>*{pointer-events:auto}
 
 /* "There is more below": a wide bar at the foot of the panel, gone once someone has scrolled */
 #below{position:fixed;z-index:3;right:var(--pad);bottom:24px;width:calc(var(--panel) - var(--pad) - clamp(20px,3vw,48px));min-height:52px;justify-content:center;background:var(--ink);color:var(--bg);box-shadow:0 4px 0 #000,0 0 20px 16px var(--bg);transition:opacity .2s,visibility .2s}
@@ -161,7 +160,7 @@ a#below::before,a#below::after{content:"";position:absolute;inset:auto 0 100%;he
 /* What a project counts as: small cards with the same pictures as the filters on All work */
 .tags{display:flex;flex-wrap:wrap;gap:6px}.tags>*{display:inline-flex;align-items:center;gap:5px;padding:3px 8px 3px 6px;border-radius:2px;font-size:14px;line-height:1.2;font-weight:600;letter-spacing:0;white-space:nowrap;color:var(--ink);background:color-mix(in srgb,var(--own,var(--bg)) 26%,#fff8e8)}.tags .glyph{width:17px;height:17px;stroke:currentColor;stroke-width:3;flex:none}.tags .lit{display:none}
 .tags .award{background:#1c469c;color:#fff;box-shadow:inset 0 0 0 1px #f4dfa4}
-.lead>.tags{margin:0 0 18px}.lead>.tags a{padding:7px 11px 7px 9px;font-size:15.5px;text-decoration:none}.lead>.tags a:hover{text-decoration:underline;text-underline-offset:3px}
+.kin{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 20px}.kin .short{display:none}.kin .tags a{padding:7px 11px 7px 9px;font-size:15.5px;text-decoration:none}.kin .tags a:hover{text-decoration:underline;text-underline-offset:3px}
 .lead>.prize{align-items:center;gap:10px;margin:0 0 10px;font-weight:600;line-height:1.3}.prize .award{padding:5px 11px 5px 8px;font-size:16px}.prize .award .glyph{width:22px;height:22px}
 #labels .tags{display:none}.live #labels .front .tags{display:flex;justify-content:center;margin-top:8px}
 .facts{display:grid;gap:4px}.facts dt{font-weight:700}.facts dd{margin:0 0 14px}
@@ -174,14 +173,15 @@ video{display:block;width:100%;height:auto;background:#000}
 
 @media(max-width:760px){
   header{display:block;padding:8px 10px 18px}#home{display:none}header nav{gap:6px}header nav .block{flex:1 1 auto;padding:0 3px;font-size:14.5px}
-  #sound{position:absolute;right:10px;top:66px;padding:0 12px}:is(#sound,.moving.switch) span{position:absolute;clip-path:inset(50%)}
+  #sound{position:absolute;right:10px;top:66px;padding:0 12px}.blue.switch span{position:absolute;clip-path:inset(50%)}
   #hello{padding-bottom:22px}#hello p{font-size:16px;line-height:1.4}.new .ways{--hop:9px;--spread:14px;width:100%;padding-top:54px}.new .ways a{flex:1 0 auto}.new #enter{min-height:58px;padding:0 20px;font-size:19px}.live.new .lure{width:40px;height:50px;margin-left:-20px;bottom:calc(100% + 8px)}
   :is(#ways,#turn) .long{display:none}#ways{grid-template-columns:auto 1fr 1fr;gap:8px;padding:20px 10px 12px}#ways small{font-size:16px;font-weight:700}#ways a:is([data-way]){width:auto;justify-content:center;padding:0 10px;gap:7px}
   .gallery #ways{padding-bottom:12px}.live #turn{inset:auto 10px 0 auto;margin:0;gap:8px;padding-bottom:12px}#turn .block{padding:0 14px}#turn .go{padding:0 15px}
   .lead{width:100%;min-height:56svh;padding:26px var(--pad) 40px}
   .study::before,.study::after,.page .lead:has(.index)::before,.lead::after{display:none}   /* here the panel already fills the width */
   .project .hero{padding-top:44svh}.page .lead{padding-top:92px;min-height:100svh}.page .hero:has(+.study) .lead{display:flow-root;min-height:0;padding-bottom:0}
-  #switches{position:absolute;left:auto;right:10px;top:calc(44svh - 94px);bottom:auto;flex-wrap:nowrap;gap:8px;max-width:none}#switches .block{position:static;padding:0 12px}
+  .project:has(#below.done) #sound{visibility:hidden}   /* the text has reached it */
+  #wire{position:absolute;left:10px;top:calc(66px - 44svh);gap:7px;padding:0 12px;font-size:14.5px}#wire i,#wire .long{display:none}#wire .short{display:inline}#wire[aria-checked=true]{--deep:0px;--face:var(--ink);color:var(--bg)}   /* in the sky, level with the sound */
   #below{right:10px;left:10px;width:auto;bottom:14px;min-height:44px}.project #below{bottom:78px}
   a#below::before,a#below::after{content:none}   /* text sits right above the bar here */
   .study{display:block;padding-top:40px;background:url(../assets/border/grit.webp),linear-gradient(color-mix(in srgb,var(--bg) 62%,transparent) 0 0),url(../assets/border/rake.webp) 0 0/768px 576px,var(--bg)}.study>.wide{margin-inline:calc(var(--pad)*-1);padding-inline:var(--pad);border-width:16px 0}.study>h2{max-width:none;margin:0 0 14px}
@@ -194,12 +194,10 @@ video{display:block;width:100%;height:auto;background:#000}
 @media(max-width:760px) and (max-height:740px),(max-height:480px){#hint{display:none}.live #labels .front{padding:11px 26px 16px;font-size:22px}.live #labels .front small{font-size:15px}.live #labels .front .tags{display:none}}   /* short screens: the front project's plate shrinks to fit over the buttons */
 @media(max-height:480px){.live #labels .front{max-width:60vw;padding:8px 24px 13px;font-size:20px}.live #labels .front small{display:none}}
 @media(max-width:900px){#home{display:none}}
-@media(min-width:761px) and (max-height:480px){#switches{bottom:68px;flex-wrap:nowrap;gap:8px;max-width:none}#switches .block{padding:0 11px}}   /* and the switches sit in one row under the object */
 @media(max-width:340px) and (max-height:740px){#hello p{font-size:13px;line-height:1.25}#hello .ways a{padding:0 9px;font-size:14px}}
 @media(min-width:761px) and (max-height:480px){.project .lead{padding-top:68px}.project .lead h1{font-size:27px;margin-bottom:12px}}   /* a phone on its side: the main button stays above the bar */
 @media(max-height:480px){.live #turn,#ways,.gallery #ways{padding-bottom:12px}#ways{padding-top:14px}#turn .block,#ways a.block,#ways :is([data-way=previous],[data-way=next]){min-height:46px}}   /* a phone on its side has no height to spare */
 @media(max-width:760px){.lead>.prize{gap:8px;font-size:14.5px}.lead:has(>.prize) h1{font-size:min(7.7vw,32px);margin-bottom:14px}}@media(min-width:761px) and (max-height:480px){.project .lead:has(>.prize) h1{font-size:23px;margin-bottom:8px}.lead>.prize{gap:8px;margin-bottom:5px;font-size:14px}.prize .award{padding-block:2px;font-size:14.5px}}   /* the main button stays on the first screen */
-@media(max-width:360px){#switches svg{display:none}#switches #sound svg{display:block}#switches{gap:6px}#switches .block{padding:0 9px}}
 @media(prefers-reduced-motion:reduce){.new #enter::before,.new #enter::after{animation:none!important}.new #enter::before{inset:-8px;border-radius:9px;opacity:.9}.live.new .lure,#below b,a#below::before,a#below::after{animation:none}html{scroll-behavior:auto}*{transition:none!important}}
 @media(scripting:none){   /* controls that cannot work; the results they sit beside stay */
   swerve-encounters :is(fieldset,.axis,.picks,.replay .bar,.lanes),claus-plans [data-round],photo-reader .say{display:none}
@@ -208,7 +206,7 @@ video{display:block;width:100%;height:auto;background:#000}
 @media(pointer:coarse),(max-width:760px){#ways kbd{display:none}}
 @media print{.study{background:none}.study>h2::before{display:none!important}#below{display:none}
   @page{size:letter;margin:.55in .65in}
-  #stage,header,#ways,#switches,.skip,.screen,:is(.lead,.study)::before,:is(.lead,.study)::after{display:none!important}html,.lead,.study{background:none!important;box-shadow:none!important}body{font-size:9.6pt;line-height:1.36;color:#000}
+  #stage,header,#ways,#wire,.skip,.screen,:is(.lead,.study)::before,:is(.lead,.study)::after{display:none!important}html,.lead,.study{background:none!important;box-shadow:none!important}body{font-size:9.6pt;line-height:1.36;color:#000}
   .lead{margin:0;width:auto;min-height:0;padding:0}.lead h1{font-size:24pt;margin:0 0 4pt}.lead .intro{font-size:11pt}.lead p{margin:0 0 5pt;max-width:none}
   .study{display:grid;grid-template-columns:1.05in 1fr;column-gap:.2in;padding:8pt 0 0}.study>*{max-width:none;margin:0}.study>h2,.study.resume>:has(+h2){margin-bottom:6pt}.study>h2{font-size:11.5pt;letter-spacing:0;grid-row:auto}
   .resume h3{font-size:10pt;margin:0 0 1pt;break-after:avoid}.resume h3 span{font-size:9.4pt}.resume section p{margin:0 0 5pt}.resume section p+p{margin-top:-3pt}a{text-decoration:none}

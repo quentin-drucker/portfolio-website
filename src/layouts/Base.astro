@@ -7,6 +7,7 @@ import "@fontsource/familjen-grotesk/700.css";
 import "../styles/site.css";
 import Dawn from "../components/Dawn.astro";
 import Switch from "../components/Switch.astro";
+import { voices } from "../scripts/voices";
 import { at, projects, HOME } from "../lib";
 
 interface Props { title?: string; description: string; view: "opening" | "gallery" | "page" | "project"; object?: string; paint?: { sand: string; accent: string }; preview?: string; facts?: object[] }
@@ -40,7 +41,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site), picture = new URL(at(
   <header>
     <a id="home" href={at()}>Quentin Drucker</a>
     <nav aria-label="Main">{places.map(([name, href, color]) => <a class:list={["block", color]} href={href} aria-current={current(href)}>{name}</a>)}</nav>
-    {(view === "opening" || view === "gallery" || current(at("work/"))) && <Switch id="sound" icon="sound">Sound</Switch>}
+    {(view !== "page" || current(at("work/"))) && <Switch id="sound" icon="sound" title={object && voices[object] && `You hear ${voices[object][2]}`}>Sound</Switch>}
   </header>
   <main id="main"><slot /></main>
   <script>import "../scripts/site";</script>

@@ -294,7 +294,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
   };
   function aim() {
     const e = EX[view], nr = narrow();
-    to.ox = e && !nr ? Math.min(W * .47, 680) / 2 : 0; to.oy = e && nr ? H * .28 : 0;
+    to.ox = e && !nr ? Math.min(W * .47, 680) / 2 : 0; to.oy = e && nr ? H * .235 : 0;   // on a phone the object stands between the buttons in the sky and the panel
     const as = (W - to.ox * 2) / (H - to.oy * 2);
     if (view === "opening") { const up = upright(), k = up ? 7.4 / (TAN * W / H) : Math.max(18 / (TAN * W / H), 12.6 / TAN), z = up ? -3.6 : -5.3; to.t.set(0, 0, z); to.p.set(0, k, z + .02); }
     else if (e) { const k = nr ? Math.max((e.w * 1.1 + .5) / (TAN * W / H), (e.h + e.top + .7) / clamp(.387 - 123 / H, .13, .245)) : Math.max(e.near + .5, (e.h + e.top) * 2.75) * Math.max(1, 1.25 / as); to.t.set(0, (e.h + e.top) * (nr ? .5 : .4), -R); to.p.set(.2 * k, to.t.y + k * .21, -R + k * .97); }

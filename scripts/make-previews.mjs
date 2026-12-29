@@ -17,7 +17,7 @@ async function shoot(id) {
   for (let go = 0; ; go++) try { await page.goto(`http://127.0.0.1:${port}/work/${id}/`); break; } catch (e) { if (go > 20) throw e; await page.waitForTimeout(300); }
   await page.waitForSelector("body.live", { timeout: 40000 }); await page.waitForSelector("#dawn", { state: "detached", timeout: 40000 });
   await page.evaluate(([name, note, wide]) => {
-    document.querySelector("header nav").remove(); document.querySelector("#ways").remove();
+    document.querySelector("header nav").remove(); document.querySelector("#sound").remove(); document.querySelector("#ways").remove();
     const card = document.createElement("div"), h = document.createElement("h1"), p = document.createElement("p");
     h.textContent = name; p.textContent = note; card.append(h, p); document.querySelector("main").replaceChildren(card);
     card.style.cssText = `position:fixed;left:${wide ? 672 : 642}px;right:50px;bottom:52px`; p.style.cssText = "margin:0;font-size:28px;line-height:1.25;font-weight:600";
