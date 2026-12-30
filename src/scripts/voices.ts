@@ -23,6 +23,7 @@ import dropsFile from "../assets/sounds/drops.mp3?url";
 import typewriterFile from "../assets/sounds/typewriter.mp3?url";
 import keysFile from "../assets/sounds/keys.mp3?url";
 import bowlsFile from "../assets/sounds/bowls.mp3?url";
+import fallFile from "../assets/sounds/fall.mp3?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Noise through one band, running until stopped. */
@@ -135,6 +136,7 @@ export const voices: Record<string, [Voice, number, string]> = {
   "walk-the-planet": [birds, .2, "birds and a breeze"],
   "catan": [take(diceFile), LEVEL, "dice rolling"],
   "slow-motion-internet": [take(dropsFile), LEVEL, "drops falling into milk"],
+  "window-through-the-earth": [take(fallFile), LEVEL, "a stone dropping, then a long fall into open air"],
   "stir-the-stars": [stars, .16, "a slow chord"],
   "north-pole": [sleigh, .42, "distant sleigh bells"],
   "stitch-the-sky": [take(clothFile), LEVEL, "thread drawn through cloth"],
