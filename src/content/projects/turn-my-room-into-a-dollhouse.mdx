@@ -1,0 +1,33 @@
+---
+name: Turn My Room into a Dollhouse
+note: A room scan, made miniature
+description: "Drop in a 3D scan of your room and get a tiny one on a wooden turntable, to spin, furnish, light and share."
+find: miniature diorama scan scanner lidar photogrammetry scaniverse polycam glb mesh bedroom furniture interior turntable tiny house model iphone
+order: 8.8
+kinds: [toys, tools]
+object: dollhouse
+paint: { sand: "#e6cfa0", accent: "#17233c" }
+glow: "#c98a4b"
+links:
+  - { label: Play it, href: "https://quentin-drucker.github.io/turn-my-room-into-a-dollhouse/" }
+  - { label: Trailer, href: "https://quentin-drucker.github.io/turn-my-room-into-a-dollhouse/trailer.mp4" }
+  - { label: Code, href: "https://github.com/quentin-drucker/turn-my-room-into-a-dollhouse" }
+made: "December 2026. Three.js and JavaScript. AI was leveraged to expedite my development process. The rooms, furniture, textures and sounds are all made in code. Not affiliated with Scaniverse."
+---
+import Film from "../../components/Film.astro";
+
+<Film src="https://quentin-drucker.github.io/turn-my-room-into-a-dollhouse/trailer.mp4" level={0.6} poster="media/toys/dollhouse.jpg" label="A scanned room lands on a wooden turntable as a miniature, and is turned, furnished and lit from morning to night">Filmed in the toy itself. It starts silently. Click or tap it for sound.</Film>
+
+Scan a room with your phone and drop the file in. The toy stands it upright, squares the walls, sweeps up the loose bits, lifts off the ceiling and sets it in a wooden box on a turntable, at 1:24. Paint jars and brushes lie around it at life size, so the room looks as small as it is.
+
+Then it is yours to play with. Move things around, add a mushroom lamp or a sleeping cat, and slide the light from 6 am to midnight. You can send it as a postcard, a video of one full turn, or a 3D file. No scan? Three furnished rooms are waiting, and so is a pretend scan. This is it, before and after: not a real room, but a sample room roughed up on purpose.
+
+![A sample bedroom made in code, shown twice: on the left a tilted, ragged scan with scraps floating around it, on the right straight and tidy in a wooden box on a turntable](../../assets/toys/dollhouse-scan.webp)
+
+The hard part was a real room. My test rooms all worked. Then I tried my own, and it came out nearly black, stopped the graphics on my phone, and after a reload even the sample rooms stayed empty. A scan keeps its photos as patches on a black sheet, and the black was leaking into them. The photos were dim to begin with, and then the toy added its own shadows. They were also huge once unpacked, which is the likely reason the graphics gave out. And the page opened the last scan before it drew anything, so one bad file locked out every room.
+
+Now the gaps are filled with the nearest color, dim photos are lifted, and big ones are shrunk first. A sample room always draws before a scan does. The same scan now opens on the same phone.
+
+This is how I scanned my room, on an iPhone. I used Scaniverse, a free app, and chose a mesh, not a splat, at the size for a large object or area. I turned the lights on and walked slowly around the room. Then I exported the scan as GLB and saved it to Files. On the phone, I opened the toy, tapped "Bring your room", then "Choose a scan", and picked the file.
+
+The scan never leaves your device.
