@@ -23,6 +23,7 @@ import dropsFile from "../assets/sounds/drops.mp3?url";
 import typewriterFile from "../assets/sounds/typewriter.mp3?url";
 import keysFile from "../assets/sounds/keys.mp3?url";
 import bowlsFile from "../assets/sounds/bowls.mp3?url";
+import turntableFile from "../assets/sounds/turntable.mp3?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Noise through one band, running until stopped. */
@@ -144,6 +145,7 @@ export const voices: Record<string, [Voice, number, string]> = {
   "fake-sale-detector": [doorbell, .11, "a shop bell"],
   "rattle-the-desk": [take(blocksFile), LEVEL, "wooden blocks tumbling"],
   "street-names": [take(enamelFile), LEVEL, "glass notes"],
+  "dollhouse": [take(turntableFile), LEVEL, "a wooden turntable clicking home"],
   "shipwrecks": [shipBell, .04, "a ship's bell"],
   "kitchens": [take(bowlsFile), LEVEL, "tuned bowls"],
   "what-a-dollar-was": [take(coinFile), LEVEL, "a dropped coin"],
