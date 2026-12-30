@@ -8,6 +8,7 @@ import seattle from "../data/streets.json";
 import seafloor from "../data/seafloor.json";
 import portrait from "../assets/toys/portrait-in-letters.webp";
 import loveCards from "../assets/toys/love-letter-cards.webp";
+import earthPhoto from "../assets/toys/earth-through-spain.webp";
 
 type Add = (g: T.Object3D, geo: T.BufferGeometry, mat: T.Material, x?: number, y?: number, z?: number) => T.Mesh;
 interface Tools { add: Add; wood: () => T.Material; small: boolean }
@@ -148,6 +149,46 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), v = p.getY(i) + .5, up = v * (.042 + .03 * tip(a) ** 3), r = .052 + .034 * v * v + .012 * (1 - v) ** 3; p.setXYZ(i, Math.cos(a) * r, up, Math.sin(a) * r); }
     wall.computeVertexNormals(); add(crown, wall, milk);
     for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; add(crown, new T.SphereGeometry(.0085, 14, 10), milk, Math.cos(a) * .087, .073, Math.sin(a) * .087); }
+  },
+  /* A desk globe cut open, turning on a shaft you can look through. It goes in at Madrid and comes out in New Zealand, as a straight line really does. */
+  async "window-through-the-earth"(g, { add, small }) {
+    const photo = new Image; photo.src = earthPhoto.src; await photo.decode();
+    const sea = new T.Texture(photo); sea.colorSpace = T.SRGBColorSpace; sea.anisotropy = 8; sea.needsUpdate = true;
+    const R = .42, ARC = .495, LEAN = .42, brass = new T.MeshStandardMaterial({ color: "#d9a545", metalness: 1, roughness: .26, side: T.DoubleSide }), walnut = paint("#3a1f12", .35, { clearcoat: .7, clearcoatRoughness: .2 });
+    const lathe = (points: number[][]) => new T.LatheGeometry(points.map(([x, y]) => new T.Vector2(x, y)), 72);
+    // The stand: a turned foot, a stem, and an arc that holds both ends of the shaft.
+    const high = .135 + Math.cos(LEAN) * ARC;
+    add(g, lathe([[0, 0], [.27, 0], [.28, .01], [.28, .024], [.262, .036], [.2, .046], [.12, .064], [.07, .084], [0, .084]]), walnut); add(g, new T.TorusGeometry(.2715, .0075, 12, 96).rotateX(Math.PI / 2), brass, 0, .034);
+    add(g, lathe([[.055, .08], [.055, .09], [.03, .1], [.022, .115], [.03, .13], [.03, .142], [0, .15]]), brass);
+    const held = new T.Group; held.position.set(0, high, Math.sin(LEAN) * ARC); held.rotation.set(LEAN, 0, .62); g.add(held);
+    const gap = .2; add(held, new T.TorusGeometry(ARC, .0165, 16, 128, Math.PI - gap * 2).rotateZ(Math.PI / 2 + gap), brass);
+    // The globe, with a wedge taken out down to the shaft. Angles run from the left, through the front, to the right.
+    const ball = new T.Group; held.add(ball); const from = .68, to = 2.42, rest = Math.PI * 2 - (to - from);
+    const skin = new T.SphereGeometry(R, 128, 80, to, rest), uv = skin.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (to + uv.getX(i) * rest) / (Math.PI * 2)); sea.wrapS = T.RepeatWrapping;
+    add(ball, skin, paint("#ffffff", .6, { map: sea, clearcoat: .4, clearcoatRoughness: .3 }));
+    // The cut: each layer hotter toward its base, with the toy's own colors and radii.
+    const inside = drawn(small ? 512 : 1024, c => {
+      const s = c.canvas.width / 2; c.fillStyle = "#86685a"; c.fillRect(0, 0, s * 2, s * 2);
+      for (const [r, cool, hot] of [[.965, "#8a2214", "#b8371c"], [.895, "#cf4a12", "#f0701f"], [.546, "#f7a62c", "#ffd05a"], [.192, "#ffeebb", "#fffaf0"]] as const) { const k = c.createRadialGradient(s, s, r * s * .45, s, s, r * s); k.addColorStop(0, hot); k.addColorStop(1, cool); c.fillStyle = k; c.beginPath(); c.arc(s, s, r * s, 0, 7); c.fill(); }
+    });
+    const cut = new T.MeshStandardMaterial({ map: inside, roughness: .8, side: T.DoubleSide, emissive: "#ffffff", emissiveMap: inside, emissiveIntensity: .35 });
+    for (const a of [from, to]) add(ball, new T.CircleGeometry(R, 96, -Math.PI / 2, Math.PI).rotateY(a + Math.PI), cut);
+    // The shaft: glass with daylight in it, warm where you look in and sky blue at the far end.
+    const light = drawn(64, c => { const k = c.createLinearGradient(0, 0, 0, 64); k.addColorStop(0, "#fff3d6"); k.addColorStop(.55, "#fffdf6"); k.addColorStop(1, "#58b8ff"); c.fillStyle = k; c.fillRect(0, 0, 64, 64); });
+    add(ball, new T.CylinderGeometry(.034, .034, R * 2, 32, 1, true), new T.MeshBasicMaterial({ map: light, toneMapped: false })).castShadow = false;
+    const glass = add(ball, new T.CylinderGeometry(.05, .05, R * 2, 40, 1, true), new T.MeshPhysicalMaterial({ color: "#ffffff", roughness: .05, clearcoat: 1, transparent: true, opacity: .22, depthWrite: false })); glass.castShadow = false; glass.renderOrder = 2;
+    // Where you look in: a brass rim, the layers going down, and a bit of sky at the bottom.
+    const rim = lathe([[.1, .395], [.116, .395], [.118, .478], [.13, .486], [.13, .504], [.12, .512], [.108, .512], [.1, .504], [.1, .395]]); add(held, rim, brass);
+    const down = drawn(256, c => { const k = c.createLinearGradient(0, 0, 0, 256); for (const [at, tint] of [[0, "#4a2c1c"], [.16, "#6b4a35"], [.2, "#8a2214"], [.4, "#c9400f"], [.44, "#f0701f"], [.68, "#ffb640"], [.94, "#ffe9a8"], [1, "#fffaf0"]] as const) k.addColorStop(at, tint); c.fillStyle = k; c.fillRect(0, 0, 256, 256); });
+    add(held, new T.CylinderGeometry(.102, .066, .026, 56, 1, true), new T.MeshBasicMaterial({ map: down, side: T.BackSide, toneMapped: false }), 0, .4925).castShadow = false;
+    const sky = drawn(256, c => {
+      const k = c.createRadialGradient(128, 128, 10, 128, 128, 128); k.addColorStop(0, "#8fd2ff"); k.addColorStop(1, "#2f93ea"); c.fillStyle = k; c.fillRect(0, 0, 256, 256); c.fillStyle = "#fff"; c.shadowColor = "#fff"; c.shadowBlur = 8;
+      for (const [x, y, r] of [[84, 150, 24], [112, 138, 32], [146, 150, 26], [170, 158, 16], [150, 84, 14], [168, 80, 18], [188, 88, 12]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+    });
+    add(held, new T.CircleGeometry(.067, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: sky, toneMapped: false }), 0, .48).castShadow = false;
+    // Where it comes out: the same rim, with the sky bulging through as a lens.
+    add(held, rim.clone().rotateX(Math.PI), brass); add(held, new T.SphereGeometry(.102, 48, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, .62, 1), new T.MeshPhysicalMaterial({ map: sky, emissive: "#ffffff", emissiveMap: sky, emissiveIntensity: .75, roughness: .1, clearcoat: 1 }), 0, -.498);
+    let turned = 0; g.userData.alive = { rotation: { get y() { return turned; }, set y(v: number) { turned = v; ball.rotation.y = Math.sin(v * 1.4) * .26; } } };   // sways on its shaft, so the cut stays in front
   },
   "stir-the-stars"(g, { add, small }) {
     const r = dice(5), line = [[0, .03], [.3, .035], [.45, .075], [.535, .16], [.55, .16], [.545, .13], [.46, .03], [.3, 0], [0, 0]].map(([x, y]) => new T.Vector2(x, y));

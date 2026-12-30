@@ -1,0 +1,30 @@
+---
+name: Window Through the Earth
+note: See what is under your feet, all the way
+description: "Point your phone at the floor and look straight through the planet, to the real place on the other side."
+find: globe planet antipode antipodes dig hole tunnel core mantle geology geography augmented reality ar camera compass 360 panorama shader opposite side of the world china
+order: 8.85
+kinds: [toys]
+object: window-through-the-earth
+paint: { sand: "#c0806a", accent: "#5e1408" }
+glow: "#ff5a14"
+links:
+  - { label: Open it, href: "https://quentin-drucker.github.io/window-through-the-earth/" }
+  - { label: Trailer, href: "https://quentin-drucker.github.io/window-through-the-earth/trailer.mp4" }
+  - { label: Code, href: "https://github.com/quentin-drucker/window-through-the-earth" }
+ai: true
+made: "December 2026. Three.js, GLSL and JavaScript. Photographs and textures from Poly Haven (CC0), satellite images from NASA's Blue Marble, place names from GeoNames, coastlines from Natural Earth and weather from Open-Meteo.com."
+---
+import Film from "../../components/Film.astro";
+
+<Film src="https://quentin-drucker.github.io/window-through-the-earth/trailer.mp4" level={0.47} poster="media/toys/window.jpg" label="A round hole opens in a wooden floor, showing glowing rock, molten metal and sky at the far end. The view falls through to Shanghai at night, New Zealand at dawn, an ocean at dusk, a desert under the Milky Way and Antarctica in snow, then turns a satellite globe to pick another spot" small="media/small/window-through-the-earth.mp4" sections={[[0, "The floor opens"], [3.3, "Point it anywhere"], [9, "Fall to Shanghai"], [16.6, "Start from another city"], [20.7, "Through the core"], [28.6, "Day, night and weather"], [35.7, "Pick a spot on the globe"], [40.4, "Ending"]]}>Filmed in the toy itself. It starts silently. Click or tap it for sound.</Film>
+
+Point your phone at the floor and a hole opens in it, straight through the planet. At the far end is the place where that line really comes out, with its local time, its weather, and daylight only if the sun is up there now. On a computer, you drag to aim.
+
+The shaft shows only the layers your line crosses. Aim straight down and it runs through soil, rock, glowing mantle and the molten core. Tilt up, and the line passes above the core, so the core is gone. A cutaway globe shows the line, and a scale gives the depth and temperature.
+
+Press Fall through and you land on the other side. I don't have a photograph of every spot on Earth, so you stand in a 360-degree photograph of a similar kind of place in similar light, and the screen says where it was really taken.
+
+The math for the exit point is short. The phone was harder. A compass points to magnetic north, so the toy corrects it to true north. And on a real phone, the first version drew the rim of the hole with nothing inside it. The angle at the exact center of the shaft is undefined. My computer had returned something harmless for it, but that phone's chip returned garbage. I found it by forcing the same garbage on my computer, until the hole vanished there too.
+
+It started as a paper tunnel book, with one paper ring for each layer. Then I rebuilt it with photographs. Now a single shader follows a line of sight for every pixel, down the shaft and out the far end.
