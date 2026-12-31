@@ -23,6 +23,7 @@ import dropsFile from "../assets/sounds/drops.mp3?url";
 import typewriterFile from "../assets/sounds/typewriter.mp3?url";
 import keysFile from "../assets/sounds/keys.mp3?url";
 import bowlsFile from "../assets/sounds/bowls.mp3?url";
+import marketFile from "../assets/sounds/market.mp3?url";
 import fallFile from "../assets/sounds/fall.mp3?url";
 import turntableFile from "../assets/sounds/turntable.mp3?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
@@ -130,6 +131,7 @@ export const voices: Record<string, [Voice, number, string]> = {
   "jelly": [take(jellyFile), LEVEL, "a wobble"],
   "museum-of-one-color": [take(stepsFile), LEVEL, "footsteps in a quiet hall"],
   "every-pixel-a-letter": [take(typewriterFile), LEVEL, "a typewriter and its bell"],
+  "beat-the-market": [take(marketFile), LEVEL, "two soft keys, then a chord as the shutter opens"],
   "word-tectonics": [take(rocksFile), LEVEL, "rocks shifting"],
   "feed-the-fish": [take(bubblesFile), LEVEL, "bubbles"],
   "pandemic": [take(heartFile), LEVEL, "a slow heartbeat"],

@@ -1,0 +1,28 @@
+---
+name: Could You Have Beaten the Market?
+note: Trade a real stock, name hidden
+description: "Trade an unlabeled stretch of real stock history, then see which company it was and whether you beat simply holding."
+find: stocks stock market trading trader invest investing investment finance buy and hold timing chart prices wall street portfolio simulation strategy guess the company video game
+order: 14.5
+kinds: [games, tools]
+object: beat-the-market
+paint: { sand: "#a9b3c4", accent: "#1d2836" }
+glow: "#5b83c9"
+links:
+  - { label: Play it, href: "https://quentin-drucker.github.io/could-you-have-beaten-the-market/" }
+  - { label: Trailer, href: "https://quentin-drucker.github.io/could-you-have-beaten-the-market/trailer.mp4" }
+  - { label: Code, href: "https://github.com/quentin-drucker/could-you-have-beaten-the-market" }
+ai: true
+made: "December 2026. JavaScript, Canvas and WebGL. Prices come from the Stock Market Dataset by Oleh Onyshchak on Kaggle (CC0), collected from Yahoo Finance."
+---
+import Film from "../../components/Film.astro";
+
+<Film src="https://quentin-drucker.github.io/could-you-have-beaten-the-market/trailer.mp4" level={0.47} poster="media/toys/market.jpg" label="An unnamed stock price falls off a cliff and is sold. A shutter slides open and shows that it was AIG in 2008. More rounds follow with Tesla, Apple, Netflix, BlackBerry and NVIDIA, then a chart of how often four strategies beat holding" sections={[[0, "A stock with no name"], [4.4, "It was AIG"], [7.4, "Buy or sell"], [12.4, "More reveals"], [21.7, "Round 50"], [25.4, "Does anyone beat holding?"], [28.9, "Ending"]]}>Filmed in the game itself. It starts silently. Click or tap it for sound.</Film>
+
+You see one year of a real stock's price, with no name and no dates. Then the next two years play out in about 30 seconds, and you decide when to buy and sell. At the end a shutter slides open and shows which company it was, which years, and how you did against someone who simply bought and held.
+
+A game lasts 50 rounds, because the question behind it needs that many: does anyone beat holding? I tested four simple strategies on 10,000 simulated games each. The best one, which owns a stock only while it is above its average of the last 200 days, finished ahead of holding in 26% of them. Flipping a coin every month managed 9%, and buying the dips 6%. After your own 50 rounds, the game also says whether your result is more than luck.
+
+The hard part was the data. The older dividends in the source are far too large, because they were multiplied by later stock splits. Exxon would have paid 20% a year, and holding would have won by a mile for the wrong reason. So I left ordinary dividends out and corrected only for splits, spin-offs and large special payouts. My first cleanup rule went too far and erased AIG's collapse in 2008. A test caught it.
+
+Two limits pull in opposite directions. Without dividends, holding looks slightly worse than it was. But only companies still listed in April 2020 are in the data, so firms that went under before then are missing, and that makes holding look better.

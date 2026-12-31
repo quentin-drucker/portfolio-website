@@ -6,6 +6,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import land from "../data/land.json";
 import seattle from "../data/streets.json";
 import seafloor from "../data/seafloor.json";
+import stock from "../data/stock.json";
 import portrait from "../assets/toys/portrait-in-letters.webp";
 import loveCards from "../assets/toys/love-letter-cards.webp";
 import earthPhoto from "../assets/toys/earth-through-spain.webp";
@@ -446,6 +447,49 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     block(g, 3, "#ffd23f", 0, .133, 0, .2, .2);
     const ring = g.userData.alive = new T.Group; g.add(ring); const hues = ["#ff7a59", "#6cc6ff", "", "#b79bff", "#7ddc8a", "#ff9ecb", "#ffb347"], tall = [.12, .28, 0, .18, .34, .1, .22]; let i = 0;
     hues.forEach((c, n) => { if (!c) return; const a = i++ / 6 * Math.PI * 2 + .5; block(ring, n + 1, c, Math.sin(a) * .42, .042, Math.cos(a) * .42, a, tall[n]); const t = a + .52; const arrow = add(ring, new T.ConeGeometry(.026, .06, 3).rotateX(Math.PI / 2), gold, Math.sin(t) * .42, .056, Math.cos(t) * .42); arrow.rotation.y = t + Math.PI / 2; });
+  },
+
+  /* The market game's own desk: Netflix from 2010 to 2012 in relief, the three keys, the speed knob, and the shutter over the company's name */
+  "beat-the-market"(g, { add }) {
+    const W = 1.16, slate = paint("#2b323d", .5, { clearcoat: .35, clearcoatRoughness: .4 }), metal = paint("#c9ccce", .34, { metalness: .45, clearcoat: .4 }), dark = paint("#12161c", .4), brass = paint("#d9ae5b", .28, { metalness: .5 });
+    const side = new T.Shape([[.42, .02], [.42, .08], [-.04, .22], [-.4, .22], [-.4, .02]].map(([z, y]) => new T.Vector2(-z, y)));   // the body from the side, pushed across the width
+    add(g, new T.ExtrudeGeometry(side, { depth: W - .04, bevelSize: .018, bevelThickness: .02, bevelSegments: 4 }).translate(0, 0, -(W - .04) / 2).rotateY(Math.PI / 2), slate);
+    const slab = (w: number, h: number, r: number, hole?: [number, number, number]) => {
+      const box = <P extends T.Path>(s: P, a: number, b: number, c: number) => { s.moveTo(-a / 2 + c, -b / 2); s.lineTo(a / 2 - c, -b / 2); s.absarc(a / 2 - c, -b / 2 + c, c, -Math.PI / 2, 0, false); s.lineTo(a / 2, b / 2 - c); s.absarc(a / 2 - c, b / 2 - c, c, 0, Math.PI / 2, false); s.lineTo(-a / 2 + c, b / 2); s.absarc(-a / 2 + c, b / 2 - c, c, Math.PI / 2, Math.PI, false); s.lineTo(-a / 2, -b / 2 + c); s.absarc(-a / 2 + c, -b / 2 + c, c, Math.PI, Math.PI * 1.5, false); return s; };
+      const s = box(new T.Shape, w, h, r); if (hole) s.holes.push(box(new T.Path, ...hole)); return s;
+    };
+    // The screen stands in the back of the body and leans away a little.
+    const H = .8, screen = new T.Group; screen.position.set(0, .2, -.22); screen.rotation.x = -.1; g.add(screen);
+    add(screen, new T.ExtrudeGeometry(slab(W, H, .06, [W - .09, H - .09, .035]), { depth: .08, bevelSize: .008, bevelThickness: .008, bevelSegments: 3, curveSegments: 12 }), metal, 0, H / 2, -.04);
+    add(screen, new T.BoxGeometry(W - .06, H - .06, .05), dark, 0, H / 2, -.02);
+    const L = -.49, R = .49, low = .1, tall = .4, at = (i: number) => [L + (R - L) * i / (stock.length - 1), low + stock[i] * tall] as [number, number];
+    const face = drawn(1024, k => {   // the printed part: grid, years and the name under the shutter
+      k.fillStyle = "#1a1f27"; k.fillRect(0, 0, 1024, 1024); k.strokeStyle = "#39414e"; k.lineWidth = 3; for (let i = 0; i < 5; i++) { k.beginPath(); k.moveTo(40, 390 + i * 125); k.lineTo(984, 390 + i * 125); k.stroke(); }
+      k.fillStyle = "#f1efe9"; k.textBaseline = "middle"; k.font = "700 84px 'Familjen Grotesk',sans-serif"; k.save(); k.translate(48, 112); k.scale(.68, 1); k.fillText("Netflix", 0, 0); k.fillStyle = "#a9b1bd"; k.font = "500 50px 'Familjen Grotesk',sans-serif"; k.fillText("2010 to 2012", 300, 6); k.restore();
+    });
+    add(screen, new T.PlaneGeometry(W - .09, H - .09), new T.MeshStandardMaterial({ map: face, roughness: .45 }), 0, H / 2, .0055).castShadow = false;
+    // Owned on the way up (green), sold, then owned again on the way down (red).
+    for (const [from, to, color] of [[4, 56, "#2f8a63"], [74, 100, "#b04040"]] as [number, number, string][]) {
+      const s = new T.Shape; s.moveTo(at(from)[0], low - .04); for (let i = from; i <= to; i++) s.lineTo(...at(i)); s.lineTo(at(to)[0], low - .04); add(screen, new T.ExtrudeGeometry(s, { depth: .022, bevelEnabled: false }), paint(color, .5, { clearcoat: .3 }), 0, 0, .006);
+    }
+    const path = new T.CurvePath<T.Vector3>(); for (let i = 1; i < stock.length; i++) path.add(new T.LineCurve3(new T.Vector3(...at(i - 1), .028), new T.Vector3(...at(i), .028)));
+    add(screen, new T.TubeGeometry(path as any, stock.length * 2, .0075, 8), paint("#f4f1e8", .35)); add(screen, new T.SphereGeometry(.02, 24, 16), paint("#5b93e6", .2, { clearcoat: 1 }), ...at(stock.length - 1), .028);
+    // The shutter slides along its rail and shows whose price this was.
+    add(screen, new T.BoxGeometry(W - .1, .01, .02), metal, 0, .612, .016);
+    const plate = new T.Group; plate.position.set(-.27, .672, .02); screen.add(plate); add(plate, new RoundedBoxGeometry(.5, .115, .02, 4, .009), metal);
+    const mark = drawn(256, k => { k.clearRect(0, 0, 256, 256); k.fillStyle = "#23282f"; k.textAlign = "center"; k.textBaseline = "middle"; k.font = "700 210px 'Familjen Grotesk',sans-serif"; k.fillText("?", 128, 140); });
+    add(plate, new T.PlaneGeometry(.095, .095), new T.MeshStandardMaterial({ map: mark, transparent: true, roughness: .6 }), 0, 0, .0108).castShadow = false;
+    // Keys and knob lie on the slope.
+    const desk = new T.Group; desk.position.set(0, .168, .2); desk.rotation.x = Math.atan2(.14, .46); g.add(desk);
+    add(desk, new RoundedBoxGeometry(W - .1, .02, .27, 3, .009), dark, 0, 0, .005);
+    const key = (x: number, color: string, ink: string, icon: (k: CanvasRenderingContext2D) => void) => {
+      const top = drawn(128, k => { k.clearRect(0, 0, 128, 128); k.strokeStyle = k.fillStyle = ink; k.lineWidth = 15; k.lineCap = k.lineJoin = "round"; icon(k); });
+      add(desk, new RoundedBoxGeometry(.235, .06, .2, 5, .02), paint(color, .35, { clearcoat: .7, clearcoatRoughness: .25 }), x, .038, .005); add(desk, new T.PlaneGeometry(.12, .12).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: top, transparent: true, roughness: .5 }), x, .0688, .005).castShadow = false;
+    };
+    const arrow = (k: CanvasRenderingContext2D) => { k.beginPath(); k.moveTo(64, 106); k.lineTo(64, 24); k.moveTo(28, 58); k.lineTo(64, 22); k.lineTo(100, 58); k.stroke(); };
+    key(-.39, "#3f78cc", "#ffffff", arrow); key(-.135, "#efeae0", "#23282f", k => { k.fillRect(32, 24, 20, 80); k.fillRect(76, 24, 20, 80); }); key(.12, "#c4682f", "#ffffff", k => { k.translate(128, 128); k.rotate(Math.PI); arrow(k); });
+    const knob = new T.Group; knob.position.set(.385, .01, .005); desk.add(knob); add(knob, new T.CylinderGeometry(.092, .098, .02, 48), dark, 0, .01); add(knob, new T.CylinderGeometry(.068, .076, .06, 48), metal, 0, .048); add(knob, new RoundedBoxGeometry(.012, .008, .055, 2, .003), brass, 0, .08, -.034);
+    let turned = 0; g.userData.alive = { rotation: { get y() { return turned; }, set y(v: number) { turned = v; const open = (1 - Math.cos(v * 1.6)) / 2; plate.position.x = -.27 + open * .53; knob.rotation.y = .7 - open * 1.4; } } };
   },
 
   /* Layers of rock with letters in the cut face, and the mountain the word THORN has raised so far */
