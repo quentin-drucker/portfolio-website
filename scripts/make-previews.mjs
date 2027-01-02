@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(execSync("npm root -g", { encoding: "utf8" }).trim() + "/@playwright/cli/")("playwright-core");
 const port = 4377, every = readdirSync("src/content/projects").map(f => f.replace(/\.mdx$/, "")), named = process.argv.slice(2), ids = named.length ? named.filter(n => n !== "--sheet") : [...every];
 const server = spawn(process.execPath, ["node_modules/astro/bin/astro.mjs", "preview", "--port", port, "--host", "127.0.0.1"], { stdio: "ignore" });
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
 const field = (id, key) => readFileSync(`src/content/projects/${id}.mdx`, "utf8").match(new RegExp(`^${key}: *"?(.*?)"?\\r?$`, "m"))[1];
 async function shoot(id) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 });
