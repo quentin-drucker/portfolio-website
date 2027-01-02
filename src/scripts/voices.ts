@@ -25,6 +25,7 @@ import keysFile from "../assets/sounds/keys.mp3?url";
 import bowlsFile from "../assets/sounds/bowls.mp3?url";
 import marketFile from "../assets/sounds/market.mp3?url";
 import fallFile from "../assets/sounds/fall.mp3?url";
+import spreadFile from "../assets/sounds/spread.mp3?url";
 import turntableFile from "../assets/sounds/turntable.mp3?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -151,6 +152,7 @@ export const voices: Record<string, [Voice, number, string]> = {
   "street-names": [take(enamelFile), LEVEL, "glass notes"],
   "dollhouse": [take(turntableFile), LEVEL, "a wooden turntable clicking home"],
   "shipwrecks": [shipBell, .04, "a ship's bell"],
+  "how-far-can-i-get": [take(spreadFile), LEVEL, "one soft note branching into many"],
   "kitchens": [take(bowlsFile), LEVEL, "tuned bowls"],
   "what-a-dollar-was": [take(coinFile), LEVEL, "a dropped coin"],
 };
