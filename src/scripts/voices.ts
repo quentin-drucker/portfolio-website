@@ -25,7 +25,6 @@ import keysFile from "../assets/sounds/keys.mp3?url";
 import bowlsFile from "../assets/sounds/bowls.mp3?url";
 import marketFile from "../assets/sounds/market.mp3?url";
 import fallFile from "../assets/sounds/fall.mp3?url";
-import tornFile from "../assets/sounds/torn.mp3?url";
 import turntableFile from "../assets/sounds/turntable.mp3?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -153,6 +152,5 @@ export const voices: Record<string, [Voice, number, string]> = {
   "dollhouse": [take(turntableFile), LEVEL, "a wooden turntable clicking home"],
   "shipwrecks": [shipBell, .04, "a ship's bell"],
   "kitchens": [take(bowlsFile), LEVEL, "tuned bowls"],
-  "two-translations": [take(tornFile), LEVEL, "paper tearing"],
   "what-a-dollar-was": [take(coinFile), LEVEL, "a dropped coin"],
 };
