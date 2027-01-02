@@ -305,6 +305,42 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
     const bar = new T.CylinderGeometry(.03, .045, .12, 4, 1).rotateY(Math.PI / 4).rotateX(Math.PI / 2).rotateZ(0); for (const [x, y, z, t] of [[-.035, .2, 0, 0], [.035, .2, 0, 0], [0, .255, 0, .5]]) add(coin, bar, gold, x, y, z).rotation.y = t;
   },
 
+  /* An open book, torn down the middle. The pages are the site's own: Cary on blue, Longfellow on pink, Dante's words in the gap, which is as wide as the two disagree in that place */
+  "two-translations"(g, { add, wood }) {
+    const W = 1.22, D = .88, tilt = .8, lip = .07, dark = "#2b1030", gold = "#f4c04d", half = W / 2, all = new T.Group; g.add(all);
+    let turned = 0; g.userData.alive = { rotation: { get y() { return turned; }, set y(v: number) { turned = v; all.rotation.y = Math.sin(v * 1.2) * .16; } } };   // sways, so the pages stay in front
+    // The stand: a wedge under the book and a rail it rests on.
+    const deep = D * Math.cos(tilt), rise = D * Math.sin(tilt), side = new T.Shape([[deep / 2, 0], [deep / 2, lip], [-deep / 2, lip + rise], [-deep / 2, 0]].map(([z, y]) => new T.Vector2(-z, y))), oak = wood();
+    add(all, new T.ExtrudeGeometry(side, { depth: W - .3, bevelEnabled: false }).translate(0, 0, -(W - .3) / 2).rotateY(Math.PI / 2), oak);
+    const p = new T.Group; p.position.y = lip + rise / 2; p.rotation.x = tilt; all.add(p); add(p, new RoundedBoxGeometry(W - .2, .15, .05, 3, .014), oak, 0, .065, D / 2 + .05);
+    add(p, new RoundedBoxGeometry(W + .06, .03, D + .05, 3, .012), paint(dark, .45, { clearcoat: .4 }), 0, .016);
+    // Both halves rise from the spine and fall to the edge, like pages do.
+    const bow = (x: number) => { const a = Math.min(1, Math.abs(x) / half); return .035 + .055 * Math.sin(Math.PI * (.14 + .8 * a)); };
+    const block = new T.Shape([[-half, 0], [half, 0], ...Array.from({ length: 49 }, (_, i) => { const x = half - i / 48 * W; return [x, bow(x)]; })].map(([x, y]) => new T.Vector2(x, y)));
+    add(p, new T.ExtrudeGeometry(block, { depth: D, bevelEnabled: false }).translate(0, .03, -D / 2), paint("#efe6ea", .9));
+    // Francesca's speech, canto 5, lines 97 to 108, with each gap as the site draws it.
+    const said = [
+      { gap: .423, l: ["The land, that gave me birth,", "Is situate on the coast, where Po descends", "To rest in ocean with his sequent streams."], r: ["Sitteth the city, wherein I was born,", "Upon the sea-shore where the Po descends", "To rest in peace with all his retinue."], it: [] },
+      { gap: .813, l: ["Love, that in gentle heart is quickly learnt,", "Entangled him by that fair form, from me", "Ta\u2019en in such cruel sort, as grieves me still:"], r: ["Love, that on gentle heart doth swiftly seize,", "Seized this man for the person beautiful", "That was ta\u2019en from me, and still the mode offends me."], it: ["Amor, ch\u2019al cor", "gentil ratto", "s\u2019apprende"] },
+      { gap: .174, l: ["Love, that denial takes from none belov\u2019d,", "Caught me with pleasing him so passing well,", "That, as thou see\u2019st, he yet deserts me not."], r: ["Love, that exempts no one beloved from loving,", "Seized me with pleasure of this man so strongly,", "That, as thou seest, it doth not yet desert me;"], it: [] },
+      { gap: .002, l: ["Love brought us to one death: Caina waits", "The soul, who spilt our life. Such were their words;"], r: ["Love has conducted us unto one death;", "Caina waiteth him who quenched our life!", "These words were borne along from them to us."], it: [] }];
+    const N = 1024, wide = said.map(s => 26 + s.gap * 150), r = dice(23), rough = Array.from({ length: 200 }, () => [(r() - .5) * 11, (r() - .5) * 11]);
+    const at = (y: number) => { const f = Math.max(0, Math.min(3, y / N * 4 - .5)), i = Math.min(2, Math.floor(f)), t = Math.max(0, Math.min(1, (f - i - .28) / .44)); return wide[i] + (wide[i + 1] - wide[i]) * t * t * (3 - 2 * t); };
+    const sheet = (grow: number, seed: number, ink: boolean) => drawn(N, c => {
+      for (const k of [0, 1]) {
+        c.beginPath(); c.moveTo(k * N, 0); for (let i = 0; i <= 128; i++) { const y = i * 8, j = rough[(i + seed) % 200][k]; c.lineTo(N / 2 + (k ? 1 : -1) * (at(y) - grow) + j, y); } c.lineTo(k * N, N); c.closePath();
+        c.fillStyle = ink ? (k ? "#f5d9dc" : "#cfe0ea") : "#ffffff"; c.fill();
+      }
+      if (ink) said.forEach((s, i) => [s.l, s.r].forEach((lines, k) => { c.fillStyle = k ? "#6b1230" : "#0f3346"; c.font = "600 18px Georgia,serif"; c.textAlign = k ? "left" : "right"; lines.forEach((t, n) => c.fillText(t, N / 2 + (k ? 1 : -1) * (wide[i] + 16), i * 256 + 104 + n * 31, N / 2 - wide[i] - 34)); }));
+    });
+    const under = drawn(N, c => { c.fillStyle = dark; c.fillRect(0, 0, N, N); c.fillStyle = gold; c.textAlign = "center"; c.font = "italic 700 37px Georgia,serif"; said.forEach((s, i) => s.it.forEach((t, n) => c.fillText(t, N / 2, i * 256 + 92 + n * 44, 250))); });
+    const leaf = (map: T.Texture, up: number, cut: boolean) => {
+      const geo = new T.PlaneGeometry(W - .03, D - .03, 64, 1).rotateX(-Math.PI / 2), v = geo.attributes.position; for (let i = 0; i < v.count; i++) v.setY(i, bow(v.getX(i)) + .03 + up); geo.computeVertexNormals(); map.anisotropy = 8;
+      add(p, geo, new T.MeshStandardMaterial({ map, alphaTest: cut ? .5 : 0, roughness: .85, side: T.DoubleSide, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: .12 }));
+    };
+    leaf(under, .002, false); leaf(sheet(13, 61, false), .008, true); leaf(sheet(7, 17, false), .014, true); leaf(sheet(0, 0, true), .02, true);
+  },
+
   /* Downtown Seattle as a cloisonné plate: the real streets, shore and buildings, each street in the color of who its name honors */
   "street-names"(g, { add, wood }) {
     // The plate leans on a wooden wedge, so the map can be read from the front.
