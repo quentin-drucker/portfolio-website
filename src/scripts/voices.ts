@@ -26,6 +26,7 @@ import bowlsFile from "../assets/sounds/bowls.mp3?url";
 import marketFile from "../assets/sounds/market.mp3?url";
 import fallFile from "../assets/sounds/fall.mp3?url";
 import turntableFile from "../assets/sounds/turntable.mp3?url";
+import pagesFile from "../assets/sounds/pages.mp3?url";
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Noise through one band, running until stopped. */
@@ -153,4 +154,5 @@ export const voices: Record<string, [Voice, number, string]> = {
   "shipwrecks": [shipBell, .04, "a ship's bell"],
   "kitchens": [take(bowlsFile), LEVEL, "tuned bowls"],
   "what-a-dollar-was": [take(coinFile), LEVEL, "a dropped coin"],
+  "two-translations": [take(pagesFile), LEVEL, "pages turning"]
 };
