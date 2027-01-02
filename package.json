@@ -12,7 +12,7 @@
     "check:links": "node scripts/check-links.mjs",
     "check:gallery": "node scripts/check-gallery.mjs",
     "deploy": "node scripts/deploy.mjs",
-    "test": "node scripts/verify-swerve.mjs && node scripts/check-search.mjs"
+    "test": "node scripts/verify-swerve.mjs && node scripts/check-search.mjs && node scripts/check-sounds.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.1",

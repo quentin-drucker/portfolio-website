@@ -28,7 +28,7 @@ npm install
 npm run dev            # work on it
 npm run build          # type check, build to dist/, check the site's own links
 npm run check:links    # after a build: also test every link to other sites
-npm test               # check the CARLA replays against the recorded results
+npm test               # check the CARLA replays against the recorded results, the search, and that every project has a sound
 ```
 
 ## Add a project
