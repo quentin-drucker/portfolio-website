@@ -7,9 +7,11 @@ import land from "../data/land.json";
 import seattle from "../data/streets.json";
 import seafloor from "../data/seafloor.json";
 import stock from "../data/stock.json";
+import reach from "../data/reach.json";
 import portrait from "../assets/toys/portrait-in-letters.webp";
 import loveCards from "../assets/toys/love-letter-cards.webp";
 import earthPhoto from "../assets/toys/earth-through-spain.webp";
+import dishMap from "../assets/toys/seattle-in-a-dish.webp";
 
 type Add = (g: T.Object3D, geo: T.BufferGeometry, mat: T.Material, x?: number, y?: number, z?: number) => T.Mesh;
 interface Tools { add: Add; wood: () => T.Material; small: boolean }
@@ -699,6 +701,35 @@ export const toys: Record<string, (g: T.Group, tools: Tools) => void> = {
       const row = beat / 10 | 0; pen.fillStyle = "#2b3350"; pen.fillRect(0, 0, 18, 12); for (let i = 0; i < 5; i++) { const [x, w, dye] = lines[(row + i) % 12], n = i < 4 ? w : Math.min(w, 1 + beat % 10); pen.fillStyle = dye; pen.fillRect(1 + x, 1 + i * 2, n, 1); if (i === 4 && beat % 2) { pen.fillStyle = "#ffffff"; pen.fillRect(2 + x + n, 9, 1, 1); } } code.needsUpdate = true;
     };
     let turned = 0, last = 7; type(last); g.userData.alive = { rotation: { get y() { return turned; }, set y(v: number) { turned = v; all.rotation.y = Math.sin(v * 1.2) * .1; const beat = 7 + (v * 12 | 0); if (beat !== last) type(last = beat); } } };   // types and sways a little, so the open side stays in front
+  },
+
+  /* A glass culture dish with Seattle in it, and the slime mold the project draws: half an hour by bus and train from the pin. Real streets, real reach (scripts/export-reach.mjs). */
+  async "how-far-can-i-get"(g, { add, wood }) {
+    const photo = new Image; photo.src = dishMap.src; await photo.decode();
+    const R = .6, k = R / reach.radius, lean = .36, floor = .022;
+    // The dish lies on a wooden wedge, so the map faces the visitor.
+    const long = 1.04, rise = Math.tan(lean) * long, wedge = new T.Shape([new T.Vector2(-long / 2, 0), new T.Vector2(long / 2, 0), new T.Vector2(long / 2, rise + .03), new T.Vector2(-long / 2, .03)]);
+    add(g, new T.ExtrudeGeometry(wedge, { depth: .8, bevelSize: .008, bevelThickness: .008, bevelSegments: 3 }).translate(0, 0, -.4).rotateY(Math.PI / 2), wood(), 0, .008, .02);
+    const slope = new T.Group; slope.position.set(0, .03 + rise / 2 + .008 + .009, .02); slope.rotation.x = lean; g.add(slope);
+    const dish = g.userData.alive = new T.Group; slope.add(dish);
+    const map = new T.Texture(photo); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; map.needsUpdate = true;
+    add(dish, new T.CircleGeometry(R + .012, 96).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map, roughness: .75 }), 0, floor);
+    add(dish, new T.CylinderGeometry(R + .02, R + .02, floor - .002, 96), paint("#1c2f38", .5), 0, floor / 2);
+    // The body: its outline with the lakes and hills left open, rounded at the edge like something wet.
+    const flat = (l: number[]) => { const o: T.Vector2[] = []; for (let i = 0; i < l.length; i += 2) o.push(new T.Vector2(l[i] * k, -l[i + 1] * k)); return o; };
+    const body = reach.body.map(([edge, ...holes]) => { const s = new T.Shape(flat(edge)); s.holes.push(...holes.map(h => new T.Path(flat(h)))); return new T.ExtrudeGeometry(s, { depth: .016, bevelSize: .007, bevelOffset: -.006, bevelThickness: .013, bevelSegments: 4, curveSegments: 1 }).rotateX(-Math.PI / 2); });
+    add(dish, mergeGeometries(body), paint("#f6c400", .5, { clearcoat: .35, clearcoatRoughness: .3 }), 0, floor + .012);
+    // The veins carry the most trips, so the thickest are the train lines.
+    const top = floor + .012 + .029, veins = reach.veins.map(([w, ...l]) => { const p: T.Vector3[] = []; for (let i = 0; i < l.length; i += 2) p.push(new T.Vector3(l[i] * k, 0, l[i + 1] * k)); return new T.TubeGeometry(new T.CatmullRomCurve3(p, false, "centripetal"), Math.min(90, p.length * 6), Math.min(.017, .0011 * w ** .32), 8).scale(1, .8, 1); });
+    add(dish, mergeGeometries(veins), paint("#b85a00", .4, { clearcoat: .5, clearcoatRoughness: .25 }), 0, top);
+    // Thin glass, with a rounded lip that catches the light.
+    const glass = new T.MeshPhysicalMaterial({ color: "#e6f4ee", roughness: .05, transparent: true, opacity: .2, clearcoat: 1, side: T.DoubleSide, depthWrite: false });
+    add(dish, new T.CylinderGeometry(R + .03, R + .024, .135, 96, 1, true), glass, 0, .0675).castShadow = false;
+    add(dish, new T.TorusGeometry(R + .03, .0075, 12, 120).rotateX(Math.PI / 2), new T.MeshPhysicalMaterial({ color: "#f2fbf7", roughness: .08, transparent: true, opacity: .62, clearcoat: 1 }), 0, .135).castShadow = false;
+    // You are here.
+    const pin = [[0, 0], [.012, .03], [.035, .095], [.066, .165], [.083, .215], [.088, .25], [.083, .285], [.066, .315], [.036, .334], [0, .34]].map(([x, y]) => new T.Vector2(x, y));
+    add(dish, new T.LatheGeometry(new T.SplineCurve(pin).getPoints(48).map(p => new T.Vector2(Math.max(0, p.x), p.y)), 64), paint("#7c35ad", .28, { clearcoat: 1 }), 0, top - .004);
+    for (const z of [-1, 1]) add(dish, new T.SphereGeometry(.036, 32, 20).scale(1, 1, .35), paint("#ffffff", .35, { clearcoat: .6 }), 0, top + .248, z * .08);
   },
 
   /* A corner cafe with its rating in the window: the county's green sign and its widest smile. */

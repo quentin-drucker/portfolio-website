@@ -66,6 +66,7 @@ export async function createScene(stage: HTMLElement, { root, order, about, calm
     "every-pixel-a-letter": { w: 1.6, d: 1.4, h: .66, turn: -.3, near: 4.1, top: 1.45, toy: 1.22 },
     "shipwrecks": { w: 1.6, d: 1.15, h: .66, turn: -.24, near: 4.1, top: .9, toy: 1.08 },
     "kitchens": { w: 1.7, d: 1.25, h: .66, turn: -.3, near: 4.2, top: 1.35, toy: 1.12 },
+    "how-far-can-i-get": { w: 1.6, d: 0, h: .66, turn: 0, near: 4.1, top: 1, toy: 1.14 },
     "pixel-office-for-ai-agents": { w: 1.6, d: 1.4, h: .66, turn: -.3, near: 4.1, top: 1.6, toy: 1.14 },
     "dollhouse": { w: 1.65, d: 1.5, h: .66, turn: -.12, near: 4.1, top: .8, toy: 1.22 },
     "two-translations": { w: 1.65, d: 1.25, h: .66, turn: -.16, near: 4.1, top: 1, toy: 1.22 }

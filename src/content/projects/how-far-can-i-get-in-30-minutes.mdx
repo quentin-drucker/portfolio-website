@@ -1,0 +1,31 @@
+---
+name: How Far Can I Get in 30 Minutes?
+note: Half an hour from any address, mapped
+description: "Type any address and watch a slime mold grow over everywhere you can reach on foot, by bike, or by bus and train."
+find: map isochrone travel time commute transit public transport subway metro bus train walking cycling directions router routing new york london paris physarum slime mold address apartment hunting
+order: 20.7
+kinds: [tools]
+object: how-far-can-i-get
+paint: { sand: "#a3b596", accent: "#4a1d69" }
+glow: "#f5c211"
+links:
+  - { label: Try your address, href: "https://quentin-drucker.github.io/how-far-can-i-get-in-30-minutes/" }
+  - { label: Trailer, href: "https://quentin-drucker.github.io/how-far-can-i-get-in-30-minutes/trailer.mp4" }
+  - { label: Code, href: "https://github.com/quentin-drucker/how-far-can-i-get-in-30-minutes" }
+made: "January 2027. JavaScript, WebGL and MapLibre. AI was leveraged to expedite my development process. Streets, places and address search © OpenStreetMap contributors, map by OpenFreeMap and OpenMapTiles, timetables from Transitous and the Puget Sound transit agencies, and hills from Terrain Tiles."
+---
+import Film from "../../components/Film.astro";
+
+<Film src="https://quentin-drucker.github.io/how-far-can-i-get-in-30-minutes/trailer.mp4" level={0.6} poster="media/toys/thirty-minutes.jpg" label="A yellow slime mold spreads from a violet pin across Manhattan and over the rivers. Someone types Fenway Park and it grows through Boston, then through Seattle on foot, by bike and by bus, swells as the morning's first buses start, and blooms over Chicago, San Francisco, London, Berlin and Paris" small="media/small/how-far-can-i-get-in-30-minutes.mp4" sections={[[0, "Half an hour from Union Square"], [5, "Type any address"], [12.5, "Foot, bike, bus and train"], [17.5, "Directions"], [21.25, "The city wakes up"], [25, "Around the world"], [33.5, "Ending"]]}>Filmed in the site itself. It starts silently. Click or tap it for sound.</Film>
+
+Two apartments can be the same distance from downtown and feel nothing alike, because one is near a train. This map shows that difference. Pick a city or type an address, and a yellow body grows over everywhere you can be half an hour from now. It also counts the groceries, cafés and parks inside, and any spot you pick gives you directions.
+
+I drew it as a slime mold because real ones solve the same problem. In a famous experiment, one grew a network between flakes of oats that looked much like Tokyo's railways. Here the thick veins are the streets and train lines that carry the most of your trips.
+
+Seattle came first, with its whole timetable built in: 283,000 street corners in a 4 MB file, searched right in the browser. There you can watch a full day pass. The body shrinks overnight, then swells when the first buses leave.
+
+Then I wanted it to work for anyone. I can't ship every city, so elsewhere it reads the streets out of the map's own tiles as you look at it, and asks Transitous, a timetable service run by volunteers, which stops you can reach. To see how much that costs in accuracy, I ran the new method on Seattle and compared it with the exact one. On foot, the two shapes overlap by 94 to 96%. By bike it is 91%, and by bus and train 71% and 85% from two starting points. So the site calls transit outside Seattle a close estimate.
+
+My favorite bug was a walk across a lake. The body used to spread a little way from every street, and a narrow channel was not enough to stop it, so it covered a shore you could not reach in time. Now every spot takes its time from the nearest street, and the shape and the directions always agree.
+
+It has limits. Everything runs on time here, which buses don't. Some places, such as New Orleans, have no timetable I can use, so the map says so and shows walking instead.
